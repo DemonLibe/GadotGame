@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 
 
 func get_prompt(_player) -> String:
-	return "E — взять рацию" if visible else ""
+	return tr("E — взять рацию") if visible else ""
 
 
 func interact(player) -> void:

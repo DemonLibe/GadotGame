@@ -95,7 +95,7 @@ var keys := {}                # ключи от служебок старой л
 const AIR_MAX := 100.0
 var air := AIR_MAX
 var cranking := false         # крутит ручку динамо
-var cranked_today := 0.0      # сколько процентов накрутил за смену
+var _crank_seconds := 0.0  # время проверки динамо в первой смене
 var _crank_sound: AudioStreamPlayer
 var _crank_noise := 0.0
 var speed_mult := 1.0        # вода в штольне замедляет
@@ -409,16 +409,16 @@ func use_item() -> void:
 			if batteries <= 0:
 				return
 			if battery >= 99.0:
-				Game.say("Фонарь и так заряжен.", Game.SYSTEM, 2.0)
+				Game.say(tr("Фонарь и так заряжен."), Game.SYSTEM, 2.0)
 				return
 			batteries -= 1
 			battery = 100.0
 			_empty_warned = false
 			Game.play_at(Sfx.clank(), global_position + Vector3(0, 1.4, 0), -12.0)
-			Game.say("Новая батарейка. Фонарь заряжен.", Game.SYSTEM, 2.5)
+			Game.say(tr("Новая батарейка. Фонарь заряжен."), Game.SYSTEM, 2.5)
 		"filter":
 			if filters > 0:
-				Game.say("Фильтр ставится в вентблок: подойди и удерживай E.", Game.SYSTEM, 3.0)
+				Game.say(tr("Фильтр ставится в вентблок: подойди и удерживай E."), Game.SYSTEM, 3.0)
 		"radio":
 			# Всё сделано — доклад и конец смены; иначе диспетчер подскажет, куда идти.
 			if has_radio and dispatcher:
@@ -466,7 +466,7 @@ func reset_for_day(pos: Vector3, yaw: float, start_battery: float) -> void:
 	keys = {}
 	air = AIR_MAX
 	cranking = false
-	cranked_today = 0.0
+	_crank_seconds = 0.0
 	_crank_sound.stop()
 	speed_mult = 1.0
 	climb_mult = 1.0
@@ -535,7 +535,7 @@ func _physics_process(delta: float) -> void:
 		_stamina_wait = STAMINA_DELAY
 		if stamina <= 0.0:
 			_exhausted = true
-			Game.say_once("exhausted", "Дыхание сбилось... Надо отдышаться.")
+			Game.say_once("exhausted", tr("Дыхание сбилось... Надо отдышаться."))
 	else:
 		_stamina_wait -= delta
 		if _stamina_wait <= 0.0:
@@ -604,7 +604,7 @@ func _ride_update(delta: float) -> void:
 		_stamina_wait = STAMINA_DELAY
 		if stamina <= 0.0:
 			_exhausted = true
-			Game.say_once("pump_tired", "Руки не держат рычаг. Катится сама — пока катится.", Game.THOUGHT, 3.0)
+			Game.say_once("pump_tired", tr("Руки не держат рычаг. Катится сама — пока катится."), Game.THOUGHT, 3.0)
 	else:
 		_stamina_wait -= delta
 		if _stamina_wait <= 0.0:
@@ -629,7 +629,7 @@ func enter_hide(hideout) -> void:
 	head.rotation.x = 0.0
 	head.position.y = HEAD_STAND
 	Game.play_at(Sfx.clank(), global_position + Vector3(0, 1, 0), -14.0)
-	Game.say_once("hide", "В шкафу: держи Space — задержать дыхание.", Game.SYSTEM, 3.5)
+	Game.say_once("hide", tr("В шкафу: держи Space — задержать дыхание."), Game.SYSTEM, 3.5)
 
 
 func exit_hide() -> void:
@@ -656,7 +656,7 @@ func _hide_update(delta: float) -> void:
 			_breath_block = 2.5
 			Game.play_at(Sfx.gasp(), global_position + Vector3(0, 1.5, 0), 0.0)
 			Game.make_noise(global_position, 7.0)
-			Game.say_once("gasp", "Задыхаюсь. Воздуха не хватает.", Game.THOUGHT, 2.0)
+			Game.say_once("gasp", tr("Задыхаюсь. Воздуха не хватает."), Game.THOUGHT, 2.0)
 	else:
 		_stamina_wait -= delta
 		if _stamina_wait <= 0.0:
@@ -677,7 +677,7 @@ func start_climb(ladder) -> void:
 		y -= 1.0  # сверху — сразу опускаемся в люк
 	global_position = Vector3(ladder.climb_x, clampf(y, ladder.bottom_y, ladder.top_y - 1.2), ladder.climb_z)
 	rotation.y = ladder.facing_yaw
-	Game.say_once("ladder", "Сто метров вниз. Не смотреть вниз. Просто считать ступеньки.")
+	Game.say_once("ladder", tr("Сорок метров вниз. Досчитал до восьми. Девятая скоба тёплая."))
 
 
 func stop_climb(pos: Vector3) -> void:
@@ -746,21 +746,21 @@ func _process(delta: float) -> void:
 		hud.set_air(air / AIR_MAX)
 		var st := ""
 		if cranking:
-			st = "КРУТИШЬ ДИНАМО · треск слышно" + (" (в шкафу — тише)" if hiding else "")
+			st = tr("КРУТИШЬ ДИНАМО · треск слышно") + (tr(" (в шкафу — тише)") if hiding else "")
 		elif hiding:
-			st = "В ШКАФУ · ДЫХАНИЕ ЗАДЕРЖАНО" if holding_breath else "В ШКАФУ · держи Space — не дышать"
+			st = tr("В ШКАФУ · ДЫХАНИЕ ЗАДЕРЖАНО") if holding_breath else tr("В ШКАФУ · держи Space — не дышать")
 		elif crouching:
-			st = "ПРИСЕЛ · шаги почти не слышны"
+			st = tr("ПРИСЕЛ · шаги почти не слышны")
 		# Что в карманах помимо инвентаря — одной строкой под состоянием.
 		var pockets: PackedStringArray = []
 		if bolts > 0:
-			pockets.append("болты %d (G)" % bolts)
+			pockets.append(tr("болты %d (G)") % bolts)
 		if fuses > 0:
-			pockets.append("предохранитель")
+			pockets.append(tr("предохранитель"))
 		if relays > 0:
-			pockets.append("ретрансляторы %d" % relays)
+			pockets.append(tr("ретрансляторы %d") % relays)
 		if not keys.is_empty():
-			pockets.append("ключи " + ", ".join(keys.keys().map(func(k): return "С-%d" % k)))
+			pockets.append(tr("ключи ") + ", ".join(keys.keys().map(func(k): return tr("С-%d") % k)))
 		if not pockets.is_empty():
 			st += ("\n" if st != "" else "") + " · ".join(pockets)
 		hud.set_status(st)
@@ -768,7 +768,8 @@ func _process(delta: float) -> void:
 
 ## Ручка динамо: пока крутишь — заряд растёт, а не тратится, но треск слышат все, кто рядом.
 func _update_crank(delta: float) -> void:
-	var want := Input.is_action_pressed("crank") and not input_locked and not climbing and battery < 100.0
+	var want := Input.is_action_pressed("crank") and not input_locked and not climbing \
+		and (battery < 100.0 or Game.has_open_task("crank"))
 	if want != cranking:
 		cranking = want
 		if cranking:
@@ -782,10 +783,11 @@ func _update_crank(delta: float) -> void:
 	var dynamo := Meta.level("dynamo")  # шестерня из снабжения: быстрее и тише
 	var add := (CRANK_RATE_CELL if cell else CRANK_RATE) * (1.0 + 0.2 * dynamo) * delta
 	battery = minf(100.0, battery + add)
-	cranked_today += add
 	_empty_warned = false
-	if cranked_today >= 20.0:
-		Game.report("crank")
+	if _crank_seconds < 2.0:
+		_crank_seconds += delta
+		if _crank_seconds >= 2.0:
+			Game.report("crank")
 	_crank_noise -= delta
 	if _crank_noise <= 0.0:
 		_crank_noise = 0.5
@@ -799,9 +801,9 @@ func _update_battery(delta: float) -> void:
 		battery = maxf(0.0, battery - DRAIN_PER_SEC * drain_mult * upgrade_drain * delta)
 		if battery <= 0.0 and not _empty_warned:
 			_empty_warned = true
-			Game.say("Фонарь сел: батарейка (3) или ручка динамо (R).", Game.SYSTEM)
+			Game.say(tr("Фонарь сел: батарейка (3) или ручка динамо (R)."), Game.SYSTEM)
 	if on and battery < 20.0:
-		Game.say_once("crank_hint", "Фонарь садится. R — крутить ручку динамо. Только треск слышно далеко.", Game.SYSTEM, 5.0)
+		Game.say_once("crank_hint", tr("Фонарь садится. R — крутить ручку динамо. Только треск слышно далеко."), Game.SYSTEM, 5.0)
 	var energy := 4.0 * clampf(battery / 30.0, 0.25, 1.0)
 	if cranking:
 		# Пока крутишь — луч тусклый и пульсирует в такт ручке.
@@ -829,7 +831,7 @@ func _update_burner(delta: float) -> void:
 	var aiming_web: bool = _target != null and is_instance_valid(_target) and _target.has_method("burn")
 	if Input.is_action_just_pressed("burn") and held() == "burner" and not aiming_web and not input_locked:
 		_click_sound.play()
-		Game.say_once("burner_hint", "Горелка зажигается только у паутины — газа мало.", Game.SYSTEM, 3.0)
+		Game.say_once("burner_hint", tr("Горелка зажигается только у паутины — газа мало."), Game.SYSTEM, 3.0)
 	var want := Input.is_action_pressed("burn") and not input_locked and held() == "burner" and aiming_web and not cranking
 	if want != _burning:
 		_burning = want
@@ -870,7 +872,7 @@ func _update_interaction(delta: float) -> void:
 			else:
 				_target.hold_cancel()
 		if _target is Spider:
-			Game.say_once("spider_first", "Паук... Говорили, они тут безобидные. Только паутину плетут без конца.")
+			Game.say_once("spider_first", tr("Паук... Говорили, они тут безобидные. Только паутину плетут без конца."))
 	if hud:
 		hud.set_prompt(prompt)
 		hud.set_hold(hold)
@@ -891,7 +893,7 @@ func _shoot() -> void:
 	_shot_cd = 0.45
 	if ammo <= 0:
 		_click_sound.play()
-		Game.say_once("no_ammo", "Патронов нет — коробки лежат по тоннелю.", Game.SYSTEM, 3.0)
+		Game.say_once("no_ammo", tr("Патронов нет — коробки лежат по тоннелю."), Game.SYSTEM, 3.0)
 		return
 	ammo -= 1
 	Game.play_ui(Sfx.gunshot(), -2.0)
@@ -912,14 +914,14 @@ func _shoot() -> void:
 func throw_bolt() -> void:
 	if bolts <= 0 or hiding or climbing or cranking:
 		if bolts <= 0:
-			Game.say_once("no_bolts", "Болтов нет — коробки у стен тоннеля.", Game.SYSTEM, 3.0)
+			Game.say_once("no_bolts", tr("Болтов нет — коробки у стен тоннеля."), Game.SYSTEM, 3.0)
 		return
 	bolts -= 1
 	var b := Bolt.new()
 	get_tree().current_scene.add_child(b)
 	var fwd := -camera.global_transform.basis.z
 	b.throw(camera.global_position + fwd * 0.4, fwd)
-	Game.say_once("bolt_thrown", "Брошенный болт звякнет — всё, что слышит, пойдёт туда.", Game.SYSTEM, 3.0)
+	Game.say_once("bolt_thrown", tr("Брошенный болт звякнет — всё, что слышит, пойдёт туда."), Game.SYSTEM, 3.0)
 
 
 ## Чем меньше воздуха, тем хуже отдышаться.
@@ -934,7 +936,7 @@ func take_damage(amount: float) -> void:
 	if health <= 0.0:
 		died.emit()
 	else:
-		Game.say_once("hurt", "Задело. Кровь. Держаться света.", Game.THOUGHT, 3.0)
+		Game.say_once("hurt", tr("Задело. Кровь. Держаться света."), Game.THOUGHT, 3.0)
 
 
 func is_burning() -> bool:

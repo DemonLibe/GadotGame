@@ -7,6 +7,7 @@ const VANISH_DIST := 15.0
 const LIFE := 14.0
 
 var player: Player
+var headlamp_on := true
 var _life := LIFE
 var _lamp: SpotLight3D
 var _gone := false
@@ -25,6 +26,12 @@ func _ready() -> void:
 		Geo.sphere(self, Vector3(0, 1.72, 0), 0.13, cloth)
 		Geo.capsule(self, Vector3(-0.32, 1.0, 0), 0.07, 0.75, cloth)
 		Geo.capsule(self, Vector3(0.32, 1.0, 0), 0.07, 0.75, cloth)
+	# Высокий ворот и номер обходчика на спине различимы в глазок.
+	var collar := Geo.cylinder(self, Vector3(0, head_y - 0.22, 0), 0.133, 0.115, cloth)
+	collar.scale.z = 0.91
+	var patch := ProcTex.flat(Color(0.35, 0.33, 0.27))
+	Geo.box(self, Vector3(0, head_y - 0.383, 0.167), Vector3(0.195, 0.11, 0.015), patch, false)
+	Geo.label(self, Vector3(0, head_y - 0.385, 0.178), "08", 0, 38, Color(0.045, 0.04, 0.035), false, 0.0025).font = HudWidgets.oswald(600)
 	# Строительная каска: купол, поля, налобник спереди.
 	var yellow := ProcTex.flat(Color(0.72, 0.56, 0.1), 0.5)
 	var helmet := Geo.sphere(self, Vector3(0, head_y + 0.02, 0), 0.135, yellow)
@@ -39,6 +46,7 @@ func _ready() -> void:
 	_lamp.light_energy = 6.0
 	_lamp.spot_range = 30.0
 	_lamp.spot_angle = 18.0
+	_lamp.visible = headlamp_on
 	_lamp.shadow_enabled = false
 	add_child(_lamp)
 
@@ -112,5 +120,5 @@ func _vanish() -> void:
 	helmet.add_to_group("day_objects")
 	if player.global_position.distance_to(global_position) < 25.0:
 		Game.add_fear(15.0)
-		Game.say_once("double", "Его фонарь погас — и никого. Только каска. Жёлтая. Как моя.", Game.THOUGHT, 4.5)
+		Game.say_once("double", tr("Его фонарь погас — и никого. Только каска. Жёлтая. Как моя."), Game.THOUGHT, 4.5)
 	queue_free()

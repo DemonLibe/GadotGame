@@ -29,6 +29,8 @@ var _last: Array = []
 var _static: AudioStreamPlayer
 var _speech: AudioStreamPlayer
 var _token := 0
+var _story_briefing_token := -1
+var _shift_two_recording_heard := false
 var lower: LowerLine  # в старой линии рация молчит
 var player: Node3D  # где обходчик: глубже RELAY_DEEP_Z без ретрансляторов связи нет
 ## Без ретрансляторов (если они — поручение смены) рация не берёт глубже этого пикета.
@@ -51,7 +53,7 @@ func _ready() -> void:
 func _load_lines() -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(LINES_PATH))
 	if typeof(data) != TYPE_DICTIONARY:
-		push_warning("Не удалось прочитать " + LINES_PATH)
+		push_warning(tr("Не удалось прочитать ") + LINES_PATH)
 		return
 	_lines = data["lines"]
 	_briefings = data["briefings"]
@@ -65,21 +67,27 @@ func _load_lines() -> void:
 
 ## ЛКМ с рацией в руке: доклад, если всё сделано, иначе — подсказка диспетчера.
 func radio_pressed(day: int) -> void:
+	if _closing:
+		return
 	if collapse_mode:
 		collapse_mode = false
-		await speak(_collapse_reply)
 		collapse_reported.emit()
+		speak(_collapse_reply)
 		return
 	if Game.has_open_task("escape"):
-		repeat_last()
 		return
 	if player and lower and lower.contains(player.global_position):
 		_static.play()
-		Game.say("Рация: только шипение — под кирпичным сводом не берёт.", Game.SYSTEM, 3.5)
+		Game.say(tr("Рация: только шипение — под кирпичным сводом не берёт."), Game.SYSTEM, 3.5)
 		return
 	if Game.has_open_task("relay") and player and player.global_position.z < Level.map_z(RELAY_DEEP_Z) and player.global_position.y < Level.FLOOR_Y + 5.0:
 		_static.play()
-		Game.say("Рация: только шипение — глубже нужны ретрансляторы.", Game.SYSTEM, 3.5)
+		Game.say(tr("Рация: только шипение — глубже нужны ретрансляторы."), Game.SYSTEM, 3.5)
+		return
+	if _token == _story_briefing_token:
+		return
+	if day == 2 and not _shift_two_recording_heard:
+		briefing(day)
 		return
 	if Game.all_done() and Game.has_open_task("return"):
 		report_shift(day)
@@ -89,14 +97,23 @@ func radio_pressed(day: int) -> void:
 
 ## Подсказка по ближайшему невыполненному поручению. С четвёртой смены отвечает иногда не он.
 func hint(day: int) -> void:
+	var kind := Game.first_open_task()
+	if kind == "knock":
+		Game.say(tr("Ключ «08» на станции у входа в тоннель. Нужно три отдельных нажатия E."), Game.SYSTEM, 5.0)
+		return
+	if kind == "door":
+		Game.say(tr("На старой платформе найдите дверь № 48. E — слушать."), Game.SYSTEM)
+		return
+	if kind in ["descend", "platform", "token"]:
+		Game.say(tr("Пролом справа у ПК %d. На карте (5) отмечена старая платформа.") % Level.BREACH_PK, Game.SYSTEM, 5.0)
+		return
 	var lies: Array = _hints.get("lie", [])
 	if day >= 4 and not lies.is_empty() and randf() < 0.35:
 		var token := _token + 1
 		await speak([lies.pick_random()])
 		if token == _token:
-			Game.say("...Это был не его голос. Похож — но не его.", Game.THOUGHT, 3.5)
+			Game.say(tr("...Это был не его голос. Похож — но не его."), Game.THOUGHT, 3.5)
 		return
-	var kind := Game.first_open_task()
 	var id: String = _hints.get(kind, _hints.get("unknown", ""))
 	if id != "":
 		speak([id])
@@ -113,13 +130,15 @@ func collapse_call() -> void:
 func briefing(day: int) -> void:
 	var ids: Array = _briefings.get(str(day), [])
 	if not ids.is_empty():
+		if day == 2:
+			_story_briefing_token = _token + 1
 		speak(ids)
 
 
 ## Неожиданный вызов посреди смены. false — на этот день вызовов нет.
 func random_call(day: int) -> bool:
 	var calls: Array = _calls.get(str(day), [])
-	if calls.is_empty():
+	if _closing or calls.is_empty() or _token == _story_briefing_token:
 		return false
 	speak(calls.pick_random())
 	return true
@@ -136,17 +155,32 @@ func report_shift(day: int) -> void:
 	_closing = true
 	stop()
 	Game.report("return")
-	await _say_line(_report_id, _token)
-	await get_tree().create_timer(0.6).timeout
+	var token := _token
+	await _say_line(_report_id, token)
+	await get_tree().create_timer(0.6, false).timeout
+	if token != _token:
+		return
+	token += 1
 	await speak(closing_ids(day))
-	await get_tree().create_timer(1.5).timeout
+	await get_tree().create_timer(1.5, false).timeout
+	if token != _token:
+		return
 	_closing = false
 	shift_closed.emit()
 
 
+func reset_shift() -> void:
+	stop()
+	_closing = false
+	_last = []
+	_collapse_i = 0
+	_story_briefing_token = -1
+	_shift_two_recording_heard = false
+
+
 func repeat_last() -> void:
 	if _last.is_empty():
-		Game.say("Рация молчит. Только шипение.", Game.SYSTEM, 2.5)
+		Game.say(tr("Рация молчит. Только шипение."), Game.SYSTEM, 2.5)
 		_static.play()
 		return
 	speak(_last)
@@ -155,7 +189,7 @@ func repeat_last() -> void:
 func stop() -> void:
 	_token += 1
 	_speech.stop()
-	if _tts_ready():
+	if _voice != "":
 		DisplayServer.tts_stop()
 
 
@@ -165,20 +199,16 @@ func speak(ids: Array) -> void:
 	_last = ids
 	var token := _token
 	_static.play()
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	if token != _token:
 		return
-	# Нет записанной озвучки — читает синтезатор речи, субтитры по оценке длины.
-	if not ids.is_empty() and _stream_for(ids[0]) == null and _tts_ready():
-		var texts: PackedStringArray = []
-		for id in ids:
-			texts.append(_text_of(id))
-		DisplayServer.tts_speak(" ".join(texts), _voice, 80, 0.85, 0.95)
 	for id in ids:
 		if token != _token:
 			return
 		await _say_line(id, token)
 	if token == _token:
+		if token == _story_briefing_token:
+			_story_briefing_token = -1
 		_static.play()
 
 
@@ -186,19 +216,28 @@ func _say_line(id: String, token: int) -> void:
 	var entry: Dictionary = _lines.get(id, {})
 	if entry.is_empty():
 		return
-	var text := _text_of(id)
+	var original := _text_of(id)
+	var text := tr(original)
 	var is_player: bool = entry.get("speaker", "") == "player"
+	var is_recording: bool = entry.get("speaker", "") == "player_radio"
 	var stream := _stream_for(id)
 	var duration := clampf(text.length() * 0.07, 2.5, 8.0)
 	if stream:
 		_speech.stream = stream
 		_speech.play()
 		duration = stream.get_length() + 0.2
+	elif _tts_ready():
+		DisplayServer.tts_speak(original, _voice, 80, 0.85, 0.95, 0, true)
 	if is_player:
-		Game.say("Обходчик: " + text, Game.THOUGHT, duration)
+		Game.say(tr("Обходчик: ") + text, Game.THOUGHT, duration)
+	elif is_recording:
+		Game.say(tr("Запись, голос обходчика: ") + text, COLOR, duration)
+		Game.say_once("shift_two_recording", tr("Мой голос. И обещание про больницу. Я сказал это Маше дома, на кухне. Откуда у него запись?"), Game.THOUGHT)
 	else:
-		Game.say("Диспетчер: " + text, COLOR, duration)
-	await get_tree().create_timer(duration).timeout
+		Game.say(tr("Диспетчер: ") + text, COLOR, duration)
+	await get_tree().create_timer(duration, false).timeout
+	if is_recording and token == _token:
+		_shift_two_recording_heard = true
 
 
 func _text_of(id: String) -> String:

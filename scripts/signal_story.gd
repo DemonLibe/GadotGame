@@ -1,0 +1,343 @@
+class_name SignalStory
+extends Node3D
+## Одна смена — один узел. Все паузы и отклики принадлежат ему и не переживают повтор.
+enum Phase { IDLE, LISTENING, CHOICE, DONE }
+
+var main: Main
+var key: SignalKey
+var door: HomeDoor
+var phase := Phase.IDLE
+var _quiet := 0.0
+var _arrived := false
+var _still := 0.0
+var _echoes := 0
+var _return_echo := 0
+var _figure: Double
+var _landing: Landing
+var _floors: Array[Node3D] = []
+var _floor_index := 0
+
+
+func _ready() -> void:
+	add_to_group("day_objects")
+	match Game.day:
+		1:
+			key = SignalKey.new()
+			add_child(key)
+			key.recorded.connect(_first_answer)
+		3, 4:
+			var lower := main.level.lower
+			var mount := lower.wall_mount(lower.goal, 0.0)
+			# В редком зале с четырьмя выходами дверь стоит наискось между колонной и стеной.
+			if mount.origin == Vector3.ZERO:
+				mount = Transform3D(Basis(Vector3.UP, PI / 4.0), lower.center(lower.goal) + Vector3(-1.22, 0, -1.22))
+			_install(mount)
+			if Game.day == 4:
+				door.prompt = tr("На месте глазка изнутри приклеена жвачка")
+				if Game.answered_door:
+					door.approach()
+		5, 7:
+			var mount := Transform3D(Basis(Vector3.UP, PI / 2.0),
+				Vector3(Level.LEFT_X + 0.08, Level.FLOOR_Y, Level.GRATE_Z - 28.0))
+			_install(mount)
+			var arrow := Geo.label(self, Vector3(Level.TUN_CX, Level.FLOOR_Y + 0.032, Level.GRATE_Z - 23.0),
+				"←   48", 0, 76, Color(0.79, 0.72, 0.52), false, 0.005)
+			arrow.rotation.x = -PI / 2.0
+			arrow.font = HudWidgets.hand()
+			if Game.day == 7:
+				_build_indicators()
+		6:
+			_install(Transform3D(Basis(Vector3.UP, PI),
+				Vector3(Level.SHAFT_X - 2.0, Level.ROOM_Y, Level.SHAFT_Z + 3.34)))
+			door.prompt = tr("Сначала снять трубку")
+	Game.tasks_changed.connect(_after_task)
+
+
+func _install(mount: Transform3D) -> void:
+	door = HomeDoor.new()
+	door.transform = mount
+	door.prompt = tr("E — приложить ухо к двери")
+	add_child(door)
+	door.used.connect(_listen)
+
+
+func is_quiet() -> bool:
+	return _quiet > 0.0 or _still > 0.0
+
+
+func _hush(seconds: float) -> void:
+	_quiet = maxf(_quiet, seconds)
+	main.ambience.silence(_quiet)
+
+
+## Внутриигровое время, включая паузы. Не записываем микрофон и не используем системные часы.
+func play_pattern(at: Vector3, volume := 0.0, on_door := false) -> Tween:
+	var seq := create_tween()
+	for i in 3:
+		if i > 0:
+			seq.tween_interval(Game.knock[i - 1])
+		if on_door:
+			seq.tween_callback(door.tap)
+		else:
+			seq.tween_callback(Game.play_at.bind(Sfx.door_tap(), at, volume))
+	return seq
+
+
+func _first_answer() -> void:
+	_hush(5.5)
+	var seq := create_tween()
+	seq.tween_interval(1.25)
+	seq.tween_callback(key.answer)
+	seq.tween_interval(0.36)
+	seq.tween_callback(func():
+		Game.say(tr("Я нажал три раза. Четвёртая лампа загорелась сама. Дома на мой стук так отвечает Маша."))
+		main.level.flicker_lamp_near(SignalKey.POSITION, 1.1))
+	seq.tween_interval(1.7)
+	seq.tween_callback(func(): Game.play_at(Sfx.step(), SignalKey.POSITION + Vector3(2, -1, -6), -1.0))
+
+
+func _after_task() -> void:
+	if main.busy or is_queued_for_deletion() or phase != Phase.IDLE:
+		return
+	match Game.day:
+		2:
+			if Game.tasks_progress("sensor") == 0:
+				return
+			phase = Phase.DONE
+			_hush(6.5)
+			var at := Vector3(Level.TUN_CX, Level.FLOOR_Y, Level.TUN_Z0 - 3 * Level.PICKET_STEP - 10.0)
+			main.level.dark_wave(main.player.global_position, -1.0)
+			var seq := play_pattern(at + Vector3.UP)
+			seq.tween_callback(_show_double.bind(at))
+			seq.tween_interval(0.7)
+			seq.tween_callback(func(): Game.write_foreign(tr("03:40. Ключ вернул. Второго оставил на посту.")))
+		4:
+			if Game.tasks_progress("token") == 0:
+				return
+			phase = Phase.DONE
+			_hush(7.5)
+			door.approach()
+			var seq := play_pattern(Vector3.ZERO, 0.0, true)
+			seq.tween_interval(1.8)
+			if Game.answered_door:
+				seq.tween_callback(door.tap.bind(true))
+				seq.tween_callback(func(): Game.write_foreign(tr("Спасибо. Теперь я и с этой стороны умею.")))
+			else:
+				seq.tween_callback(func(): Game.say(tr("С той стороны ждут четвёртого удара. Вчера я так и не ответил.")))
+		6:
+			if Game.tasks_progress("phone") > 0:
+				door.prompt = tr("E — заглянуть в глазок")
+				Game.say_once("flat", tr("На месте выхода из дежурки наша дверь. Даже зарубки на косяке. Пять лет, шесть, семь."))
+
+
+func _show_double(at: Vector3) -> void:
+	if main.busy or main.collapsing:
+		return
+	# Стоит неподвижно, даже если его обойти. Гаснет, когда отведёшь взгляд.
+	_figure = Double.new()
+	_figure.position = at
+	add_child(_figure)
+	var target := main.player.global_position
+	target.y = at.y
+	if at.distance_squared_to(target) > 0.01:
+		_figure.look_at(target)
+	Game.play_at(Sfx.click(), at + Vector3.UP, -1.0)
+	var seq := create_tween()
+	seq.tween_interval(2.4 if Game.day == 6 else 0.9)
+	seq.tween_callback(func():
+		if not main.player.is_looking_at(at + Vector3.UP * 1.5, 0.72):
+			_remove_double())
+	seq.tween_interval(2.3)
+	seq.tween_callback(_remove_double)
+
+
+func _remove_double() -> void:
+	if is_instance_valid(_figure):
+		Game.play_at(Sfx.click(), _figure.global_position + Vector3.UP, -3.0)
+		_figure.queue_free()
+		_figure = null
+
+
+func _listen() -> void:
+	if main.busy or phase == Phase.DONE:
+		return
+	if Game.day == 3 and phase == Phase.CHOICE:
+		_decide(true)
+		return
+	if Game.day == 7:
+		Game.say_once("sit", tr("Как в больнице. Выключить свет, присесть у двери и не двигаться."), Game.SYSTEM)
+		return
+	if phase != Phase.IDLE or Game.day not in [3, 6] or Game.has_open_task("phone"):
+		return
+	phase = Phase.LISTENING
+	_hush(8.0)
+	door.prompt = tr("С той стороны…")
+	door.approach()
+	if Game.day == 6:
+		main.player.input_locked = true
+		main.hud.set_ingame(false)
+		main.phone.stop()
+		main.hud.clear_messages()
+		_landing = Landing.new()
+		add_child(_landing)
+		var peek := create_tween()
+		peek.tween_interval(1.1)
+		for i in 3:
+			if i > 0:
+				peek.tween_interval(Game.knock[i - 1])
+			peek.tween_callback(_landing.beat)
+		peek.tween_interval(1.6)
+		peek.tween_callback(_peephole)
+		return
+	var seq := play_pattern(Vector3.ZERO, 0.0, true)
+	seq.tween_interval(0.65)
+	if Game.day == 3:
+		seq.tween_callback(func():
+			phase = Phase.CHOICE
+			door.prompt = tr("E — ответить четвёртым ударом   /   отойти молча")
+			Game.say(tr("Кто-то стучит в мою дверь с лестничной площадки. Значит, я сейчас в квартире.")))
+
+
+func _decide(answer: bool) -> void:
+	phase = Phase.DONE
+	Game.answered_door = answer
+	Game.report("door")
+	door.prompt = ""
+	if answer:
+		door.tap(true)
+		Game.play_at(Sfx.unlock(), door.global_position + Vector3.UP, -2.0)
+		Game.write_foreign(tr("Открыл. Коврик вытряхнул. Тебе оставить ужин?"))
+		Game.add_fear(12.0)
+	else:
+		door.release()
+		Game.say(tr("Ушёл, не ответив. До самого поворота слышал, как он пробует ручку."))
+
+
+func _peephole() -> void:
+	main.player.camera.make_current()
+	_landing.queue_free()
+	main.hud.set_ingame(true)
+	main.player.input_locked = false
+	phase = Phase.DONE
+	door.prompt = ""
+	Game.report("threshold")
+	main.player.flicker(0.35)
+	if Game.answered_door:
+		_show_double(Vector3(Level.SHAFT_X + 2.05, Level.ROOM_Y, Level.SHAFT_Z - 0.15))
+		Game.write_foreign(tr("Ты впустил меня ещё на платформе. Обернись."))
+	else:
+		door.release()
+		Game.say(tr("В глазке спина в моей куртке. Он стоит вплотную к двери. Затылком ко мне."))
+	var duration := main.phone.play_voice("m_peephole", 0.93)
+	Game.say(tr("Маша, шёпотом: Пап, как тогда в больнице. Сядь с той стороны и погаси свет. Я сама приду."), WallPhone.MASHA, maxf(7.0, duration))
+
+
+func _process(delta: float) -> void:
+	_quiet = maxf(0.0, _quiet - delta)
+	if main.busy or main.state != "playing":
+		return
+	var p := main.player.global_position
+	match Game.day:
+		3:
+			if phase == Phase.CHOICE and p.distance_to(door.global_position) > 3.2:
+				_decide(false)
+		5:
+			if main.collapsing:
+				_escape(p)
+		7:
+			_pass_indicator(p)
+			_last_door(p, delta)
+
+
+func _escape(p: Vector3) -> void:
+	if not _arrived:
+		_arrived = true
+		door.prompt = tr("Изнутри кто-то держит ручку")
+		door.approach()
+		play_pattern(Vector3.ZERO, 0.0, true)
+		Game.write_foreign(tr("Скажи ему, где ты. Он откроет с твоей стороны."))
+	var fraction := (p.z - Level.GRATE_Z) / (Level.TUN_Z0 - Level.GRATE_Z)
+	if _return_echo < 3 and fraction > [0.24, 0.53, 0.81][_return_echo]:
+		_return_echo += 1
+		_hush(5.0)
+		var distance := 16.0 / _return_echo
+		play_pattern(p + Vector3(0, 1.5, -distance))
+		main.level.flicker_lamp_near(p + Vector3(0, 0, 4), 1.2)
+		if _return_echo == 3:
+			Game.write_foreign(tr("Я уже наверху. Подержать люк?"))
+
+
+## Те же этажные табло, что в глазке. С каждым этажом квартира ближе.
+func _build_indicators() -> void:
+	var steel := ProcTex.flat(Color(0.13, 0.14, 0.14), 0.6, 0.4)
+	var glass := ProcTex.flat(Color(0.03, 0.03, 0.025))
+	for floor_number in range(1, 5):
+		var board := Node3D.new()
+		board.position = Vector3(Level.TUN_CX, Level.FLOOR_Y + 2.6, Level.TUN_Z0 - floor_number * 12.0 * Level.PICKET_STEP + 3.0)
+		add_child(board)
+		Geo.box(board, Vector3.ZERO, Vector3(0.78, 0.32, 0.15), steel, false)
+		Geo.box(board, Vector3(0, 0, 0.08), Vector3(0.72, 0.26, 0.02), glass, false)
+		for x in [-0.29, 0.29]:
+			Geo.cylinder(board, Vector3(x, 0.46, 0), 0.012, 0.65, steel)
+		var digits := Geo.label(board, Vector3(0, 0, 0.095), "↑  0%d" % floor_number, 0, 48, Color(1.0, 0.36, 0.08), false, 0.004)
+		digits.font = HudWidgets.mono()
+		_floors.append(board)
+
+
+func _pass_indicator(p: Vector3) -> void:
+	if _floor_index >= _floors.size() or absf(p.x - Level.TUN_CX) > Level.TUN_HW + 0.15:
+		return
+	var at := _floors[_floor_index].global_position
+	if p.z > at.z + 7.0:
+		return
+	_floor_index += 1
+	_hush(4.0)
+	Game.play_at(Sfx.unlock(), at, -3.0)
+	match _floor_index:
+		1:
+			Game.say(tr("Табло нашего лифта. Сколько я прошёл? Триста метров. Один этаж."))
+		2:
+			Game.play_at(Sfx.phone(), at + Vector3(2, -1, 0), -6.0)
+		3:
+			play_pattern(at + Vector3(0, -1, 6), -1.0)
+		4:
+			Game.say(tr("Четвёртый этаж. От лифта налево."))
+
+
+func _last_door(p: Vector3, delta: float) -> void:
+	if phase == Phase.DONE:
+		return
+	var dist := p.distance_to(door.global_position)
+	if not _arrived and dist < 10.0:
+		_arrived = true
+		_hush(8.0)
+		main.stalker.hide_now()
+		door.approach()
+		door.prompt = tr("F — погасить фонарь   /   C — присесть и ждать")
+		Game.say(tr("Дальше горят фары. А здесь, под дверью, полоска света из нашей кухни."))
+		play_pattern(Vector3.ZERO, 0.0, true)
+	if not _arrived:
+		return
+	var player := main.player
+	if dist > 2.45 or player.flashlight_on or not player.crouching or player.velocity.length_squared() > 0.04:
+		if _still > 0.0:
+			door.prompt = tr("F — погасить фонарь   /   C — присесть и ждать")
+		_still = 0.0
+		_echoes = 0
+		return
+	if _still == 0.0:
+		door.prompt = "…"
+		main.stalker.hide_now()
+		_hush(9.0)
+	_still += delta
+	# Если на платформе ответили, двойник уже знает и четвёртый удар.
+	var count := 4 if Game.answered_door else 3
+	var times := [0.6, 0.6 + Game.knock.x, 0.6 + Game.knock.x + Game.knock.y, 1.6 + Game.knock.x + Game.knock.y]
+	if _echoes < count and _still >= times[_echoes]:
+		Game.play_at(Sfx.door_tap(_echoes == 3), p + door.basis.z * (4.0 - _echoes) + Vector3.UP, -3.0 + _echoes)
+		_echoes += 1
+	if _still >= float(times[count - 1]) + 2.2:
+		phase = Phase.DONE
+		door.release()
+		door.tap(true)
+		main.ending_home()

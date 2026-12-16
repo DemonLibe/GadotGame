@@ -21,7 +21,7 @@ func _ready() -> void:
 	var cell := ProcTex.flat(Color(0.15, 0.15, 0.15), 0.5, 0.3)
 	for i in 2:
 		_battery_meshes.append(Geo.box(self, Vector3(0.24, 0.16, -0.12 + i * 0.12), Vector3(0.06, 0.12, 0.06), cell, false))
-	Geo.label(self, Vector3(0, 0.3, 0.252), "ЗАПАС", 0, 26, Color(0.9, 0.85, 0.7), true)
+	Geo.label(self, Vector3(0, 0.3, 0.252), tr("ЗАПАС"), 0, 26, Color(0.9, 0.85, 0.7), true)
 	Geo.collider_box(self, Vector3(0.7, 0.5, 0.5), Vector3(0, 0.25, 0))
 	_refresh()
 
@@ -43,13 +43,13 @@ func _refresh() -> void:
 
 func get_prompt(_player) -> String:
 	if filters <= 0 and batteries <= 0:
-		return "Ящик — пусто"
+		return tr("Ящик — пусто")
 	var parts: PackedStringArray = []
 	if filters > 0:
-		parts.append("фильтры: %d" % filters)
+		parts.append(tr("фильтры: %d") % filters)
 	if batteries > 0:
-		parts.append("батарейки: %d" % batteries)
-	return "E — забрать (%s)" % ", ".join(parts)
+		parts.append(tr("батарейки: %d") % batteries)
+	return tr("E — забрать (%s)") % ", ".join(parts)
 
 
 func interact(player) -> void:
@@ -57,7 +57,7 @@ func interact(player) -> void:
 	var took_b := mini(batteries, player.max_batteries() - player.batteries)
 	if took_f + took_b <= 0:
 		if filters + batteries > 0:
-			Game.say("Больше не унести.", Game.SYSTEM)
+			Game.say(tr("Больше не унести."), Game.SYSTEM)
 		return
 	filters -= took_f
 	batteries -= took_b

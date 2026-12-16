@@ -16,16 +16,17 @@ const FOREIGN := {3: 1, 4: 2, 5: 2, 6: 2, 7: 2}
 const FOREIGN_POOL := [
 	"Не оборачивайся.",
 	"Ты считаешь ступеньки. Я считаю тебя.",
-	"Маша спрашивала, когда ты придёшь. Я сказал — скоро.",
+	"Тапки на меня как раз.",
 	"Сегодня ты шёл быстрее. Я всё равно успел.",
 	"Седьмой тоже вёл дневник. Хочешь, покажу, чем он кончился?",
-	"Ты пишешь «мне страшно». Правильно пишешь.",
+	"Синим карандашом отмечали рост. Красным — когда болела.",
 	"Я стоял у тебя за спиной, когда ты это писал.",
 ]
 var _foreign_left := 0
 var _foreign_t := 0.0
 var _used := {}
 
+var _photo_seen := false
 var _dark_t := 0.0          # сколько стоишь в темноте без фонаря
 var _hide_t := 0.0
 var _scratched := false
@@ -46,6 +47,7 @@ func start_day(d: int) -> void:
 	_foreign_left = int(FOREIGN.get(d, 0))
 	_foreign_t = randf_range(70.0, 140.0)
 	_used.clear()
+	_photo_seen = false
 	_dark_t = 0.0
 	_hide_t = 0.0
 	_scratched = false
@@ -56,7 +58,7 @@ func start_day(d: int) -> void:
 
 
 func _process(delta: float) -> void:
-	if main == null or main.busy or main.state != "playing" or main.collapsing:
+	if main == null or main.busy or main.state != "playing" or main.collapsing or main.story_quiet():
 		return
 	var p := player.global_position
 	var below := p.y < Level.FLOOR_Y + 5.0 and not player.climbing
@@ -76,15 +78,16 @@ func _process(delta: float) -> void:
 # --- Фото Маши -----------------------------------------------------------------
 
 func _check_photo() -> void:
-	if Game.day < 4 or player.global_position.distance_to(Main.PHOTO) > 2.6 or not player.is_looking_at(Main.PHOTO, 0.85):
+	if _photo_seen or Game.day < 4 or player.global_position.distance_to(Main.PHOTO) > 2.6 or not player.is_looking_at(Main.PHOTO, 0.85):
 		return
+	_photo_seen = true
 	match Game.day:
 		4:
-			Game.say_once("photo4", "Фото Маши на шкафчике. Лицо зацарапано. Я этого не делал.")
+			Game.say_once("photo4", tr("Фото Маши на шкафчике. Лицо зацарапано. Я этого не делал."))
 		5:
-			Game.say_once("photo5", "Под фотографией красным: «папа не придёт». Не её почерк. И не мой.")
+			Game.say_once("photo5", tr("Под фотографией красным: «папа не придёт». Не её почерк. И не мой."))
 		_:
-			Game.say_once("photo6", "Фотографии нет. На шкафчике мелом: «Она ждёт тебя внизу».")
+			Game.say_once("photo6", tr("Фотографии нет. На шкафчике мелом: «Сядь рядом»."))
 	Game.add_fear(6.0)
 
 
@@ -103,7 +106,7 @@ func _update_foreign(delta: float) -> void:
 	Game.add_fear(8.0)
 	Game.play_at(Sfx.breath(), player.global_position - player.forward_flat() * 1.2 + Vector3(0, 1.6, 0), -6.0)
 	get_tree().create_timer(4.0).timeout.connect(func(): Game.say_once("foreign_%d" % Game.day,
-		"В дневнике строчка, которую я не писал. Чужой почерк. Чернила ещё не высохли."))
+		tr("В дневнике строчка, которую я не писал. Чужой почерк. Чернила ещё не высохли.")))
 
 
 ## Запись подстраивается под то, что делает игрок прямо сейчас.
@@ -112,19 +115,19 @@ func _foreign_text() -> String:
 	var p := player.global_position
 	var cand: Array[String] = []
 	if player.loot > 0:
-		cand.append("Чужое не выносят. Положи, где взял.")
+		cand.append(tr("Чужое не выносят. Положи, где взял."))
 	if not level.power_on:
-		cand.append("Тебе темно? Мне — нет.")
+		cand.append(tr("Тебе темно? Мне — нет."))
 	if lower.contains(p):
-		cand.append("Здесь я дома. А ты — в гостях.")
+		cand.append(tr("Здесь я дома. А ты — в гостях."))
 	if player.hiding:
-		cand.append("Шкаф тесный. Я помню каждый.")
+		cand.append(tr("Шкаф тесный. Я помню каждый."))
 	if not player.flashlight_on:
-		cand.append("Зачем ты погасил свет? Я же тебя всё равно вижу.")
+		cand.append(tr("Зачем ты погасил свет? Я же тебя всё равно вижу."))
 	if Game.day == Game.LAST_DAY - 1:
-		cand.append("Ты уже выбрался. Зачем вернулся, Восьмой?")
+		cand.append(tr("Ты уже выбрался. Зачем вернулся, Восьмой?"))
 	if player.health < 60.0:
-		cand.append("Кровь пахнет. Я иду.")
+		cand.append(tr("Кровь пахнет. Я иду."))
 	for t in cand:
 		if not _used.has(t):
 			_used[t] = true
@@ -148,14 +151,14 @@ func _update_dark(delta: float) -> void:
 	if _dark_t > 6.0 and _dark_t - delta <= 6.0:
 		Game.play_at(Sfx.breath(), behind, -2.0)
 		Game.add_fear(10.0)
-		Game.say_once("dark_breath", "Погасил фонарь — и сразу услышал дыхание. Рядом. Совсем рядом.")
+		Game.say_once("dark_breath", tr("Погасил фонарь — и сразу услышал дыхание. Рядом. Совсем рядом."))
 	if _dark_t > 14.0:
 		_dark_t = 6.0
 		Game.play_at(Sfx.sniff(), behind, 0.0)
 		Game.play_ui(Sfx.sting(), -8.0)
 		player.take_damage(8.0)
 		Game.add_fear(14.0)
-		Game.say_once("dark_touch", "Что-то коснулось шеи. Холодное. Без света здесь нельзя.")
+		Game.say_once("dark_touch", tr("Что-то коснулось шеи. Холодное. Без света здесь нельзя."))
 
 
 # --- Когти по дверце -----------------------------------------------------------------
@@ -173,7 +176,7 @@ func _update_hide(delta: float) -> void:
 		Game.play_at(Sfx.scrape(), front, 0.0)
 		get_tree().create_timer(1.4).timeout.connect(func(): Game.play_at(Sfx.sniff(), front, -2.0))
 		Game.add_fear(12.0)
-		Game.say_once("scratch", "Пока сидел в шкафу, по дверце медленно провели когтями. Сверху вниз. Потом — тишина.")
+		Game.say_once("scratch", tr("Пока сидел в шкафу, по дверце медленно провели когтями. Сверху вниз. Потом — тишина."))
 
 
 # --- Стук в трубах --------------------------------------------------------------------
@@ -191,10 +194,8 @@ func _update_knocks(delta: float) -> void:
 		_knock_at = p.lerp(Vector3(_knock_at.x, p.y + 2.2, _knock_at.z), 0.3)
 		_knock_stage = 0
 		_knock_t = randf_range(80.0, 150.0)
-		get_tree().create_timer(2.5).timeout.connect(func(): Game.say_once("knocks", "В трубах стучат. Три раза. Через минуту — ещё три. Ближе."))
-	for i in 3:
-		var at := _knock_at
-		get_tree().create_timer(0.55 * i).timeout.connect(func(): Game.play_at(Sfx.knock(), at, -2.0))
+		get_tree().create_timer(2.5).timeout.connect(func(): Game.say_once("knocks", tr("В трубах стучат. Три раза. Через минуту — ещё три. Ближе.")))
+	main.signal_story.play_pattern(_knock_at, -3.0)
 
 
 # --- Фон ----------------------------------------------------------------------------------

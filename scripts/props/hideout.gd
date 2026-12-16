@@ -32,7 +32,7 @@ func _ready() -> void:
 		Geo.box(_door, Vector3(W / 2, y, 0), Vector3(W - 0.02, 0.07, 0.02), two_sided, false)
 		y += 0.11
 	Geo.box(_door, Vector3(W - 0.08, 1.05, 0.03), Vector3(0.03, 0.14, 0.03), dark, false)
-	Geo.label(self, Vector3(0, H - 0.25, D / 2 + 0.02), "ИНСТРУМЕНТ", 0, 22, Color(0.85, 0.8, 0.6), true, 0.002)
+	Geo.label(self, Vector3(0, H - 0.25, D / 2 + 0.02), tr("ИНСТРУМЕНТ"), 0, 22, Color(0.85, 0.8, 0.6), true, 0.002)
 	Geo.collider_box(self, Vector3(W, H, D), Vector3(0, H / 2, 0))
 
 
@@ -52,8 +52,8 @@ func exit_pos() -> Vector3:
 
 func get_prompt(player) -> String:
 	if player.hiding:
-		return "E — выйти · держи Space — задержать дыхание"
-	return "E — спрятаться в шкаф"
+		return tr("E — выйти · держи Space — задержать дыхание")
+	return tr("E — спрятаться в шкаф")
 
 
 func interact(player) -> void:

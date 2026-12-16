@@ -43,7 +43,7 @@ func _on_hit(_body: Node) -> void:
 
 
 func get_prompt(_player) -> String:
-	return "E — подобрать болт"
+	return tr("E — подобрать болт")
 
 
 func interact(player) -> void:

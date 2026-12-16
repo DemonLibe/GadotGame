@@ -23,7 +23,7 @@ func _ready() -> void:
 		add_child(_gate)
 		for k in 8:
 			Geo.box(_gate, Vector3(0.1 + k * 0.19, 1.2, 0), Vector3(0.03, 2.4, 0.03), rust, false)
-	Geo.label(self, Vector3(0, 2.2, -0.27), "СЛУЖЕБНАЯ С-%d" % number, 180.0, 36, Color(0.85, 0.82, 0.7), true, 0.003)
+	Geo.label(self, Vector3(0, 2.2, -0.27), tr("СЛУЖЕБНАЯ С-%d") % number, 180.0, 36, Color(0.85, 0.82, 0.7), true, 0.003)
 	# Невидимая преграда в проёме — она же ловит взгляд для подсказки.
 	_block = CollisionShape3D.new()
 	var b := BoxShape3D.new()
@@ -37,8 +37,8 @@ func get_prompt(player) -> String:
 	if opened:
 		return ""
 	if player.keys.has(number):
-		return "E — отпереть служебку «С-%d»" % number
-	return "Служебка «С-%d» — заперто. Ключ где-то в старой линии" % number
+		return tr("E — отпереть служебку «С-%d»") % number
+	return tr("Служебка «С-%d» — заперто. Ключ где-то в старой линии") % number
 
 
 func interact(player) -> void:
@@ -46,13 +46,13 @@ func interact(player) -> void:
 		return
 	if not player.keys.has(number):
 		Game.play_at(Sfx.clank(), global_position + Vector3(0, 1.0, 0), -8.0)
-		Game.say_once("store_locked_%d" % number, "Заперто. На решётке бирка «С-%d». Ключ должен быть где-то здесь — у таких же, как я." % number, Game.THOUGHT, 4.0)
+		Game.say_once("store_locked_%d" % number, tr("Заперто. На решётке бирка «С-%d». Ключ должен быть где-то здесь — у таких же, как я.") % number, Game.THOUGHT, 4.0)
 		return
 	Game.play_at(Sfx.unlock(), global_position + Vector3(0, 1.0, 0), 0.0)
 	open()
 	Game.play_at(Sfx.creak(), global_position + Vector3(0, 1.2, 0), -2.0)
 	Game.make_noise(global_position, 9.0)
-	Game.say_once("store_open", "Ржавый замок поддался. Скрип — на всю линию...", Game.THOUGHT, 3.0)
+	Game.say_once("store_open", tr("Ржавый замок поддался. Скрип — на всю линию..."), Game.THOUGHT, 3.0)
 
 
 func open() -> void:

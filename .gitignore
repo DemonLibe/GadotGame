@@ -1,5 +1,7 @@
 # Godot 4
 .godot/
+# Generated from voice/*.ogg with the default importer settings.
+/voice/*.ogg.import
 /android/
 *.tmp
 build/

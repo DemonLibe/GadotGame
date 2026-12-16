@@ -6,6 +6,7 @@ signal changed
 
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
+	"language": "ru",
 	"mouse_sens": 1.0,    # множитель чувствительности мыши
 	"invert_y": false,
 	"fov": 72.0,
@@ -43,6 +44,8 @@ func get_value(key: String) -> Variant:
 
 
 func set_value(key: String, value: Variant) -> void:
+	if key == "language" and value not in ["ru", "en"]:
+		return
 	if _values.get(key) == value:
 		return
 	_values[key] = value
@@ -53,7 +56,9 @@ func set_value(key: String, value: Variant) -> void:
 
 func reset() -> void:
 	var was_full: bool = _values["fullscreen"]
+	var language: String = _values["language"]
 	_values = DEFAULTS.duplicate()
+	_values["language"] = language
 	_apply(was_full)
 	_save()
 	changed.emit()
@@ -70,6 +75,9 @@ func bind_postfx(owner_node: Node, mat: ShaderMaterial) -> void:
 
 
 func _apply(window: bool) -> void:
+	var language: String = _values["language"]
+	if TranslationServer.get_locale() != language:
+		TranslationServer.set_locale(language)
 	_set_volume("Master", float(_values["master"]))
 	_set_volume("Voice", float(_values["voice"]))
 	_set_volume("Ambience", float(_values["ambience"]))
@@ -97,6 +105,8 @@ func _load() -> void:
 		var v: Variant = cf.get_value("settings", k, DEFAULTS[k])
 		if typeof(v) == typeof(DEFAULTS[k]) or (v is int and DEFAULTS[k] is float):
 			_values[k] = type_convert(v, typeof(DEFAULTS[k]))
+	if _values["language"] not in ["ru", "en"]:
+		_values["language"] = DEFAULTS["language"]
 	# В браузере полноэкранный режим включается только по нажатию, при запуске — всегда окно.
 	if OS.has_feature("web"):
 		_values["fullscreen"] = false

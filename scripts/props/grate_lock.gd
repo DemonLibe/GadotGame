@@ -22,8 +22,8 @@ func _available(player) -> bool:
 
 func get_prompt(player) -> String:
 	if _available(player):
-		return "E — закрыть решётку и запереть изнутри"
-	return "Ржавый засов решётки"
+		return tr("E — закрыть решётку и запереть изнутри")
+	return tr("Ржавый засов решётки")
 
 
 func interact(player) -> void:

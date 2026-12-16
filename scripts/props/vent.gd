@@ -60,12 +60,12 @@ func set_dirty(value: bool) -> void:
 
 func get_prompt(player) -> String:
 	if not dirty:
-		return "Вентиляция %s — фильтр чистый" % vent_name
+		return tr("Вентиляция %s — фильтр чистый") % vent_name
 	if player.filters <= 0:
-		return "Вентиляция %s — фильтр забит. Нужен новый фильтр" % vent_name
+		return tr("Вентиляция %s — фильтр забит. Нужен новый фильтр") % vent_name
 	if player.held() != "filter":
-		return "Вентиляция %s — возьми фильтр в руки (клавиша 3)" % vent_name
-	return "Удерживай E — заменить фильтр в %s" % vent_name
+		return tr("Вентиляция %s — возьми фильтр в руки (клавиша 2)") % vent_name
+	return tr("Удерживай E — заменить фильтр в %s") % vent_name
 
 
 func hold_interact(player, delta: float) -> float:

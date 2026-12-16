@@ -12,19 +12,23 @@ signal noise_made(pos: Vector3, radius: float)
 signal seal_requested
 
 const FINAL_DAY := 5
-## Кто поднялся в пятую смену, не докладывая, спускается ещё дважды: шестая — собраться, седьмая — выбраться.
+## Кто поднялся в пятую смену, не докладывая, спускается ещё дважды: шестая — звонок домой, седьмая — выбор.
 const LAST_DAY := 7
 const GEAR_AMMO_BOXES := 4
 ## Смены, в которые пролом в старую линию открыт (в остальные он заложен кирпичом).
 const OLD_LINE_DAYS := [3, 4, 5, 6]
 ## Пул поручений: вид → с какой смены. Сколько поручений из пула добавить в смену (сверх сюжетных).
 const POOL := {"filters": 1, "webs": 1, "cable": 2, "fuse": 2, "valves": 2, "cartpush": 2, "photo": 2, "relay": 3}
-const POOL_PER_DAY := [0, 0, 4, 3, 2, 3]
+const POOL_PER_DAY := [0, 0, 1, 1, 0, 0]
 const THOUGHT := Color(0.93, 0.91, 0.84)
 const WHISPER := Color(0.62, 0.64, 0.75)
 const SYSTEM := Color(0.6, 0.86, 0.6)
 const SAVE_PATH := "user://hope_light.cfg"
 
+# Два интервала между тремя ударами. Старые сохранения получают ритм по умолчанию.
+const DEFAULT_KNOCK := Vector2(0.32, 0.78)
+var knock := DEFAULT_KNOCK
+var answered_door := false
 var day := 1
 var tasks: Array[Dictionary] = []
 var fear := 0.0
@@ -54,42 +58,42 @@ func build_tasks(d: int) -> void:
 	_said.clear()
 	match d:
 		6:
-			# Тихая смена: собрать всё, что понадобится завтра.
-			_task("gear:pistol", "Забрать пистолет из оружейного ящика", 1)
-			_task("gear:ammo", "Собрать коробки с патронами (две — в старой линии)", GEAR_AMMO_BOXES)
-			_task("gear:battery", "Запасти батарейки для фонаря", Player.MAX_BATTERIES)
-			_task("return", "Подняться и отметиться в журнале смен", 1)
+			_task("phone", tr("Снять трубку у стола"), 1)
+			_task("threshold", tr("Проверить дверь под табличкой «Выход»"), 1)
+			_task("return", tr("Оставить Маше записку в журнале"), 1)
 			tasks_changed.emit()
 			return
 		7:
-			_task("exit", "Найти выход из тоннеля", 1)
+			_task("exit", tr("Дойти за решётку. Найти дверь № 48 или поезд"), 1)
 			tasks_changed.emit()
 			return
-	_task("radio", "Забрать рацию со стола", 1)
-	_task("generator", "Запустить генератор на станции", 1)
+	_task("radio", tr("Забрать рацию со стола"), 1)
+	_task("generator", tr("Запустить генератор на станции"), 1)
 	# Сюжетные поручения смены — всегда.
 	var taken: Array = []
 	match d:
 		1:
-			_task("crank", "Подзарядить фонарь вручную (держать R)", 1)
-			_task("filters", "Заменить забитый фильтр в вентиляции", 1)
-			_task("webs", "Сжечь паутину в тоннеле", 2)
+			_task("knock", tr("Трижды нажать ключ «08» слева от входа в тоннель"), 3)
+			_task("crank", tr("Проверить динамо фонаря (держать R две секунды)"), 1)
+			_task("filters", tr("Сменить фильтр В-1 на станции, у генератора"), 1)
+			_task("webs", tr("Сжечь паутину в тоннеле"), 2)
 			taken = ["filters", "webs"]
 		2:
-			_task("sensor", "Перезагрузить датчик движения на 3-м пикете", 1)
-			_task("inspect:end", "Осмотреть завал у ограждения", 1)
+			_task("sensor", tr("Перезагрузить датчик движения на 3-м пикете"), 1)
+			_task("inspect:end", tr("Осмотреть завал у ограждения"), 1)
 		3:
-			_task("inspect:cart", "Проверить вагонетку", 1)
-			_task("descend", "Пройти в старую линию (пролом в правой стене тоннеля у ПК %d)" % Level.BREACH_PK, 1)
-			_task("platform", "Найти старую платформу «Тихая»", 1)
+			_task("inspect:cart", tr("Проверить вагонетку"), 1)
+			_task("descend", tr("Пройти в старую линию (пролом в правой стене тоннеля у ПК %d)") % Level.BREACH_PK, 1)
+			_task("platform", tr("Найти старую платформу «Тихая»"), 1)
+			_task("door", tr("Прислушаться у двери на старой платформе"), 1)
 			taken = ["cartpush"]  # вагонетку сегодня укатил кто-то другой
 		4:
-			_task("water", "Откачать воду в третьей штольне", 1)
-			_task("token", "Найти жетон Седьмого в старой линии", 1)
+			_task("water", tr("Откачать воду в третьей штольне"), 1)
+			_task("token", tr("Найти жетон Седьмого в старой линии"), 1)
 			_pool_task("fuse", d)  # «во второй штольне выбивает щиток» — так сказал диспетчер
 			taken = ["fuse"]
 		_:
-			_task("inspect:grate", "Проверить решётку в конце тоннеля", 1)
+			_task("inspect:grate", tr("Проверить решётку в конце тоннеля"), 1)
 	# Остальное — из пула, каждый раз своё и в других местах.
 	var pool: Array = []
 	for kind in POOL:
@@ -98,7 +102,8 @@ func build_tasks(d: int) -> void:
 	pool.shuffle()
 	for i in mini(int(POOL_PER_DAY[d]), pool.size()):
 		_pool_task(pool[i], d)
-	_task("return", "Доложить диспетчеру по рации", 1)
+	if d != FINAL_DAY:
+		_task("return", tr("Доложить диспетчеру по рации"), 1)
 	tasks_changed.emit()
 
 
@@ -106,23 +111,23 @@ func build_tasks(d: int) -> void:
 func _pool_task(kind: String, d: int) -> void:
 	match kind:
 		"filters":
-			_task("filters", "Заменить забитые фильтры", randi_range(2, 3))
+			_task("filters", tr("Заменить забитые фильтры"), randi_range(2, 3))
 		"webs":
-			_task("webs", "Сжечь паутину в тоннеле", mini(d + 1, 5))
+			_task("webs", tr("Сжечь паутину в тоннеле"), mini(d + 1, 5))
 		"cable":
-			_task("cable", "Устранить замыкание кабеля в тоннеле", 1)
+			_task("cable", tr("Устранить замыкание кабеля в тоннеле"), 1)
 		"fuse":
-			_task("fuse", "Заменить предохранитель в щитке (запасной — в служебной комнате)", 1)
+			_task("fuse", tr("Заменить предохранитель в щитке (запасной — в служебной комнате)"), 1)
 		"valves":
 			valve_order = [1, 2, 3]
 			valve_order.shuffle()
-			_task("valves", "Перекрыть задвижки строго по порядку: З-%d → З-%d → З-%d" % valve_order, 3)
+			_task("valves", tr("Перекрыть задвижки строго по порядку: З-%d → З-%d → З-%d") % valve_order, 3)
 		"cartpush":
-			_task("cartpush", "Докатить вагонетку до ПК 2 (толкать, удерживая E)", 1)
+			_task("cartpush", tr("Докатить вагонетку до ПК 2 (толкать, удерживая E)"), 1)
 		"relay":
-			_task("relay", "Повесить ретрансляторы рации (ящик — на станции)", 3)
+			_task("relay", tr("Повесить ретрансляторы рации (ящик — на станции)"), 3)
 		"photo":
-			_task("photo", "Сфотографировать точки осмотра (помечены мелом)", 3)
+			_task("photo", tr("Сфотографировать точки осмотра (помечены мелом)"), 3)
 
 
 ## Начать поручение заново (перепутал задвижки — пар сорвал всё, что перекрыл).
@@ -151,12 +156,12 @@ func report(kind: String, amount := 1) -> void:
 			t["progress"] = mini(int(t["progress"]) + amount, int(t["target"]))
 			if t["progress"] >= t["target"]:
 				t["done"] = true
-				if kind != "return":
-					say("Выполнено: " + str(t["text"]), SYSTEM, 3.0)
+				if kind not in ["return", "knock", "door", "phone", "threshold", "exit"]:
+					say(tr("Выполнено: ") + str(t["text"]), SYSTEM, 3.0)
 				if not paid.has(kind):
 					# Платят один раз за смену: повтор после провала уже не оплачивается.
 					paid[kind] = true
-					Meta.earn(Meta.task_pay(kind), "поручение")
+					Meta.earn(Meta.task_pay(kind), tr("поручение"))
 			changed = true
 	if changed:
 		tasks_changed.emit()
@@ -218,11 +223,20 @@ func remaining_text() -> String:
 
 # --- Сохранение (какая смена следующая) ----------------------------------------
 
+func reset_story() -> void:
+	diary.clear()
+	gear.clear()
+	knock = DEFAULT_KNOCK
+	answered_door = false
+
+
 func save_day(d: int) -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("progress", "day", d)
 	cf.set_value("progress", "notes", notes_read.keys())
 	cf.set_value("progress", "gear", gear)
+	cf.set_value("progress", "knock", knock)
+	cf.set_value("progress", "answered_door", answered_door)
 	cf.save(SAVE_PATH)
 
 
@@ -233,6 +247,11 @@ func load_day() -> int:
 	for k in cf.get_value("progress", "notes", []):
 		notes_read[str(k)] = true
 	gear = cf.get_value("progress", "gear", {})
+	var rhythm = cf.get_value("progress", "knock", DEFAULT_KNOCK)
+	knock = DEFAULT_KNOCK
+	if rhythm is Vector2 and rhythm.is_finite():
+		knock = rhythm.clamp(Vector2.ONE * 0.16, Vector2.ONE * 1.8)
+	answered_door = bool(cf.get_value("progress", "answered_door", false))
 	return clampi(int(cf.get_value("progress", "day", 1)), 1, LAST_DAY)
 
 
@@ -241,6 +260,7 @@ func load_day() -> int:
 ## Реплика. Мысли героя (THOUGHT) не звучат субтитрами — он записывает их в дневник (J).
 ## Диспетчер, шёпот, голоса и подсказки — субтитрами, как раньше.
 func say(text: String, color := THOUGHT, duration := 4.0) -> void:
+	text = tr(text)
 	if color == THOUGHT:
 		write_diary(text)
 		return
@@ -261,6 +281,7 @@ func write_diary(text: String) -> void:
 
 ## Запись не его рукой: появляется в дневнике сама.
 func write_foreign(text: String) -> void:
+	text = tr(text)
 	diary.append([day, shift_clock(), text, true])
 	diary_written.emit(text, true)
 

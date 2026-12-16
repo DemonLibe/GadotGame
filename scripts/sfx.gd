@@ -141,8 +141,8 @@ static func crank() -> AudioStream:
 
 
 ## Старый телефон на стене: две трели и пауза (петля 3 с).
-static func phone() -> AudioStream:
-	return _stream("phone")
+static func phone(loop := false) -> AudioStream:
+	return _stream("phone_loop" if loop else "phone")
 
 
 static func radio() -> AudioStream:
@@ -261,7 +261,7 @@ static func _stream(key: String) -> AudioStream:
 		"pad_tense": w = _make_pad([58.25, 77.75, 116.5, 155.5, 932.5], 0.5)
 		"groan": w = _make_groan()
 		"crank": w = _make_crank()
-		"phone": w = _make_phone()
+		"phone", "phone_loop": w = _make_phone(key == "phone_loop")
 		_: w = _make_pickup()
 	_cache[key] = w
 	return w
@@ -388,7 +388,7 @@ static func _make_crank() -> AudioStreamWAV:
 
 
 # Звонок советского телефона: молоточек бьёт по двум чашкам 25 раз в секунду, две трели — и тишина.
-static func _make_phone() -> AudioStreamWAV:
+static func _make_phone(loop: bool) -> AudioStreamWAV:
 	var s := _buf(3.0)
 	for i in s.size():
 		var t := float(i) / RATE
@@ -398,7 +398,7 @@ static func _make_phone() -> AudioStreamWAV:
 		var strike := fmod(t, 0.04)
 		var bell := sin(TAU * 1200.0 * t) * 0.5 + sin(TAU * 1640.0 * t) * 0.35 + sin(TAU * 2510.0 * t) * 0.15
 		s[i] = bell * exp(-strike * 60.0) * 0.5
-	return _wav(s, true)
+	return _wav(s, loop)
 
 
 static func _make_clank() -> AudioStreamWAV:
@@ -724,3 +724,22 @@ static func _make_groan() -> AudioStreamWAV:
 		var env := minf(t * 1.5, 1.0) * minf((dur - t) * 1.2, 1.0)
 		s[i] = tanh(v * 0.6) * env * 0.5
 	return _wav(s)
+
+
+## Один и тот же короткий удар можно узнать и в стене, и в трубке.
+## Разные резонансы у тяжёлой двери и у лёгкого ответа со стороны квартиры.
+static func door_tap(reply := false) -> AudioStream:
+	var key := "answer" if reply else "door_tap"
+	if not _cache.has(key):
+		var s := _buf(0.42)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 48
+		var pitch := 1.48 if reply else 1.0
+		for i in s.size():
+			var t := float(i) / RATE
+			var a := TAU * pitch * t
+			var wood := 0.53 * sin(119.0 * a) * exp(-16.0 * t) + 0.26 * sin(247.0 * a) * exp(-28.0 * t)
+			var strike := (0.28 * sin(711.0 * a) + rng.randf_range(-0.25, 0.25)) * exp(-110.0 * t)
+			s[i] = (wood + strike) * minf(1.0, 1300.0 * t)
+		_cache[key] = _wav(s)
+	return _cache[key]

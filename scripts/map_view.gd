@@ -55,7 +55,7 @@ func _draw() -> void:
 	if level != null and player != null and level.lower.contains(player.global_position):
 		_draw_lower(font)
 		return
-	draw_string(font, Vector2(PAD, 30), "СХЕМА ЛИНИИ «ТИХАЯ»", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+	draw_string(font, Vector2(PAD, 30), tr("СХЕМА ЛИНИИ «ТИХАЯ»"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 	if level == null:
 		return
 	_fit_view()
@@ -66,10 +66,10 @@ func _draw() -> void:
 	var st_b := _to_map(Vector2(3, -50))
 	draw_rect(Rect2(st_a, st_b - st_a), Color(INK, 0.25))
 	draw_rect(Rect2(st_a, st_b - st_a), INK, false, 1.5)
-	draw_string(font, st_b + Vector2(6, -6), "станция", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
+	draw_string(font, st_b + Vector2(6, -6), tr("станция"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
 	var sh := _to_map(Vector2(Level.SHAFT_X, Level.SHAFT_Z))
 	draw_circle(sh, 4.0, INK)
-	draw_string(font, sh + Vector2(-58, 4), "шахта", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
+	draw_string(font, sh + Vector2(-58, 4), tr("шахта"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
 	# Основной тоннель до сегодняшнего ограждения.
 	var end_z := maxf(limit_z, Level.TUN_Z1)
 	var a := _to_map(Vector2(Level.TUN_CX, Level.TUN_Z0))
@@ -77,11 +77,11 @@ func _draw() -> void:
 	draw_line(a, b, Color(INK, 0.85), w)
 	if limit_z > Level.TUN_Z1:
 		draw_line(b + Vector2(-10, 0), b + Vector2(10, 0), Color(0.6, 0.1, 0.05), 3.0)
-		draw_string(font, b + Vector2(12, 4), "закрыто", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.6, 0.1, 0.05))
+		draw_string(font, b + Vector2(12, 4), tr("закрыто"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.6, 0.1, 0.05))
 	elif limit_z <= Level.TUN_Z1:
 		var g := _to_map(Vector2(Level.TUN_CX, Level.GRATE_Z))
 		draw_line(g + Vector2(-8, 0), g + Vector2(8, 0), INK, 2.0)
-		draw_string(font, g + Vector2(12, 4), "решётка", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
+		draw_string(font, g + Vector2(12, 4), tr("решётка"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
 	# Штольни.
 	for i in Level.BRANCHES.size():
 		if not open_branches.has(i):
@@ -109,7 +109,7 @@ func _draw() -> void:
 	for ri in level.gen_rooms:
 		var gc: Vector3 = level.rooms[ri]["center"]
 		var gp := _to_map(Vector2(gc.x, gc.z))
-		draw_string(font, gp + Vector2(-4, 4), "Г", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
+		draw_string(font, gp + Vector2(-4, 4), tr("Г"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
 	# Места поручений — крестик и подпись.
 	for m in marks:
 		var mp: Vector3 = m[0]
@@ -131,9 +131,9 @@ func _draw() -> void:
 		var q := _to_map(Vector2(Level.TUN_CX, Level.TUN_Z0 - Level.PICKET_STEP * pk))
 		if q.y > PAD + 30 and q.y < size.y - PAD:
 			draw_line(q + Vector2(5, 0), q + Vector2(11, 0), Color(INK, 0.6), 1.0)
-			draw_string(font, q + Vector2(13, 4), "ПК %d" % pk, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(INK, 0.7))
+			draw_string(font, q + Vector2(13, 4), tr("ПК %d") % pk, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(INK, 0.7))
 		pk += 4
-	draw_string(font, Vector2(PAD, size.y - 12), "красный — вы, × — поручение, ? — комната, Г — генераторная", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.8))
+	draw_string(font, Vector2(PAD, size.y - 12), tr("красный — вы, × — поручение, ? — комната, Г — генераторная"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.8))
 
 
 ## Справа — линия целиком: основной тоннель, развилки, ограждение, поручения, вы и рамка того, что на листе.
@@ -157,7 +157,7 @@ func _draw_strip(font: Font) -> void:
 		draw_line(Vector2(x, y), Vector2(x + dx, y + 5.0), Color(INK, 0.8 if open_branches.has(i) else 0.25), 1.5)
 	for ri in level.gen_rooms:
 		var y: float = at.call((level.rooms[ri]["center"] as Vector3).z)
-		draw_string(font, Vector2(x - 20, y + 4), "Г", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)
+		draw_string(font, Vector2(x - 20, y + 4), tr("Г"), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, INK)
 	var g: float = at.call(Level.GRATE_Z)
 	draw_line(Vector2(x - 6, g), Vector2(x + 6, g), INK, 2.0)
 	if limit_z > Level.GRATE_Z:
@@ -172,13 +172,13 @@ func _draw_strip(font: Font) -> void:
 	draw_rect(Rect2(Vector2(x - 16, vy0), Vector2(32, maxf(vy1 - vy0, 2.0))), Color(INK, 0.5), false, 1.0)
 	if player and player.global_position.y < Level.FLOOR_Y + 6.0:
 		draw_circle(Vector2(x, at.call(player.global_position.z)), 3.5, Color(0.75, 0.1, 0.05))
-	draw_string(font, Vector2(size.x - PAD - STRIP, y0 - 18), "вся линия", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(INK, 0.8))
+	draw_string(font, Vector2(size.x - PAD - STRIP, y0 - 18), tr("вся линия"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(INK, 0.8))
 
 
 ## Старая линия: на схеме только то, где уже прошёл (и ходы из этих клеток — обрывками).
 func _draw_lower(font: Font) -> void:
 	var lower := level.lower
-	draw_string(font, Vector2(PAD, 30), "СТАРАЯ ЛИНИЯ — СВОЯ СХЕМА", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+	draw_string(font, Vector2(PAD, 30), tr("СТАРАЯ ЛИНИЯ — СВОЯ СХЕМА"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 	var area := size - Vector2(PAD * 2, PAD * 2 + 50)
 	var k := minf(area.x / LowerLine.COLS, area.y / LowerLine.ROWS)
 	var at := func(c: Vector2i) -> Vector2:
@@ -194,20 +194,25 @@ func _draw_lower(font: Font) -> void:
 			var end := q if lower.visited.has(n) else p.lerp(q, 0.4)
 			draw_line(p, end, Color(INK, 0.85), k * 0.22)
 		if c == LowerLine.ENTRY:
-			draw_string(font, p + Vector2(k * 0.3, 4), "пролом", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
+			draw_string(font, p + Vector2(k * 0.3, 4), tr("пролом"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
 		if c == lower.goal:
-			draw_string(font, p + Vector2(k * 0.4, 4), "платформа", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, red)
+			draw_string(font, p + Vector2(k * 0.4, 4), tr("платформа"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, red)
+	# В путевом листе указана отметка платформы, но не дорога через лабиринт.
+	if Game.day in [3, 4] and not lower.visited.has(lower.goal):
+		var destination: Vector2 = at.call(lower.goal)
+		draw_arc(destination, k * 0.62, 0, TAU, 20, red, 1.6)
+		draw_string(font, destination + Vector2(8, 4), "48", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, red)
 	# Служебки: решётка с номером — как только видел её из коридора.
 	for c in lower.locked:
 		var front: Vector2i = lower.cells[c]["links"][0]
 		if lower.visited.has(front):
 			var q: Vector2 = (at.call(c) as Vector2).lerp(at.call(front), 0.5)
 			draw_line(q - Vector2(k * 0.2, 0).rotated((at.call(c) - at.call(front)).angle() + PI / 2), q + Vector2(k * 0.2, 0).rotated((at.call(c) - at.call(front)).angle() + PI / 2), red, 3.0)
-			draw_string(font, q + Vector2(4, -4), "С-%d" % int(lower.locked[c]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, red)
+			draw_string(font, q + Vector2(4, -4), tr("С-%d") % int(lower.locked[c]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, red)
 	# Вы здесь.
 	var pp: Vector2 = at.call(lower.cell_of(player.global_position))
 	var f := -player.global_transform.basis.z
 	var dir := Vector2(f.x, -f.z).normalized()
 	var side := Vector2(-dir.y, dir.x)
 	draw_colored_polygon(PackedVector2Array([pp + dir * 9, pp - dir * 5 + side * 5, pp - dir * 5 - side * 5]), red)
-	draw_string(font, Vector2(PAD, size.y - 12), "красный — вы; видно только то, где уже был", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.8))
+	draw_string(font, Vector2(PAD, size.y - 12), tr("красный — вы; видно только то, где уже был"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.8))

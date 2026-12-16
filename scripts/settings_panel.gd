@@ -10,11 +10,21 @@ const DIM := Color(0.62, 0.6, 0.56)
 
 var _rows: Dictionary = {}  # ключ настройки → элемент управления
 var _back: Button
+var _language_row: HBoxContainer
+var _language: OptionButton
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", 6)
 	custom_minimum_size = Vector2(560, 0)
+	_language_row = HBoxContainer.new()
+	add_child(_language_row)
+	_language_row.add_child(_row_label("Язык"))
+	_language = OptionButton.new()
+	_language.add_item("Русский")
+	_language.add_item("English")
+	_language.item_selected.connect(func(index: int): Settings.set_value("language", "en" if index == 1 else "ru"))
+	_language_row.add_child(_language)
 	_heading("Управление")
 	_slider("mouse_sens", "Чувствительность мыши", 0.2, 3.0, 0.05, func(v): return "%.2f×" % v)
 	_check("invert_y", "Инвертировать по вертикали")
@@ -44,7 +54,8 @@ func _ready() -> void:
 
 
 ## Показывает панель и ставит фокус, чтобы меню работало и с клавиатуры.
-func open() -> void:
+func open(allow_language := true) -> void:
+	_language_row.visible = allow_language
 	visible = true
 	_refresh()
 	var first: Control = _rows["mouse_sens"]
@@ -62,6 +73,7 @@ func _on_reset() -> void:
 
 
 func _refresh() -> void:
+	_language.select(1 if Settings.get_value("language") == "en" else 0)
 	for key in _rows:
 		var c: Control = _rows[key]
 		if c is HSlider:
@@ -78,7 +90,8 @@ static func _percent(v: float) -> String:
 func _heading(text: String) -> void:
 	add_child(_spacer(6))
 	var l := Label.new()
-	l.text = text.to_upper()
+	l.text = text
+	l.uppercase = true
 	l.add_theme_font_size_override("font_size", 15)
 	l.add_theme_color_override("font_color", AMBER)
 	add_child(l)

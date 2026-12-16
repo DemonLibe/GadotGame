@@ -20,7 +20,7 @@ func _ready() -> void:
 	var plate := ProcTex.plate()
 	Geo.box(_leaf, Vector3(0.62, 1.07, 0), Vector3(1.22, 2.12, 0.05), plate, false)
 	Geo.box(_leaf, Vector3(1.08, 1.05, 0.05), Vector3(0.04, 0.16, 0.04), frame, false)
-	Geo.label(_leaf, Vector3(0.62, 1.7, 0.03), "СЛУЖЕБНОЕ\nПОМЕЩЕНИЕ", 0, 22, Color(0.85, 0.8, 0.6), true)
+	Geo.label(_leaf, Vector3(0.62, 1.7, 0.03), tr("СЛУЖЕБНОЕ\nПОМЕЩЕНИЕ"), 0, 22, Color(0.85, 0.8, 0.6), true)
 	Geo.collider_box(_leaf, Vector3(1.22, 2.12, 0.08), Vector3(0.62, 1.07, 0))
 
 
@@ -47,7 +47,7 @@ func slam() -> void:
 func get_prompt(_player) -> String:
 	if is_open:
 		return ""
-	return "E — открыть дверь" if jammed else "Дверь заперта"
+	return tr("E — открыть дверь") if jammed else tr("Дверь заперта")
 
 
 func interact(_player) -> void:
@@ -58,4 +58,4 @@ func interact(_player) -> void:
 		Game.play_at(Sfx.creak(), global_position + Vector3(0, 1.1, 0), -6.0)
 		return
 	Game.play_at(Sfx.clank(), global_position + Vector3(0, 1.1, 0), -8.0)
-	Game.say_once("door_locked_%d" % get_index(), "Заперто. Вчера здесь двери не было... или была?", Game.THOUGHT, 3.0)
+	Game.say_once("door_locked_%d" % get_index(), tr("Заперто. Вчера здесь двери не было... или была?"), Game.THOUGHT, 3.0)

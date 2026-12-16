@@ -29,15 +29,17 @@ jobs:
           rm -f *.zip
 
       - name: Import project
-        run: timeout 300 godot --headless --editor --quit || true
+        run: timeout 300 godot --headless --import
 
       - name: Smoke test (all days + ending)
         run: |
-          set +e
-          timeout 420 godot --headless -- --smoke 2>&1 | grep -v -e "mesh_get_surface_count" -e "Parameter \"m\" is null" | tee smoke.log
-          set -e
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" smoke.log; then
-            echo "::error::Script errors during smoke test"
+          set -o pipefail
+          timeout 420 godot --headless -- --smoke 2>&1 |
+            sed -e '/^ERROR: Parameter "m" is null\.$/d' \
+                -e '/mesh_get_surface_count (servers\/rendering\/dummy\/storage\/mesh_storage\.h:/d' |
+            tee smoke.log
+          if grep -E "SMOKE FAIL|SCRIPT ERROR|Parse Error|Failed to load script" smoke.log; then
+            echo "::error::Errors during smoke test"
             exit 1
           fi
-          grep -q "SMOKE OK" smoke.log || { echo "::error::Smoke test did not finish"; exit 1; }
+          grep -Fxq "SMOKE OK" smoke.log || { echo "::error::Smoke test did not finish"; exit 1; }

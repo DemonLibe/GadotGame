@@ -21,8 +21,8 @@ var _creak := 0.0
 
 func get_prompt(_player) -> String:
 	if Game.has_open_task("cartpush"):
-		return "Удерживай E — толкать вагонетку к ПК 2 (громко)"
-	return "Вагонетка — E: осмотреть"
+		return tr("Удерживай E — толкать вагонетку к ПК 2 (громко)")
+	return tr("Вагонетка — E: осмотреть")
 
 
 ## Толкать, удерживая E: катится по рельсам вглубь, скрипит, слышно далеко.
@@ -37,7 +37,7 @@ func hold_interact(_player, delta: float) -> float:
 		Game.make_noise(global_position, 14.0)
 	if position.z <= PUSH_TO + 0.01:
 		Game.report("cartpush")
-		Game.say("Докатил. Руки трясутся. Это было слышно, наверное, до самой решётки.", Game.THOUGHT, 4.0)
+		Game.say(tr("Докатил. Руки трясутся. Это было слышно, наверное, до самой решётки."), Game.THOUGHT, 4.0)
 		return -1.0
 	return (PUSH_FROM - position.z) / (PUSH_FROM - PUSH_TO)
 
@@ -51,6 +51,6 @@ func interact(_player) -> void:
 		return
 	if Game.has_open_task("inspect:cart"):
 		Game.report("inspect:cart")
-		Game.say("Она стояла на станции. Одному её с места не сдвинуть... Кто её сюда прикатил?", Game.THOUGHT, 6.0)
+		Game.say(tr("На дне вагонетки лужица. В ней два бумажных кораблика из больничных талонов. Я делал такие Маше."), Game.THOUGHT, 6.0)
 	else:
-		Game.say("Старая вагонетка. Колёса в ржавчине.")
+		Game.say(tr("Старая вагонетка. Колёса в ржавчине."))

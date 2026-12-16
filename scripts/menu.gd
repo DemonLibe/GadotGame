@@ -29,6 +29,7 @@ var _settings: SettingsPanel
 var _bg_alpha := 0.6
 var _mode := ""
 var _saved_day := 1
+var _settings_locale := ""
 var _t := 0.0
 var _blink := 0.0
 
@@ -53,6 +54,14 @@ func _ready() -> void:
 
 	_title = _label(box, 84, AMBER)
 	_sub = _label(box, 18, Color(0.75, 0.73, 0.68))
+	var version := Label.new()
+	version.text = "v" + str(ProjectSettings.get_setting("application/config/version", ""))
+	version.add_theme_font_override("font", HudWidgets.mono())
+	version.add_theme_font_size_override("font_size", 15)
+	version.modulate = Color(0.83, 0.78, 0.66, 0.85)
+	add_child(version)
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	version.position -= Vector2(22, 16)
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0, 24)
 	box.add_child(spacer)
@@ -78,10 +87,10 @@ func show_main(saved_day: int) -> void:
 	visible = true
 	_bg.color.a = 0.35
 	_title.text = "HOPE LIGHT"
-	_sub.text = "Станция «Тихая». Пять смен под землёй.\nСложность одна — высокая."
+	_sub.text = "ЧЕТВЁРТЫЙ СТУК   /   СТАНЦИЯ «ТИХАЯ»"
 	_show_box()
 	if saved_day > 1:
-		_button("Продолжить — смена %d" % saved_day, func(): continue_game.emit())
+		_button(tr("Продолжить — смена %d") % saved_day, func(): continue_game.emit())
 	_button("Новая игра", func(): new_game.emit())
 	_button("Настройки", open_settings)
 	_button("Управление", _toggle_controls)
@@ -113,10 +122,11 @@ func show_loading() -> void:
 
 
 func open_settings() -> void:
+	_settings_locale = TranslationServer.get_locale()
 	_box.visible = false
 	_bg_alpha = _bg.color.a
 	_bg.color.a = maxf(_bg_alpha, 0.75)
-	_settings.open()
+	_settings.open(_mode == "main")
 
 
 func is_settings_open() -> bool:
@@ -172,6 +182,9 @@ func _close_achievements() -> void:
 
 
 func _close_settings() -> void:
+	if _mode == "main" and _settings_locale != TranslationServer.get_locale():
+		show_main(_saved_day)
+		return
 	_settings.visible = false
 	_bg.color.a = _bg_alpha
 	_box.visible = true

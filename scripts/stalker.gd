@@ -278,7 +278,7 @@ func _hunt_update(delta: float) -> void:
 				_heard += delta
 			if _listen < 0.1:
 				_say(Sfx.sniff())
-				Game.say_once("he_listens", "Он у дверцы. Не уходит. Слушает. Не дышать.", Game.THOUGHT, 3.5)
+				Game.say_once("he_listens", tr("Он у дверцы. Не уходит. Слушает. Не дышать."), Game.THOUGHT, 3.5)
 			if _heard > LISTEN_TOLERANCE:
 				# Услышал: дверца настежь.
 				Game.play_at(Sfx.clank(), player.global_position + Vector3(0, 1.0, 0), 4.0)
@@ -287,7 +287,7 @@ func _hunt_update(delta: float) -> void:
 				Game.add_fear(30.0)
 				Game.play_ui(Sfx.sting(), 0.0)
 				_say(Sfx.stalker_roar())
-				Game.say_once("he_found", "Он вырвал дверцу. Он знал, что я там. Шкаф больше не спасает — только если не дышать.", Game.THOUGHT, 5.0)
+				Game.say_once("he_found", tr("Он вырвал дверцу. Он знал, что я там. Шкаф больше не спасает — только если не дышать."), Game.THOUGHT, 5.0)
 				_chasing = true
 				_unseen = 0.0
 				_listen = 0.0
@@ -328,7 +328,7 @@ func _hunt_update(delta: float) -> void:
 				if _lit_hunt > 0.6 + lights * 0.7:
 					Game.habit["light"] = lights + 1
 					if lights + 1 == LEARN_LIGHT:
-						Game.write_foreign("Свет. Сначала больно. Потом привыкаешь.")
+						Game.write_foreign(tr("Свет. Сначала больно. Потом привыкаешь."))
 					_vanish(true)
 					return
 			"slow":
@@ -416,6 +416,6 @@ func _vanish(seen: bool) -> void:
 	if old == "hunt" and _player_hid and not seen:
 		Game.habit["hide"] = int(Game.habit["hide"]) + 1
 		if int(Game.habit["hide"]) == LEARN_HIDE:
-			Game.write_foreign("Шкаф. Опять шкаф. Я запомнил.")
+			Game.write_foreign(tr("Шкаф. Опять шкаф. Я запомнил."))
 	hide_now()
 	vanished.emit(old, seen)

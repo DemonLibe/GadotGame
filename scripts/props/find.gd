@@ -40,33 +40,33 @@ func _ready() -> void:
 func get_prompt(_player) -> String:
 	match find_id:
 		"sponjik":
-			return "Надпись мелом — E: прочитать"
+			return tr("Надпись мелом — E: прочитать")
 		"duck":
-			return "E — поднять резиновую утку"
+			return tr("E — поднять резиновую утку")
 		"lens":
-			return "E — взять рефлектор"
+			return tr("E — взять рефлектор")
 		"cell":
-			return "E — взять аккумулятор"
-	return "E — взять таблетки"
+			return tr("E — взять аккумулятор")
+	return tr("E — взять таблетки")
 
 
 func interact(player) -> void:
 	Achievements.collect(find_id)
 	match find_id:
 		"sponjik":
-			Game.say("«VIBE GAMES. made by Sponjik». Кто-то спускался сюда до меня... и, похоже, ему было весело.", Game.THOUGHT, 5.0)
+			Game.say(tr("«VIBE GAMES. made by Sponjik». Кто-то спускался сюда до меня... и, похоже, ему было весело."), Game.THOUGHT, 5.0)
 			return
 		"duck":
 			Game.play_at(Sfx.click(), global_position, 2.0)
-			Game.say("Резиновая утка. Здесь. В затопленной штольне. Пищит.", Game.THOUGHT, 4.0)
+			Game.say(tr("Резиновая утка. Здесь. В затопленной штольне. Пищит."), Game.THOUGHT, 4.0)
 		"lens":
 			player.apply_upgrades()
-			Game.say("Рефлектор от шахтёрской лампы. Встал на фонарь как родной — луч стал длиннее.", Game.THOUGHT, 4.5)
+			Game.say(tr("Рефлектор от шахтёрской лампы. Встал на фонарь как родной — луч стал длиннее."), Game.THOUGHT, 4.5)
 		"cell":
 			player.apply_upgrades()
-			Game.say("Аккумулятор повышенной ёмкости. Фонарь продержится дольше.", Game.THOUGHT, 4.0)
+			Game.say(tr("Аккумулятор повышенной ёмкости. Фонарь продержится дольше."), Game.THOUGHT, 4.0)
 		_:
 			Game.add_fear(-30.0)
-			Game.say("Успокоительное. Пара таблеток — и руки уже не так трясутся. (Предел страха выше.)", Game.THOUGHT, 4.5)
+			Game.say(tr("Успокоительное. Пара таблеток — и руки уже не так трясутся. (Предел страха выше.)"), Game.THOUGHT, 4.5)
 	Game.play_at(Sfx.pickup(), global_position, -6.0)
 	queue_free()

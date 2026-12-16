@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 		_noticed = true
 		Game.add_fear(10.0)
 		Game.play_at(Sfx.creak(), head, -12.0)
-		Game.say_once("remains_turned", "Кости лежали иначе. Я помню. Теперь череп смотрит на меня.")
+		Game.say_once("remains_turned", tr("Кости лежали иначе. Я помню. Теперь череп смотрит на меня."))
 
 
 ## Часть скелета (.obj из набора): масштаб K, mirror — зеркально по X (левая рука из правой).

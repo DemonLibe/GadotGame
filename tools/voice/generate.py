@@ -47,6 +47,7 @@ PHONE = (
 SPEAKERS = {
     "dispatcher": {"model": "dispatcher", "length_scale": "1.12", "filter": RADIO},
     "player": {"model": "player", "length_scale": "1.0", "filter": NEAR},
+    "player_radio": {"model": "player", "length_scale": "1.0", "filter": RADIO},
     "masha": {"model": "masha", "length_scale": "1.2", "filter": ECHO},
     "masha_phone": {"model": "masha", "length_scale": "1.15", "filter": PHONE},
 }

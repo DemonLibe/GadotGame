@@ -14,7 +14,7 @@ const OPERATION_COST := 5000
 const PAY_TASK := 40      # обычное поручение
 const TASK_PAY := {
 	"generator": 15, "crank": 10, "descend": 20, "radio": 0, "return": 0, "exit": 0,
-	"platform": 70, "token": 90, "valves": 60, "relay": 60, "cartpush": 50, "photo": 50,
+	"knock": 35, "door": 0, "phone": 0, "threshold": 0, "platform": 70, "token": 90, "valves": 60, "relay": 60, "cartpush": 50, "photo": 50,
 	"fuse": 50, "cable": 50, "water": 50, "filters": 40, "webs": 40, "sensor": 40,
 }
 const PAY_SHIFT := 100    # за закрытую смену…

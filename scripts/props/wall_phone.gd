@@ -1,12 +1,13 @@
 class_name WallPhone
 extends StaticBody3D
-## Телефон на стене комнаты с люком. Линия давно мёртвая — но в пятую и седьмую смены он звонит.
+## Телефон на стене комнаты с люком. Линия давно мёртвая — но он всё равно звонит.
 ## В трубке — Маша. Повесил трубку — звонит снова.
 
 const MASHA := Color(0.95, 0.76, 0.8)
 
 var _calls: Array = []  # очередь звонков: [id озвучки или "", субтитр]
 var _ringing := false
+var _ring_again := 0.0
 var _ring: AudioStreamPlayer3D
 var _voice: AudioStreamPlayer
 
@@ -19,7 +20,7 @@ func _ready() -> void:
 	Geo.cylinder(self, Vector3(0.08, -0.25, 0.04), 0.008, 0.3, bakelite)
 	Geo.collider_box(self, Vector3(0.3, 0.45, 0.2), Vector3(0, 0, 0.08))
 	_ring = AudioStreamPlayer3D.new()
-	_ring.stream = Sfx.phone()
+	_ring.stream = Sfx.phone(true)
 	_ring.unit_size = 6.0
 	_ring.volume_db = 4.0
 	add_child(_ring)
@@ -31,14 +32,17 @@ func _ready() -> void:
 
 ## Начать звонить; calls — очередь разговоров, по одному на каждое снятие трубки.
 func ring(calls: Array) -> void:
+	stop()
 	_calls = calls.duplicate()
 	_start()
 
 
 func stop() -> void:
+	_ring_again = 0.0
 	_calls.clear()
 	_ringing = false
 	_ring.stop()
+	_voice.stop()
 
 
 func is_ringing() -> bool:
@@ -51,26 +55,41 @@ func _start() -> void:
 
 
 func get_prompt(_player) -> String:
-	return "E — снять трубку" if _ringing else "Телефон. Гудка нет"
+	return tr("E — снять трубку") if _ringing else tr("Телефон. Гудка нет")
 
 
 func interact(_player) -> void:
 	if not _ringing:
-		Game.say_once("phone_dead", "Гудка нет. Линию отключили, говорят, ещё в двухтысячном.", Game.THOUGHT, 3.5)
+		Game.say_once("phone_dead", tr("Гудка нет. Линию отключили, говорят, ещё в двухтысячном."), Game.THOUGHT, 3.5)
 		return
 	_ringing = false
 	_ring.stop()
 	Game.play_ui(Sfx.click(), -6.0)
 	var call: Array = _calls.pop_front()
-	var path := "res://voice/%s.ogg" % call[0]
-	if str(call[0]) != "" and ResourceLoader.exists(path):
-		_voice.stream = load(path)
-		_voice.pitch_scale = float(call[2]) if call.size() > 2 else 1.0
-		_voice.play()
-	else:
+	Game.report("phone")
+	var duration := play_voice(call[0], float(call[2]) if call.size() > 2 else 1.0)
+	if duration == 0.0:
 		Game.play_ui(Sfx.whisper(), -10.0)
-	Game.say(str(call[1]), MASHA, 6.0)
+	var text := str(call[1])
+	Game.say(text, MASHA, maxf(duration, clampf(text.length() * 0.065, 6.0, 9.0)))
+	if call[0] == "m_phone_2":
+		Game.say_once("shift_two_courtyard", tr("Вчера, когда Маша ещё не спала, я был в тоннеле. Наверное, стекло бликовало. Надо спросить, когда вернусь."), Game.THOUGHT)
 	if not _calls.is_empty():
-		get_tree().create_timer(9.0).timeout.connect(func():
-			if not _calls.is_empty():
-				_start())
+		_ring_again = maxf(9.0, duration + 1.0)
+
+
+func play_voice(id: String, pitch := 1.0) -> float:
+	var path := "res://voice/%s.ogg" % id
+	if id.is_empty() or not ResourceLoader.exists(path):
+		return 0.0
+	_voice.stream = load(path)
+	_voice.pitch_scale = pitch
+	_voice.play()
+	return _voice.stream.get_length() / pitch
+
+
+func _process(delta: float) -> void:
+	if _ring_again > 0.0:
+		_ring_again -= delta
+		if _ring_again <= 0.0 and not _calls.is_empty():
+			_start()

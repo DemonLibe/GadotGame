@@ -137,7 +137,7 @@ func build() -> void:
 
 
 ## Собрать сеть тоннелей заново по зерну (после провала смены — то же зерно, та же сеть).
-func generate_network(seed_value: int) -> void:
+func generate_network(seed_value: int, last_shift := false) -> void:
 	net_seed = seed_value
 	rng.seed = seed_value
 	for c in net.get_children():
@@ -152,7 +152,7 @@ func generate_network(seed_value: int) -> void:
 	_holes.clear()
 	_plug = null
 	hidden_open = false
-	_plan()
+	_plan(last_shift)
 	_into = net
 	_build_main_tunnel()
 	for i in BRANCHES.size():
@@ -181,8 +181,9 @@ static func map_z(z: float) -> float:
 	return GRATE_Z + (z - OLD_GRATE_Z)
 
 
-func _plan() -> void:
-	var length := rng.randf_range(TRUNK_LEN.x, TRUNK_LEN.y)
+func _plan(last_shift: bool) -> void:
+	# За последние четыре этажа лифт проезжает 48 пикетов. Штольни по-прежнему меняются.
+	var length := 48.0 * PICKET_STEP if last_shift else rng.randf_range(TRUNK_LEN.x, TRUNK_LEN.y)
 	GRATE_Z = TUN_Z0 - length
 	TUN_Z1 = GRATE_Z + (OLD_TUN_Z1 - OLD_GRATE_Z)
 	METRO_Z1 = TUN_Z1 - 52.5
@@ -225,7 +226,7 @@ func _plan() -> void:
 			break
 	# Основные штольни.
 	var segs: Array = [[Vector2(TUN_CX, TUN_Z0), Vector2(TUN_CX, GRATE_Z - 110.0), -2]]  # [a, b, индекс ветки]
-	var want := rng.randi_range(BRANCH_COUNT.x, BRANCH_COUNT.y)
+	var want := 6 if last_shift else rng.randi_range(BRANCH_COUNT.x, BRANCH_COUNT.y)
 	var prim: Array = []
 	for attempt in 600:
 		if prim.size() >= want:
@@ -257,9 +258,9 @@ func _plan() -> void:
 	for i in prim.size():
 		prim[i]["hidden"] = i == hidden_branch
 		if i == hidden_branch:
-			prim[i]["name"] = "ШТОЛЬНЯ"
+			prim[i]["name"] = tr("ШТОЛЬНЯ")
 		else:
-			prim[i]["name"] = "ШТОЛЬНЯ %d" % number
+			prim[i]["name"] = tr("ШТОЛЬНЯ %d") % number
 			number += 1
 		prim[i]["room"] = (i < 3 or rng.randf() < 0.45) and i != hidden_branch
 		prim[i]["kind"] = ROOM_KINDS[3 + i] if i < 3 else ROOM_KINDS[rng.randi_range(0, ROOM_KINDS.size() - 1)]
@@ -270,7 +271,7 @@ func _plan() -> void:
 		var d: Vector3 = prim[i]["dir"]
 		segs.append([Vector2(o.x, o.z), Vector2(o.x, o.z) + Vector2(d.x, d.z) * (float(prim[i]["length"]) + 9.0), i])
 	# Ответвления от основных штолен.
-	var letters := ["А", "Б", "В"]
+	var letters := [tr("А"), tr("Б"), tr("В")]
 	for pi in prim.size():
 		var parent: Dictionary = BRANCHES[pi]
 		if parent.get("hidden", false):
@@ -386,9 +387,13 @@ func _process(delta: float) -> void:
 			var phase: float = l["t"]
 			if sin(_time * 13.0 + phase) + sin(_time * 7.3 + phase * 2.0) < -1.1:
 				f = 0.05
-		light.light_energy = float(l["energy"]) * f
-		light.visible = f > 0.0 and _near_camera(light.global_position)
-		mat.emission_energy_multiplier = 3.0 * f
+		if f != l["factor"]:
+			l["factor"] = f
+			light.light_energy = float(l["energy"]) * f
+			mat.emission_energy_multiplier = 3.0 * f
+		var nearby := f > 0.0 and _near_camera(light.global_position)
+		if light.visible != nearby:
+			light.visible = nearby
 
 
 ## В браузерном рендере данные о всех включённых источниках света уходят в шейдер одним блоком
@@ -406,7 +411,9 @@ func _update_extra_lights() -> void:
 	for n in get_tree().get_nodes_in_group("cull_light"):
 		var l := n as Light3D
 		if l:
-			l.visible = _near_camera(l.global_position)
+			var nearby := _near_camera(l.global_position)
+			if l.visible != nearby:
+				l.visible = nearby
 
 
 ## Молния за окном дежурки: двойная вспышка и далёкий гром.
@@ -427,11 +434,11 @@ func _update_lightning(delta: float) -> void:
 
 ## Есть ток, пока работает хоть один генератор (главный на станции или резервный в генераторной).
 func refresh_power() -> void:
-	var on := false
 	for g in get_tree().get_nodes_in_group("generators"):
 		if g.running and not g.is_queued_for_deletion():
-			on = true
-	power_on = on
+			power_on = true
+			return
+	power_on = false
 
 
 ## Есть ли рядом хоть какой-то свет: лампа, огонёк зарядки, горящая паутина.
@@ -441,7 +448,8 @@ func is_lit_near(pos: Vector3) -> bool:
 		var light := n as OmniLight3D
 		if light == null or not light.is_visible_in_tree() or light.light_energy < 0.05:
 			continue
-		if light.global_position.distance_to(pos) < maxf(light.omni_range * 0.6, 2.2):
+		var radius := maxf(light.omni_range * 0.6, 2.2)
+		if light.global_position.distance_squared_to(pos) < radius * radius:
 			return true
 	return false
 
@@ -653,7 +661,7 @@ func map_segments() -> Array[Dictionary]:
 ## Новая смена — таблички пикетов снова со своими номерами.
 func reset_pickets() -> void:
 	for pk in pickets:
-		pk.text = "ПК %d" % int(pk.get_meta("number"))
+		pk.text = tr("ПК %d") % int(pk.get_meta("number"))
 
 
 func set_grate_open(open: bool) -> void:
@@ -765,7 +773,7 @@ func _build_room() -> void:
 	Geo.box(_into, Vector3(tx - 0.02, y + 0.95, tz), Vector3(0.42, 0.42, 0.45), ProcTex.flat(Color(0.75, 0.72, 0.62), 0.6))
 	var screen := ProcTex.emissive(Color(0.25, 0.55, 0.35), 1.2)
 	Geo.box(_into, Vector3(tx + 0.2, y + 0.97, tz), Vector3(0.01, 0.3, 0.36), screen, false)
-	Geo.label(_into, Vector3(tx + 0.21, y + 0.98, tz), "КАМЕРА 3 — ТОННЕЛЬ\nНЕТ СИГНАЛА", 90, 18, Color(0.7, 1.0, 0.75), false, 0.0018)
+	Geo.label(_into, Vector3(tx + 0.21, y + 0.98, tz), tr("КАМЕРА 3 — ТОННЕЛЬ\nНЕТ СИГНАЛА"), 90, 18, Color(0.7, 1.0, 0.75), false, 0.0018)
 	var glow := OmniLight3D.new()
 	glow.position = Vector3(tx + 0.5, y + 1.0, tz)
 	glow.light_color = Color(0.4, 0.9, 0.5)
@@ -791,9 +799,9 @@ func _build_room() -> void:
 			Geo.box(_into, Vector3(shx - 0.45 + k * 0.17, y + float(sy) + 0.16, z0 + 0.16), Vector3(0.06, 0.3, 0.24), ProcTex.flat(col, 0.8), false)
 	var paper := ProcTex.flat(Color(0.86, 0.83, 0.72), 0.95)
 	Geo.box(_into, Vector3(x1 - 0.01, y + 1.9, SHAFT_Z + 1.6), Vector3(0.01, 0.7, 0.5), paper, false)
-	Geo.label(_into, Vector3(x1 - 0.02, y + 1.9, SHAFT_Z + 1.6), "ПАМЯТКА\nОБХОДЧИКА\n\nНе спускайся\nбез фонаря.\nСвет — твоя смена.\nДокладывай\nпо рации.", -90, 22, Color(0.15, 0.12, 0.1), true, 0.0022)
+	Geo.label(_into, Vector3(x1 - 0.02, y + 1.9, SHAFT_Z + 1.6), tr("ПАМЯТКА\nОБХОДЧИКА\n\nНе спускайся\nбез фонаря.\nСвет — твоя смена.\nДокладывай\nпо рации."), -90, 22, Color(0.15, 0.12, 0.1), true, 0.0022)
 	Geo.box(_into, Vector3(x1 - 0.01, y + 1.7, SHAFT_Z - 0.4), Vector3(0.01, 0.45, 0.32), paper, false)
-	Geo.label(_into, Vector3(x1 - 0.02, y + 1.8, SHAFT_Z - 0.4), "ОКТЯБРЬ", -90, 22, Color(0.55, 0.1, 0.08), true, 0.0022)
+	Geo.label(_into, Vector3(x1 - 0.02, y + 1.8, SHAFT_Z - 0.4), tr("ОКТЯБРЬ"), -90, 22, Color(0.55, 0.1, 0.08), true, 0.0022)
 	var panel_x := SHAFT_X + 0.9
 	Geo.box(_into, Vector3(panel_x, y + 1.6, z1 - 0.06), Vector3(0.5, 0.6, 0.1), ProcTex.flat(Color(0.4, 0.42, 0.4), 0.5, 0.5), false)
 	for k in 3:
@@ -804,7 +812,7 @@ func _build_room() -> void:
 	# Дверь домой, коврик, шкафчики.
 	Geo.box(_into, Vector3(SHAFT_X - 2.0, y + 1.05, z1 - 0.03), Vector3(1.0, 2.1, 0.06), wood, false)
 	Geo.box(_into, Vector3(SHAFT_X - 1.62, y + 1.0, z1 - 0.08), Vector3(0.04, 0.12, 0.05), m_metal, false)
-	Geo.label(_into, Vector3(SHAFT_X - 2.0, y + 2.35, z1 - 0.07), "ВЫХОД", 180, 40, Color(0.85, 0.25, 0.2))
+	Geo.label(_into, Vector3(SHAFT_X - 2.0, y + 2.35, z1 - 0.07), tr("ВЫХОД"), 180, 40, Color(0.85, 0.25, 0.2))
 	Geo.box(_into, Vector3(SHAFT_X - 2.0, y + 0.006, z1 - 0.5), Vector3(0.9, 0.012, 0.6), ProcTex.flat(Color(0.25, 0.15, 0.1), 1.0), false)
 	Geo.box(_into, Vector3(x0 + 0.3, y + 0.95, SHAFT_Z + 1.6), Vector3(0.5, 1.9, 0.6), m_metal)
 	Geo.box(_into, Vector3(x0 + 0.3, y + 0.95, SHAFT_Z + 2.25), Vector3(0.5, 1.9, 0.6), m_metal)
@@ -812,7 +820,7 @@ func _build_room() -> void:
 	Geo.box(_into, Vector3(x0 + 0.56, y + 1.45, SHAFT_Z + 1.6), Vector3(0.01, 0.17, 0.13), ProcTex.flat(Color(0.92, 0.9, 0.84), 0.9), false)
 	Geo.box(_into, Vector3(x0 + 0.566, y + 1.47, SHAFT_Z + 1.6), Vector3(0.004, 0.12, 0.11), ProcTex.flat(Color(0.55, 0.45, 0.35), 0.9), false)
 	Geo.sphere(_into, Vector3(x0 + 0.57, y + 1.49, SHAFT_Z + 1.6), 0.025, ProcTex.flat(Color(0.85, 0.7, 0.55), 0.9))
-	Geo.label(_into, Vector3(x0 + 0.57, y + 1.385, SHAFT_Z + 1.6), "Маша, 7 лет", 90, 14, Color(0.2, 0.15, 0.4), true, 0.0016)
+	Geo.label(_into, Vector3(x0 + 0.57, y + 1.385, SHAFT_Z + 1.6), tr("Маша, 7 лет"), 90, 14, Color(0.2, 0.15, 0.4), true, 0.0016)
 	Geo.box(_into, Vector3(x0 + 0.57, y + 1.54, SHAFT_Z + 1.6), Vector3(0.006, 0.015, 0.015), ProcTex.flat(Color(0.8, 0.1, 0.1), 0.6), false)
 	# Стул у стола с журналом.
 	var chx := SHAFT_X + 2.2
@@ -822,7 +830,7 @@ func _build_room() -> void:
 	for lx in [-0.18, 0.18]:
 		for lz in [-0.18, 0.18]:
 			Geo.box(_into, Vector3(chx + float(lx), y + 0.22, chz + float(lz)), Vector3(0.03, 0.45, 0.03), wood, false)
-	Geo.label(_into, Vector3(SHAFT_X, y + 2.3, z0 + 0.02), "ШАХТА № 3 — ГЛУБИНА 40 М\nСПУСК ТОЛЬКО ПО ЛЕСТНИЦЕ", 0, 30, Color(0.15, 0.15, 0.15), true)
+	Geo.label(_into, Vector3(SHAFT_X, y + 2.3, z0 + 0.02), tr("ШАХТА № 3 — ГЛУБИНА 40 М\nСПУСК ТОЛЬКО ПО ЛЕСТНИЦЕ"), 0, 30, Color(0.15, 0.15, 0.15), true)
 
 
 func _room_sound(stream: AudioStream, pos: Vector3, volume_db: float) -> void:
@@ -903,10 +911,10 @@ func _build_station() -> void:
 	Geo.box(_into, Vector3(-2.65, y + 0.95, -48.6), Vector3(0.5, 1.9, 0.5), m_metal)
 	Geo.box(_into, Vector3(-2.65, y + 0.95, -48.0), Vector3(0.5, 1.9, 0.5), m_metal)
 	# Таблички.
-	Geo.label(_into, Vector3(-2.98, y + 2.9, -40), "СТАНЦИЯ «ТИХАЯ»", 90, 64, Color(0.2, 0.2, 0.25), true)
+	Geo.label(_into, Vector3(-2.98, y + 2.9, -40), tr("СТАНЦИЯ «ТИХАЯ»"), 90, 64, Color(0.2, 0.2, 0.25), true)
 	Geo.box(_into, Vector3(-2.99, y + 1.6, -37.5), Vector3(0.02, 0.9, 0.8), ProcTex.flat(Color(0.75, 0.72, 0.62)), false)
 	Geo.label(_into, Vector3(-2.975, y + 1.6, -37.5),
-		"ПРАВИЛА ОБХОДЧИКА\n\n1. Не выключай фонарь в тоннеле.\n2. Паутину — сжигать.\n3. Фильтры менять вовремя.\n4. О посторонних звуках\n    не докладывать.",
+		tr("ПРАВИЛА ОБХОДЧИКА\n\n1. Не выключай фонарь в тоннеле.\n2. Паутину — сжигать.\n3. Фильтры менять вовремя.\n4. О посторонних звуках\n    не докладывать."),
 		90, 24, Color(0.1, 0.1, 0.1), true, 0.0022)
 
 
@@ -960,7 +968,7 @@ func _build_main_tunnel() -> void:
 		var mz: float = TUN_Z0 - PICKET_STEP * k
 		if is_plain(-1, mz, 1, 1.0):
 			var ly := FLOOR_Y + 1.6
-			var pk := Geo.label(_into, Vector3(wall_x(1, ly, 0.03), ly, mz), "ПК %d" % k, -90, 48, Color(0.95, 0.95, 0.9), true)
+			var pk := Geo.label(_into, Vector3(wall_x(1, ly, 0.03), ly, mz), tr("ПК %d") % k, -90, 48, Color(0.95, 0.95, 0.9), true)
 			pk.set_meta("number", k)
 			pickets.append(pk)
 		k += 1
@@ -1057,12 +1065,12 @@ func _build_junction(index: int) -> void:
 		_build_plug(o, pd, side)
 		# В самом конце — мелом. Если дошёл.
 		var tr_end := wall_mount(index, -1, float(b["length"]) - 3.0, FLOOR_Y + 1.7)
-		var chalk := Geo.label(_into, tr_end.origin, "ТЫ ЕЁ\nВИДИШЬ?", 0.0, 72, Color(0.85, 0.83, 0.78, 0.85), true, 0.0035)
+		var chalk := Geo.label(_into, tr_end.origin, tr("ТЫ ЕЁ\nВИДИШЬ?"), 0.0, 72, Color(0.85, 0.83, 0.78, 0.85), true, 0.0035)
 		chalk.basis = tr_end.basis
 		return
 
 	# Указатель на противоположной стене перед развилкой и свет.
-	var word := "НАЛЕВО" if side < 0 else "НАПРАВО"
+	var word := tr("НАЛЕВО") if side < 0 else tr("НАПРАВО")
 	var ly := FLOOR_Y + 2.0
 	var s_on: float = b["s"]
 	var before := s_on + (JUNCTION_MAIN - 1.5) * (1.0 if parent < 0 else -1.0)
@@ -1165,7 +1173,7 @@ func _build_side_room(r: Dictionary) -> void:
 		gen_rooms.append(rooms.size())
 		# Генераторная: под потолком лампа в сетке — горит, пока есть ток.
 		_add_lamp(center + room_basis * Vector3(0, float(kind["h"]) - 0.15, 0.6), Color(1.0, 0.8, 0.55), 1.0, 7.0, "ok", true)
-		Geo.label(_into, Vector3(TUN_CX + side * (TUBE_R - 0.05), FLOOR_Y + 2.45, zr), "ГЕНЕРАТОРНАЯ", -90.0 * side, 26, Color(0.85, 0.75, 0.2), true)
+		Geo.label(_into, Vector3(TUN_CX + side * (TUBE_R - 0.05), FLOOR_Y + 2.45, zr), tr("ГЕНЕРАТОРНАЯ"), -90.0 * side, 26, Color(0.85, 0.75, 0.2), true)
 	rooms.append({"center": center, "basis": room_basis, "kind": kind, "gen": r["gen"], "story": r["story"],
 		"door": Transform3D(room_basis, Vector3(TUN_CX + side * (TUBE_R + WALL_T - 0.05), FLOOR_Y, zr))})
 
@@ -1494,4 +1502,4 @@ func _add_lamp(pos: Vector3, color: Color, energy: float, light_range: float, mo
 	if mode == "broken":
 		bulb_mat.emission_enabled = false
 		bulb_mat.albedo_color = Color(0.15, 0.15, 0.15)
-	lamps.append({"light": light, "mat": bulb_mat, "energy": energy, "mode": mode, "tunnel": tunnel, "t": randf() * 10.0})
+	lamps.append({"light": light, "mat": bulb_mat, "energy": energy, "mode": mode, "tunnel": tunnel, "t": randf() * 10.0, "factor": -1.0})

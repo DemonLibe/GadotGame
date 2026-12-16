@@ -188,7 +188,7 @@ class Slip extends PanelContainer:
 		var st := StyleBoxFlat.new()
 		st.bg_color = Color(HudWidgets.PAPER, 0.93)
 		st.set_content_margin_all(12)
-		st.content_margin_top = 34
+		st.content_margin_top = 42
 		st.content_margin_bottom = 18
 		st.shadow_color = Color(0, 0, 0, 0.5)
 		st.shadow_size = 6
@@ -198,7 +198,7 @@ class Slip extends PanelContainer:
 	func _draw() -> void:
 		# Шапка бланка.
 		var f := HudWidgets.oswald(600)
-		draw_string(f, Vector2(12, 21), "ПУТЕВОЙ ЛИСТ", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(HudWidgets.INK, 0.75))
+		draw_string(f, Vector2(12, 21), tr("ПУТЕВОЙ ЛИСТ"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(HudWidgets.INK, 0.75))
 		draw_line(Vector2(12, 26), Vector2(size.x - 12, 26), Color(HudWidgets.INK, 0.35), 1.0)
 		# Рваный низ: тёмные зубцы поверх края.
 		var y := size.y - 5.0

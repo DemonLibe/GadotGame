@@ -40,7 +40,7 @@ func _ready() -> void:
 
 
 func get_prompt(_player) -> String:
-	return "E — сесть в вагон"
+	return tr("E — сесть в вагон")
 
 
 func interact(_player) -> void:

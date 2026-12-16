@@ -51,7 +51,7 @@ func _ready() -> void:
 	_lamp_mat = ProcTex.emissive(Color(1.0, 0.2, 0.1), 2.0)
 	Geo.sphere(_body, Vector3(0.12, 0.62, 0.52), 0.025, _lamp_mat)
 	Geo.box(_body, Vector3(0.12, 0.48, 0.53), Vector3(0.1, 0.03, 0.03), dark, false)
-	Geo.label(_body, Vector3(0, 0.9, 0.506), "ДГ-4 РЕЗЕРВ" if reserve else "ДГ-12", 0, 30, Color(0.1, 0.1, 0.1), true, 0.003)
+	Geo.label(_body, Vector3(0, 0.9, 0.506), tr("ДГ-4 РЕЗЕРВ") if reserve else tr("ДГ-12"), 0, 30, Color(0.1, 0.1, 0.1), true, 0.003)
 	Geo.collider_box(self, Vector3(0.85, 1.0, 1.1), Vector3(0, 0.5, 0))
 	_engine = AudioStreamPlayer3D.new()
 	_engine.stream = Sfx.engine()
@@ -107,10 +107,10 @@ func _process(delta: float) -> void:
 	if fuel <= 0.0:
 		stall()
 		if level and not level.power_on:
-			Game.say("Генератор заглох: кончилось топливо. Нет света и вентиляции.", Game.SYSTEM, 4.0)
+			Game.say(tr("Генератор заглох: кончилось топливо. Нет света и вентиляции."), Game.SYSTEM, 4.0)
 	elif fuel < 15.0:
 		if not reserve:
-			Game.say_once("fuel_low", "Генератор чихает — топливо на исходе, нужна канистра. Или резервный — в генераторной.", Game.SYSTEM, 3.5)
+			Game.say_once("fuel_low", tr("Генератор чихает — топливо на исходе, нужна канистра. Или резервный — в генераторной."), Game.SYSTEM, 3.5)
 
 
 func _wanted(player) -> String:
@@ -122,15 +122,15 @@ func _wanted(player) -> String:
 
 
 func get_prompt(player) -> String:
-	var tank := "топливо %d%%" % int(fuel)
+	var tank := tr("топливо %d%%") % int(fuel)
 	match _wanted(player):
 		"fuel":
-			return "Удерживай E — залить канистру (%s)" % tank
+			return tr("Удерживай E — залить канистру (%s)") % tank
 		"stop":
-			return "Генератор работает, %s · удерживай E — заглушить" % tank
+			return tr("Генератор работает, %s · удерживай E — заглушить") % tank
 		"start":
-			return "Удерживай E — дёрнуть стартер (%s)" % tank
-	return "Генератор: бак пуст. Нужна канистра"
+			return tr("Удерживай E — дёрнуть стартер (%s)") % tank
+	return tr("Генератор: бак пуст. Нужна канистра")
 
 
 func hold_interact(player, delta: float) -> float:
@@ -150,25 +150,25 @@ func hold_interact(player, delta: float) -> float:
 			player.canisters -= 1
 			fuel = minf(100.0, fuel + 55.0)
 			Game.play_at(Sfx.pickup(), global_position, -6.0)
-			Game.say("Залил канистру. Бак: %d%%." % int(fuel), Game.SYSTEM, 2.5)
+			Game.say(tr("Залил канистру. Бак: %d%%.") % int(fuel), Game.SYSTEM, 2.5)
 		"stop":
 			stall()
-			Game.say("Генератор заглушен. Тоннель обесточен.", Game.SYSTEM, 2.5)
+			Game.say(tr("Генератор заглушен. Тоннель обесточен."), Game.SYSTEM, 2.5)
 		"start":
 			# Старый дизель заводится не с первого раза.
 			if _fails < 1 and Game.day >= 2 and randf() < 0.6:
 				_fails += 1
 				Game.play_at(Sfx.rumble(), global_position, -10.0)
 				Game.make_noise(global_position, 12.0)
-				Game.say_once("gen_fail", "Чихнул и заглох. Ещё раз...", Game.THOUGHT, 2.5)
+				Game.say_once("gen_fail", tr("Чихнул и заглох. Ещё раз..."), Game.THOUGHT, 2.5)
 				return -1.0
 			_set_running(true)
 			Game.make_noise(global_position, 25.0)
 			if reserve:
-				Game.say_once("gen_reserve", "Резервный дизель взялся. Свет и вентиляция — на весь тоннель, пока есть солярка.", Game.THOUGHT, 3.5)
+				Game.say_once("gen_reserve", tr("Резервный дизель взялся. Свет и вентиляция — на весь тоннель, пока есть солярка."), Game.THOUGHT, 3.5)
 				return -1.0
 			Game.report("generator")
-			Game.say_once("gen_on", "Завёлся. Грохот на весь тоннель... зато есть свет, и вентиляция загудела.", Game.THOUGHT, 3.5)
+			Game.say_once("gen_on", tr("Завёлся. Грохот на весь тоннель... зато есть свет, и вентиляция загудела."), Game.THOUGHT, 3.5)
 	return -1.0
 
 

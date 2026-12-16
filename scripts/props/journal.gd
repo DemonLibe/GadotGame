@@ -25,24 +25,29 @@ func get_prompt(_player) -> String:
 	if Game.ended:
 		return ""
 	if Game.day == Game.LAST_DAY - 1 and Game.all_done():
-		return "Журнал смен — E: отметиться"
-	return "Журнал смен — E: что осталось сделать"
+		return tr("E — оставить записку и закончить смену")
+	return tr("Журнал смен — E: что осталось сделать")
 
 
 func interact(_player) -> void:
+	if Game.day == 2 and not Game.all_done():
+		Game.say_once("shift_two_signature", tr("В журнале: «Смена №2 сдана. 03:40». Подпись моя. Даже вторая буква смазана, как у меня всегда. А я только заступил."), Game.THOUGHT)
 	# После пятой смены докладывать некому: смену закрывает запись в журнале.
+	if Game.day == Game.FINAL_DAY:
+		Game.say(tr("Адрес дома стёрли. Остался номер квартиры. 48. Моя."), Game.THOUGHT)
+		return
 	if Game.day == Game.LAST_DAY:
-		Game.say("Не до журнала — выбираться через тоннель, до конца.", Game.SYSTEM, 4.0)
+		Game.say(tr("Не до журнала — выбираться через тоннель, до конца."), Game.SYSTEM, 4.0)
 		return
 	if Game.day == Game.LAST_DAY - 1:
 		if Game.all_done():
 			Game.report("return")
-			Game.say("«Смена сдана. Восьмой». На этот раз — моей рукой.", Game.THOUGHT, 4.0)
+			Game.say(tr("Маш, если за дверью будет страшно, я просто сяду рядом. Как тогда, в больнице."), Game.THOUGHT, 4.0)
 			Game.end_day_requested.emit()
 		else:
-			Game.say("Ещё не всё собрано: " + Game.remaining_text() + ".", Game.SYSTEM, 5.0)
+			Game.say(tr("Осталось сделать: ") + Game.remaining_text() + ".", Game.SYSTEM, 5.0)
 		return
 	if Game.all_done():
-		Game.say("Всё сделано. Осталось доложить диспетчеру по рации (рацию в руки — ЛКМ).", Game.SYSTEM, 5.0)
+		Game.say(tr("Всё сделано. Осталось доложить диспетчеру по рации (рацию в руки — ЛКМ)."), Game.SYSTEM, 5.0)
 	else:
-		Game.say("Смена не закончена. Осталось: " + Game.remaining_text() + ".", Game.SYSTEM, 5.0)
+		Game.say(tr("Смена не закончена. Осталось: ") + Game.remaining_text() + ".", Game.SYSTEM, 5.0)

@@ -119,7 +119,7 @@ func _rebuild() -> void:
 	for e in all:
 		if e["got"]:
 			got += 1
-	_summary.text = "Получено %d из %d  ·  %d%%" % [got, all.size(), roundi(100.0 * got / maxf(all.size(), 1))]
+	_summary.text = tr("Получено %d из %d  ·  %d%%") % [got, all.size(), roundi(100.0 * got / maxf(all.size(), 1))]
 	_bar.value = 100.0 * got / maxf(all.size(), 1)
 	# Сначала полученные (свежие выше), потом начатые (по проценту), потом прочие, скрытые — в конце.
 	all.sort_custom(func(a, b): return _rank(a) > _rank(b))
@@ -135,7 +135,7 @@ func _rebuild() -> void:
 		if f["got"]:
 			found += 1
 		_finds.add_child(_find_tile(f))
-	_finds_title.text = "НАХОДКИ  ·  %d из %d" % [found, finds.size()]
+	_finds_title.text = tr("НАХОДКИ  ·  %d из %d") % [found, finds.size()]
 
 
 static func _rank(e: Dictionary) -> float:
@@ -208,7 +208,7 @@ func _card(e: Dictionary) -> Control:
 	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	right.add_theme_font_size_override("font_size", 13)
 	if got:
-		right.text = "Получено\n" + _date(int(e["date"]))
+		right.text = tr("Получено\n") + _date(int(e["date"]))
 		right.add_theme_color_override("font_color", AMBER)
 	else:
 		right.text = ""

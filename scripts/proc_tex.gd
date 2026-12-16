@@ -66,7 +66,7 @@ static func emissive(color: Color, energy := 2.0) -> StandardMaterial3D:
 
 ## Материал для модели: её текстура (уменьшенная, без сглаживания) под тон tint.
 static func model_skin(path: String, tint: Color, roughness := 0.85, metallic := 0.0) -> StandardMaterial3D:
-	var key := "model_%s_%s" % [path, tint.to_html()]
+	var key := ["model", path, tint, roughness, metallic]
 	if _cache.has(key):
 		return _cache[key]
 	var m := flat(tint, roughness, metallic)
@@ -207,7 +207,7 @@ static func kit(name: String, tint := Color.WHITE) -> StandardMaterial3D:
 
 ## Простой материал с текстурой набора (не трипланарный — для мелких предметов и значков инвентаря).
 static func textured(name: String, tint := Color.WHITE, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
-	var key := "tex_%s_%s" % [name, tint.to_html()]
+	var key := ["tex", name, tint, rough, metal]
 	if not _cache.has(key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = tint

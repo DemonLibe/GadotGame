@@ -20,12 +20,12 @@ func _ready() -> void:
 
 
 func get_prompt(_player) -> String:
-	return "E — прочитать записку"
+	return tr("E — прочитать записку")
 
 
 func interact(_player) -> void:
 	if not Game.notes_read.has(note_id):
-		Meta.earn(Meta.PAY_NOTE, "записка")
+		Meta.earn(Meta.PAY_NOTE, tr("записка"))
 	Game.notes_read[note_id] = true
 	if note_id == "masha":
 		Achievements.unlock("masha")

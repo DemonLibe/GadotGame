@@ -47,7 +47,7 @@ func _ready() -> void:
 		"relays":
 			# Ящик с тремя ретрансляторами.
 			Geo.box(self, Vector3(0, 0.12, 0), Vector3(0.5, 0.24, 0.35), ProcTex.flat(Color(0.2, 0.26, 0.2), 0.7, 0.2), false)
-			Geo.label(self, Vector3(0, 0.12, 0.176), "РЕТР. ×3", 0, 26, Color(0.9, 0.88, 0.7), true, 0.002)
+			Geo.label(self, Vector3(0, 0.12, 0.176), tr("РЕТР. ×3"), 0, 26, Color(0.9, 0.88, 0.7), true, 0.002)
 			for k in 3:
 				Geo.cylinder(self, Vector3(-0.12 + k * 0.12, 0.33, 0.0), 0.006, 0.2, ProcTex.flat(Color(0.05, 0.05, 0.05), 0.5))
 			Geo.collider_box(self, Vector3(0.55, 0.35, 0.4), Vector3(0, 0.17, 0))
@@ -113,7 +113,7 @@ func _relic_model() -> void:
 		Geo.box(self, Vector3(0, 0.25, 0), Vector3(0.02, 0.06, 0.02), brass, false)
 	elif title.contains("табличк"):
 		Geo.box(self, Vector3(0, 0.01, 0), Vector3(0.3, 0.012, 0.12), ProcTex.flat(Color(0.12, 0.2, 0.4), 0.6, 0.3), false)
-		var plate := Geo.label(self, Vector3(0, 0.018, 0), "ТИХАЯ", 0, 24, Color(0.9, 0.88, 0.8), true, 0.002)
+		var plate := Geo.label(self, Vector3(0, 0.018, 0), tr("ТИХАЯ"), 0, 24, Color(0.9, 0.88, 0.8), true, 0.002)
 		plate.rotation.x = -PI / 2
 	else:
 		# Часы на цепочке.
@@ -125,79 +125,79 @@ func _relic_model() -> void:
 func get_prompt(_player) -> String:
 	match kind:
 		"relic":
-			return "E — взять: %s" % title
+			return tr("E — взять: %s") % tr(title)
 		"key":
-			return "E — взять ключ «С-%d»" % amount
+			return tr("E — взять ключ «С-%d»") % amount
 		"medkit":
-			return "E — аптечка"
+			return tr("E — аптечка")
 		"battery":
-			return "E — взять батарейку"
+			return tr("E — взять батарейку")
 		"bag":
-			return "E — забрать свой вещмешок"
+			return tr("E — забрать свой вещмешок")
 		"pistol":
-			return "E — взять пистолет"
+			return tr("E — взять пистолет")
 		"fuel":
-			return "E — взять канистру с топливом"
+			return tr("E — взять канистру с топливом")
 		"token":
-			return "E — поднять жетон"
+			return tr("E — поднять жетон")
 		"bolts":
-			return "E — взять болты (%d)" % amount
+			return tr("E — взять болты (%d)") % amount
 		"fuse":
-			return "E — взять запасной предохранитель"
+			return tr("E — взять запасной предохранитель")
 		"relays":
-			return "E — взять ретрансляторы (%d)" % amount
-	return "E — взять патроны (%d)" % amount
+			return tr("E — взять ретрансляторы (%d)") % amount
+	return tr("E — взять патроны (%d)") % amount
 
 
 func interact(player) -> void:
 	if kind == "fuel":
 		player.canisters += 1
 		Game.play_at(Sfx.pickup(), global_position, -6.0)
-		Game.say_once("fuel_pick", "Канистра солярки — для генератора на станции.", Game.SYSTEM, 3.0)
+		Game.say_once("fuel_pick", tr("Канистра солярки — для генератора на станции."), Game.SYSTEM, 3.0)
 		_gone()
 		return
 	if kind == "bolts":
 		var took := mini(amount, player.max_bolts() - player.bolts)
 		if took <= 0:
-			Game.say("Карман полон болтов.", Game.SYSTEM, 2.0)
+			Game.say(tr("Карман полон болтов."), Game.SYSTEM, 2.0)
 			return
 		player.bolts += took
 		amount -= took
 		Game.play_at(Sfx.pickup(), global_position, -6.0)
-		Game.say_once("bolts_pick", "Болты: G — бросить, звякнут там, где упадут.", Game.SYSTEM, 3.5)
+		Game.say_once("bolts_pick", tr("Болты: G — бросить, звякнут там, где упадут."), Game.SYSTEM, 3.5)
 		if amount <= 0:
 			_gone()
 		return
 	if kind == "fuse":
 		player.fuses += 1
 		Game.play_at(Sfx.pickup(), global_position, -6.0)
-		Game.say("Предохранитель — к щитку.", Game.SYSTEM, 3.0)
+		Game.say(tr("Предохранитель — к щитку."), Game.SYSTEM, 3.0)
 		_gone()
 		return
 	if kind == "relays":
 		player.relays += amount
 		Game.play_at(Sfx.pickup(), global_position, -6.0)
-		Game.say("Ретрансляторы ×3 — кронштейны по тоннелю, отмечены на карте.", Game.SYSTEM, 4.0)
+		Game.say(tr("Ретрансляторы ×3 — кронштейны по тоннелю, отмечены на карте."), Game.SYSTEM, 4.0)
 		_gone()
 		return
 	if kind == "key":
 		player.keys[amount] = true
 		Game.play_at(Sfx.pickup(), global_position, -6.0)
-		Game.say("Ключ с биркой «С-%d». Где-то здесь служебка с таким номером." % amount, Game.THOUGHT, 4.0)
+		Game.say(tr("Ключ с биркой «С-%d». Где-то здесь служебка с таким номером.") % amount, Game.THOUGHT, 4.0)
 		_gone()
 		return
 	if kind == "medkit":
 		if player.health >= Player.HEALTH_MAX - 1.0:
-			Game.say("Здоровье полное — аптечка подождёт.", Game.SYSTEM, 2.0)
+			Game.say(tr("Здоровье полное — аптечка подождёт."), Game.SYSTEM, 2.0)
 			return
 		player.health = minf(Player.HEALTH_MAX, player.health + 60.0)
 		Game.play_at(Sfx.pickup(), global_position, -6.0)
-		Game.say_once("medkit_use", "Бинт, йод, анальгин. Жить можно.", Game.THOUGHT, 3.0)
+		Game.say_once("medkit_use", tr("Бинт, йод, анальгин. Жить можно."), Game.THOUGHT, 3.0)
 		_gone()
 		return
 	if kind == "battery":
 		if player.batteries >= player.max_batteries():
-			Game.say("Карманы полны — батарейка не влезет.", Game.SYSTEM, 2.0)
+			Game.say(tr("Карманы полны — батарейка не влезет."), Game.SYSTEM, 2.0)
 			return
 		player.batteries += 1
 		Game.report("gear:battery")  # в шестую смену — в запас на седьмую
@@ -208,21 +208,22 @@ func interact(player) -> void:
 		player.add_loot(amount)
 		Game.play_at(Sfx.pickup(), global_position, -6.0)
 		if kind == "bag":
-			Game.say("Мой вещмешок. Всё на месте — кроме меня в прошлый раз.", Game.THOUGHT, 3.5)
+			Game.say(tr("Мой вещмешок. Всё на месте — кроме меня в прошлый раз."), Game.THOUGHT, 3.5)
 		else:
-			Game.say_once("relic_pick", title.left(1).to_upper() + title.substr(1) + ". Наверху за такое заплатят — если вынесу.", Game.THOUGHT, 3.5)
+			var display_title := tr(title)
+			Game.say_once("relic_pick", display_title.left(1).to_upper() + display_title.substr(1) + tr(". Наверху за такое заплатят — если вынесу."), Game.THOUGHT, 3.5)
 		_gone()
 		return
 	if kind == "token":
 		Game.play_at(Sfx.pickup(), global_position, -6.0)
 		Game.report("token")
-		Game.say("Жетон № 7. На обороте нацарапано: «ВОСЬМОЙ, НЕ ВЕРЬ ГОЛОСУ».", Game.THOUGHT, 5.0)
+		Game.say(tr("На жетоне Седьмого адрес. Улица и дом стёрты. Квартира 48. На обороте — «Я ответил. Он вошёл»."), Game.THOUGHT, 5.0)
 		_gone()
 		return
 	if kind == "pistol":
 		player.has_pistol = true
 		Game.report("gear:pistol")
-		Game.say("Пистолет Макарова. Тяжёлый. Пусть так и останется в кобуре.", Game.THOUGHT, 4.0)
+		Game.say(tr("Пистолет Макарова. Тяжёлый. Пусть так и останется в кобуре."), Game.THOUGHT, 4.0)
 	else:
 		Game.report("gear:ammo")
 	player.ammo += amount

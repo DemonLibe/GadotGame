@@ -1,0 +1,2245 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Hope Light\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Первая смена"
+msgstr "First Shift"
+
+msgid "Отработать первую смену."
+msgstr "Complete your first shift."
+
+msgid "Последняя смена"
+msgstr "Last Shift"
+
+msgid "Дожить до пятой смены."
+msgstr "Survive to the fifth shift."
+
+msgid "Доклад принят"
+msgstr "Report Received"
+
+msgid "Концовка: доложить диспетчеру, где ты."
+msgstr "Ending: tell the dispatcher where you are."
+
+msgid "Последний поезд"
+msgstr "Last Train"
+
+msgid "Концовка: подняться, не докладывая, вернуться ещё на две смены и уехать."
+msgstr "Ending: climb out without reporting, return for two more shifts, and take the train."
+
+msgid "Изнутри"
+msgstr "From the Inside"
+
+msgid "Концовка: запереть решётку изнутри."
+msgstr "Ending: lock the gate from the inside."
+
+msgid "Архивариус"
+msgstr "Archivist"
+
+msgid "Прочитать все записки прежних обходчиков."
+msgstr "Read every note left by previous inspectors."
+
+msgid "Фонарик для папы"
+msgstr "A Light for Dad"
+
+msgid "Прочитать письмо Маши."
+msgstr "Read Masha's letter."
+
+msgid "Поджигатель"
+msgstr "Firestarter"
+
+msgid "Сжечь 30 паутин (за всё время)."
+msgstr "Burn 30 webs in total."
+
+msgid "Пыль к пыли"
+msgstr "Dust to Dust"
+
+msgid "Уничтожить ползуна."
+msgstr "Destroy a crawler."
+
+msgid "Тише воды"
+msgstr "Quiet as a Mouse"
+
+msgid "Пересидеть охоту «Другого» в шкафу."
+msgstr "Hide in a locker until the Other gives up the hunt."
+
+msgid "Тихоня"
+msgstr "Soft Footsteps"
+
+msgid "Отработать смену, ни разу не побежав."
+msgstr "Complete a shift without running."
+
+msgid "Холодная голова"
+msgstr "Cool Head"
+
+msgid "Отработать смену, не дав страху подняться выше половины."
+msgstr "Complete a shift without letting fear rise above half."
+
+msgid "Дальний свет"
+msgstr "High Beam"
+
+msgid "Найти рефлектор для фонаря."
+msgstr "Find a reflector for your headlamp."
+
+msgid "Запасливый"
+msgstr "Prepared"
+
+msgid "Найти аккумулятор повышенной ёмкости."
+msgstr "Find the high-capacity battery."
+
+msgid "Крепкие нервы"
+msgstr "Steady Nerves"
+
+msgid "Найти все три упаковки успокоительного."
+msgstr "Find all three packs of sedatives."
+
+msgid "Резиновый друг"
+msgstr "Rubber Friend"
+
+msgid "Найти резиновую утку там, где ей точно не место."
+msgstr "Find a rubber duck where it clearly doesn't belong."
+
+msgid "Найти подпись автора на стене станции."
+msgstr "Find the developer's signature on a station wall."
+
+msgid "Коллекционер"
+msgstr "Collector"
+
+msgid "Найти все находки в тоннелях."
+msgstr "Find all collectibles in the tunnels."
+
+msgid "Успокоительное"
+msgstr "Sedatives"
+
+msgid "Предел страха выше."
+msgstr "Raises the fear limit."
+
+msgid "Рефлектор"
+msgstr "Reflector"
+
+msgid "Луч фонаря длиннее и шире."
+msgstr "Your headlamp beam reaches farther and spreads wider."
+
+msgid "Аккумулятор"
+msgstr "Rechargeable Battery"
+
+msgid "Фонарь садится медленнее."
+msgstr "Your headlamp drains more slowly."
+
+msgid "Резиновая утка"
+msgstr "Rubber Duck"
+
+msgid "Пищит."
+msgstr "It squeaks."
+
+msgid "Надпись мелом"
+msgstr "Chalk Mark"
+
+msgid "находка"
+msgstr "collectible"
+
+msgid "Скрытое достижение"
+msgstr "Hidden Achievement"
+
+msgid "Продолжай играть, чтобы узнать."
+msgstr "Keep playing to find out."
+
+msgid "Ещё не найдено."
+msgstr "Not found yet."
+
+msgid "ДОСТИЖЕНИЯ"
+msgstr "ACHIEVEMENTS"
+
+msgid "Все"
+msgstr "All"
+
+msgid "Получены"
+msgstr "Unlocked"
+
+msgid "Не получены"
+msgstr "Locked"
+
+msgid "Назад"
+msgstr "Back"
+
+msgid "Получено %d из %d  ·  %d%%"
+msgstr "Unlocked %d of %d  ·  %d%%"
+
+msgid "НАХОДКИ  ·  %d из %d"
+msgstr "COLLECTIBLES  ·  %d of %d"
+
+msgid "Получено\n"
+msgstr "Unlocked\n"
+
+msgid "…ещё одна смена…"
+msgstr "…one more shift…"
+
+msgid "…не свети на меня…"
+msgstr "…don't shine that on me…"
+
+msgid "…ты тоже считаешь шаги?…"
+msgstr "…do you count your steps too?…"
+
+msgid "…он ушёл наверх. Ты — нет…"
+msgstr "…he made it upstairs. You didn't…"
+
+msgid "…тише. Пауки слушают…"
+msgstr "…quiet. The spiders are listening…"
+
+msgid "…Папа?.. Папа, я здесь…"
+msgstr "…Dad?… Dad, I'm here…"
+
+msgid "«Обходчик, приём. Говорит диспетчер»."
+msgstr "“Inspector, come in. This is Dispatch.”"
+
+msgid "...Поезд? Здесь? Рельсы сняли сто лет назад."
+msgstr "…A train? Here? They took the rails out a hundred years ago."
+
+msgid "Свод трещит — прочь из-под него!"
+msgstr "The arch is cracking. Get out from under it!"
+
+msgid "Кирпичом по плечу... Живой. Прохода больше нет."
+msgstr "A brick hit my shoulder… I'm alive. The passage is gone."
+
+msgid "Завалило. Назад этой дорогой не пройти — искать обход."
+msgstr "It's blocked. I can't go back this way. Find a detour."
+
+msgid "Это его голос... Он спустился сюда. За мной. Шкаф — в залах были старые шкафы."
+msgstr "That's his voice… He came down here after me. There were old lockers in the halls."
+
+msgid "Замолчало. Будто поняло, что я не приду."
+msgstr "It went quiet. As if it knew I wasn't coming."
+
+msgid "Рация здесь не берёт. И Маша — дома. Кто тогда зовёт?"
+msgstr "The radio doesn't work here. Masha is at home. Then who's calling?"
+
+msgid "Пусто... Голос был отсюда. «Не иди на голос» — вот о чём писал Седьмой."
+msgstr "Nothing… The voice came from here. “Don't follow the voice.” That's what the Seventh meant."
+
+msgid "Темно... Слишком темно. Нужен свет."
+msgstr "Dark… Too dark. I need light."
+
+msgid "Сверху... ступеньки звенят. Кто-то спускается следом?"
+msgstr "Up above… the rungs are ringing. Is someone climbing down after me?"
+
+msgid "…ниже… ещё ниже…"
+msgstr "…lower… keep going…"
+
+msgid "Что-то обрушилось в глубине тоннеля... Завтра проверю."
+msgstr "Something collapsed deep in the tunnel… I'll check tomorrow."
+
+msgid "Где вагонетка?.. Она всегда стоит здесь. Всегда."
+msgstr "Where's the mine cart? It's always here. Always."
+
+msgid "У завала следы рабочих ботинок. Одна подошва с выбитым уголком на пятке. У моих такой же. Следы идут от ограждения к станции."
+msgstr "Work boot prints by the cave-in. One heel has a corner missing. Mine have the same mark. The prints lead from the barrier back to the station."
+
+msgid "Решётка открыта. Замок сорван... изнутри."
+msgstr "The gate is open. The lock was broken… from the inside."
+
+msgid "Решётка заперта. За ней... каски? Чьи это каски?"
+msgstr "The gate is locked. Behind it… hard hats? Whose are those?"
+
+msgid "Пусто. Только на стене мелом — фонарик. Такой, как она нарисовала мне в письме."
+msgstr "Empty. Just a headlamp drawn in chalk on the wall. Like the one she drew for me in her letter."
+
+msgid "ПК 8?.. Я только что прошёл мимо. Там был ПК %d."
+msgstr "Marker 8?… I just passed that. It said Marker %d."
+
+msgid "«ВОСЬМОЙ». И время. Сейчас — ровно столько. Мел ещё сыпется."
+msgstr "“EIGHTH.” And the time. It's precisely that time right now. The chalk is still coming off."
+
+msgid "Пауки... бегут. Все разом — оттуда. Он идёт. Нужен шкаф. Быстро."
+msgstr "The spiders… they're all running from there. He's coming. Find a locker. Now."
+
+msgid "Он нашёл тебя."
+msgstr "He found you."
+
+msgid "Пауки... разбегаются. Все разом. Что-то идёт."
+msgstr "The spiders… they're scattering. All at once. Something's coming."
+
+msgid "…Папа?.. Папа, ты где?…"
+msgstr "…Dad?… Dad, where are you?…"
+
+msgid "Это... голос Маши? Здесь? Из штольни..."
+msgstr "Is that… Masha's voice? Here? From the side tunnel…"
+
+msgid "Тихо. Совсем тихо. Даже капель перестала."
+msgstr "Quiet. Dead quiet. Even the dripping stopped."
+
+msgid "ПК 8"
+msgstr "Marker 8"
+
+msgid "ВОСЬМОЙ\n%02d:%02d"
+msgstr "EIGHTH\n%02d:%02d"
+
+msgid "Пауки... на полу. Много. И они бегут не от меня — ко мне."
+msgstr "Spiders on the floor. So many. They aren't running away. They're coming at me."
+
+msgid "Щёлкнуло прямо над ухом — и фонарь почти сел. Будто кто-то выпил батарею."
+msgstr "Something clicked right by my ear and the lamp nearly died. As if something drained the battery."
+
+msgid "Скрежет... Будто волокли что-то тяжёлое по бетону."
+msgstr "A scrape… like something heavy being dragged over concrete."
+
+msgid "Дверь хлопнула. Сквозняка здесь нет."
+msgstr "A door slammed. There's no draft down here."
+
+msgid "Свет погас... Генератор? Топлива же было полно."
+msgstr "The lights went out… The generator? There was plenty of fuel."
+
+msgid "Лампы гасли одна за другой — по направлению ко мне. С щелчком. Как шаги."
+msgstr "The lights went out one by one, moving toward me. Each one clicked. Like footsteps."
+
+msgid "Краем глаза — фигура. Стоит сбоку и смотрит. Повернулся — никого."
+msgstr "A figure at the edge of my vision. Standing off to one side, watching. I turned. Nothing."
+
+msgid "Свет погас... весь сразу. Будто кто-то дёрнул рубильник."
+msgstr "All the lights went out at once. As if someone pulled a switch."
+
+msgid "Показалось. Мне просто показалось."
+msgstr "I imagined it. I must have imagined it."
+
+msgid "...Это не эхо."
+msgstr "…That isn't an echo."
+
+msgid "Там... кто-то стоял. В самом конце луча."
+msgstr "Someone was standing there, right at the edge of the beam."
+
+msgid "Ушёл из луча... Не убит — просто ушёл. Он вернётся."
+msgstr "He stepped out of the light. He isn't dead. He'll be back."
+
+msgid "Постоял у шкафа — и ушёл. Пересидел. На время."
+msgstr "He stood by the locker, then left. I waited him out. For now."
+
+msgid "Тихо. Он ушёл... или ждёт."
+msgstr "Quiet. He's gone… or he's waiting."
+
+msgid "Он стоял прямо за мной. Прямо. За. Мной."
+msgstr "He was standing right behind me. Right. Behind. Me."
+
+msgid "…кажется, кто-то дышал мне в затылок."
+msgstr "…I think someone was breathing down my neck."
+
+msgid "Не удалось прочитать "
+msgstr "Could not read "
+
+msgid "Рация: только шипение — под кирпичным сводом не берёт."
+msgstr "Radio: just static. Nothing gets through the brick vault."
+
+msgid "Рация: только шипение — глубже нужны ретрансляторы."
+msgstr "Radio: just static. The deeper sections need repeaters."
+
+msgid "...Это был не его голос. Похож — но не его."
+msgstr "…That wasn't his voice. Close, but it wasn't his."
+
+msgid "Рация молчит. Только шипение."
+msgstr "No answer on the radio. Just static."
+
+msgid "Обходчик: "
+msgstr "Inspector: "
+
+msgid "Запись, голос обходчика: "
+msgstr "Recording, Inspector's voice: "
+
+msgid "Мой голос. И обещание про больницу. Я сказал это Маше дома, на кухне. Откуда у него запись?"
+msgstr "My voice. The promise about the hospital. I told Masha that at home, in the kitchen. Where did he get the recording?"
+
+msgid "Диспетчер: "
+msgstr "Dispatch: "
+
+msgid "Наверху звонит телефон. Я уже на лестнице. Линия мёртвая. Он звонит."
+msgstr "The phone is ringing upstairs. I'm already on the ladder. The line is dead. It's still ringing."
+
+msgid "На линолеуме мокрые следы. От люка — к шкафчику, где фото Маши. Люк был закрыт."
+msgstr "Wet footprints on the linoleum, from the hatch to the locker with Masha's photo. The hatch was closed."
+
+msgid "Ничего. Я ждал — и ничего. Это хуже, чем если бы вышло."
+msgstr "Nothing. I waited and nothing came. That's worse than if it had shown up."
+
+msgid "Рельс звякнул — далеко впереди. Будто по нему ударили. Один раз."
+msgstr "A rail rang out far ahead. As if something struck it. Once."
+
+msgid "Стучат снизу. Из-под шпал. Каждый удар — ближе."
+msgstr "Knocking below the sleepers. Each knock is closer."
+
+msgid "Сзади, далеко, по железу что-то тащат. Медленно."
+msgstr "Behind me, far away, something is dragging against metal. Slowly."
+
+msgid "Лампа за спиной погасла. Та, под которой я только что прошёл."
+msgstr "The lamp behind me went out. The one I just walked under."
+
+msgid "Скребут. Прямо за тюбингом, у самого плеча."
+msgstr "Scratching. Right behind the tunnel lining, at shoulder height."
+
+msgid "Мокрые следы. Босые. Поперёк тоннеля — из стены в стену."
+msgstr "Wet footprints. Bare feet. They cross the tunnel from wall to wall."
+
+msgid "За стенкой трубы кто-то шёл. В ногу со мной. Там нет прохода."
+msgstr "Someone walked behind the tunnel wall, keeping pace with me. There's no passage there."
+
+msgid "Я остановился. Шаги — нет. Ещё один. За спиной."
+msgstr "I stopped. The footsteps didn't. One more, behind me."
+
+msgid "ПК %d. Предыдущий тоже был ПК %d. Я его уже проходил."
+msgstr "Marker %d. The last one was Marker %d too. I already passed it."
+
+msgid "ПК %d"
+msgstr "Marker %d"
+
+msgid "По схеме здесь штольня. Здесь — тюбинг. Сплошной. Я трогал."
+msgstr "The map says there's a branch here. It's solid tunnel lining. I touched it."
+
+msgid "ШТОЛЬНЯ %d"
+msgstr "BRANCH %d"
+
+msgid "Здесь была штольня. Я в неё заходил. Теперь — стена. Холодная."
+msgstr "There was a branch here. I went inside. Now it's a wall. Cold."
+
+msgid "Штольня. Её здесь не было — я проходил тут, и тут был тюбинг. Сплошной."
+msgstr "A branch tunnel. It wasn't here before. I came this way and touched solid lining."
+
+msgid "Забрать рацию со стола"
+msgstr "Pick up the radio from the desk"
+
+msgid "Запустить генератор на станции"
+msgstr "Start the station generator"
+
+msgid "Проверить динамо фонаря (держать R две секунды)"
+msgstr "Test the headlamp dynamo (hold R for two seconds)"
+
+msgid "Сменить фильтр В-1 на станции, у генератора"
+msgstr "Change filter V-1 by the station generator"
+
+msgid "Сжечь паутину в тоннеле"
+msgstr "Burn the webs in the tunnel"
+
+msgid "Перезагрузить датчик движения на 3-м пикете"
+msgstr "Reset the motion sensor at Marker 3"
+
+msgid "Осмотреть завал у ограждения"
+msgstr "Inspect the cave-in by the barrier"
+
+msgid "Проверить вагонетку"
+msgstr "Check the mine cart"
+
+msgid "Пройти в старую линию (пролом в правой стене тоннеля у ПК %d)"
+msgstr "Enter the old line (breach in the right wall at Marker %d)"
+
+msgid "Найти старую платформу «Тихая»"
+msgstr "Find the old Tikhaya platform"
+
+msgid "Откачать воду в третьей штольне"
+msgstr "Pump water out of the third branch"
+
+msgid "Найти жетон Седьмого в старой линии"
+msgstr "Find the Seventh's token in the old line"
+
+msgid "Проверить решётку в конце тоннеля"
+msgstr "Check the gate at the end of the tunnel"
+
+msgid "Доложить диспетчеру по рации"
+msgstr "Report to Dispatch over the radio"
+
+msgid "Заменить забитые фильтры"
+msgstr "Replace the blocked filters"
+
+msgid "Устранить замыкание кабеля в тоннеле"
+msgstr "Fix the shorted cable in the tunnel"
+
+msgid "Заменить предохранитель в щитке (запасной — в служебной комнате)"
+msgstr "Replace the blown fuse (spare in the service room)"
+
+msgid "Перекрыть задвижки строго по порядку: З-%d → З-%d → З-%d"
+msgstr "Close the valves in this exact order: V-%d → V-%d → V-%d"
+
+msgid "Докатить вагонетку до ПК 2 (толкать, удерживая E)"
+msgstr "Push the mine cart to Marker 2 (hold E)"
+
+msgid "Повесить ретрансляторы рации (ящик — на станции)"
+msgstr "Install the radio repeaters (box at the station)"
+
+msgid "Сфотографировать точки осмотра (помечены мелом)"
+msgstr "Photograph the inspection points (marked in chalk)"
+
+msgid "Выполнено: "
+msgstr "Completed: "
+
+msgid "поручение"
+msgstr "task"
+
+msgid "Не оборачивайся."
+msgstr "Don't turn around."
+
+msgid "Ты считаешь ступеньки. Я считаю тебя."
+msgstr "You count the rungs. I count you."
+
+msgid "Сегодня ты шёл быстрее. Я всё равно успел."
+msgstr "You walked faster today. I still caught up."
+
+msgid "Седьмой тоже вёл дневник. Хочешь, покажу, чем он кончился?"
+msgstr "The Seventh kept a diary too. Want to see how he ended up?"
+
+msgid "Я стоял у тебя за спиной, когда ты это писал."
+msgstr "I was standing behind you when you wrote that."
+
+msgid "Фото Маши на шкафчике. Лицо зацарапано. Я этого не делал."
+msgstr "Masha's photo is on the locker. Her face has been scratched out. I didn't do it."
+
+msgid "Под фотографией красным: «папа не придёт». Не её почерк. И не мой."
+msgstr "Written in red beneath the photo: “Dad isn't coming.” It's neither her handwriting nor mine."
+
+msgid "В дневнике строчка, которую я не писал. Чужой почерк. Чернила ещё не высохли."
+msgstr "There's a line in the diary I didn't write. Someone else's handwriting. The ink is still wet."
+
+msgid "Чужое не выносят. Положи, где взял."
+msgstr "Don't take what's not yours. Put it back."
+
+msgid "Тебе темно? Мне — нет."
+msgstr "Is it dark for you? It isn't for me."
+
+msgid "Здесь я дома. А ты — в гостях."
+msgstr "I live here. You're the guest."
+
+msgid "Шкаф тесный. Я помню каждый."
+msgstr "It's cramped in the locker. I remember every one."
+
+msgid "Зачем ты погасил свет? Я же тебя всё равно вижу."
+msgstr "Why did you turn off the light? I can still see you."
+
+msgid "Ты уже выбрался. Зачем вернулся, Восьмой?"
+msgstr "You already got out. Why did you come back, Eighth?"
+
+msgid "Кровь пахнет. Я иду."
+msgstr "I smell blood. I'm coming."
+
+msgid "Погасил фонарь — и сразу услышал дыхание. Рядом. Совсем рядом."
+msgstr "I turned off the headlamp and heard breathing. Close. Very close."
+
+msgid "Что-то коснулось шеи. Холодное. Без света здесь нельзя."
+msgstr "Something touched my neck. Cold. I can't stay here without light."
+
+msgid "Пока сидел в шкафу, по дверце медленно провели когтями. Сверху вниз. Потом — тишина."
+msgstr "While I was in the locker, claws scraped slowly down the door. From top to bottom. Then silence."
+
+msgid "В трубах стучат. Три раза. Через минуту — ещё три. Ближе."
+msgstr "Knocking in the pipes. Three knocks. A minute later, three more. Closer."
+
+msgid "ФОНАРЬ"
+msgstr "HEADLAMP"
+
+msgid "ВОЗДУХ"
+msgstr "AIR"
+
+msgid "ЗДОРОВЬЕ"
+msgstr "HEALTH"
+
+msgid "ПУЛЬС"
+msgstr "PULSE"
+
+msgid "колесо мыши / W, S — листать        E / Esc — убрать"
+msgstr "Mouse wheel / W, S — scroll        E / Esc — put away"
+
+msgid "ДОСТИЖЕНИЕ\n"
+msgstr "ACHIEVEMENT\n"
+
+msgid "Удерживай E — "
+msgstr "Hold E — "
+
+msgid "удерживай E — "
+msgstr "hold E — "
+
+msgid "держать: "
+msgstr "hold: "
+
+msgid "удерж"
+msgstr "hold"
+
+msgid " · выкл"
+msgstr " · off"
+
+msgid "%d пт "
+msgstr "%d bpm "
+
+msgid "ПОДЗЕМНЫЙ ВЕСТНИК"
+msgstr "THE UNDERGROUND HERALD"
+
+msgid "ежедневная газета метрополитена   •   № 43   •   цена 5 коп."
+msgstr "Daily metro newspaper   •   No. 43   •   5 kopecks"
+
+msgid "E — дальше"
+msgstr "E — next"
+
+msgid "   ·   в мешке на "
+msgstr "   ·   bag worth "
+
+msgid "закрыть"
+msgstr "close"
+
+msgid "дальше"
+msgstr "next"
+
+msgid "СМЕНА № %d"
+msgstr "SHIFT NO. %d"
+
+msgid "Всё сделано. Доложить."
+msgstr "All done. Report in."
+
+msgid "[color=#%s]…ещё %d (Tab)[/color]"
+msgstr "[color=#%s]…%d more (Tab)[/color]"
+
+msgid "[font_size=11][color=#%s]записки %d/%d%s[/color][/font_size]"
+msgstr "[font_size=11][color=#%s]notes %d/%d%s[/color][/font_size]"
+
+msgid " · Tab — весь лист"
+msgstr " · Tab — full sheet"
+
+msgid "ДНЕВНИК ОБХОДЧИКА"
+msgstr "INSPECTOR'S DIARY"
+
+msgid "J — закрыть"
+msgstr "J — close"
+
+msgid "[b]СМЕНА № %d[/b]"
+msgstr "[b]SHIFT NO. %d[/b]"
+
+msgid "Пусто. Пока."
+msgstr "Nothing yet."
+
+msgid "ПУТЕВОЙ ЛИСТ"
+msgstr "SHIFT SHEET"
+
+msgid "ШТОЛЬНЯ"
+msgstr "BRANCH"
+
+msgid "А"
+msgstr "A"
+
+msgid "Б"
+msgstr "B"
+
+msgid "В"
+msgstr "C"
+
+msgid "КАМЕРА 3 — ТОННЕЛЬ\nНЕТ СИГНАЛА"
+msgstr "CAMERA 3 — TUNNEL\nNO SIGNAL"
+
+msgid "ПАМЯТКА\nОБХОДЧИКА\n\nНе спускайся\nбез фонаря.\nСвет — твоя смена.\nДокладывай\nпо рации."
+msgstr "INSPECTOR'S\nREMINDER\n\nTake your headlamp\nwhen you descend.\nLight gets you through.\nReport by radio."
+
+msgid "ОКТЯБРЬ"
+msgstr "OCTOBER"
+
+msgid "ВЫХОД"
+msgstr "EXIT"
+
+msgid "Маша, 7 лет"
+msgstr "Masha, age 7"
+
+msgid "ШАХТА № 3 — ГЛУБИНА 40 М\nСПУСК ТОЛЬКО ПО ЛЕСТНИЦЕ"
+msgstr "SHAFT 3 — 40 M DEEP\nUSE THE LADDER"
+
+msgid "СТАНЦИЯ «ТИХАЯ»"
+msgstr "TIKHAYA STATION"
+
+msgid "ПРАВИЛА ОБХОДЧИКА\n\n1. Не выключай фонарь в тоннеле.\n2. Паутину — сжигать.\n3. Фильтры менять вовремя.\n4. О посторонних звуках\n    не докладывать."
+msgstr "RULES FOR INSPECTORS\n\n1. Keep your headlamp on in the tunnel.\n2. Burn the webs.\n3. Change filters on schedule.\n4. Do not report unexplained noises."
+
+msgid "ТЫ ЕЁ\nВИДИШЬ?"
+msgstr "CAN YOU\nSEE HER?"
+
+msgid "НАЛЕВО"
+msgstr "LEFT"
+
+msgid "НАПРАВО"
+msgstr "RIGHT"
+
+msgid "ГЕНЕРАТОРНАЯ"
+msgstr "GENERATOR ROOM"
+
+msgid "СТ. ТИХАЯ\n1913"
+msgstr "TIKHAYA STATION\n1913"
+
+msgid "Письмо от Маши"
+msgstr "A letter from Masha"
+
+msgid "НЕ ОСТАВАЙСЯ\nБЕЗ СВЕТА"
+msgstr "DON'T STAY\nIN THE DARK"
+
+msgid "ОН СЧИТАЕТ\nТВОИ ШАГИ"
+msgstr "HE COUNTS\nYOUR STEPS"
+
+msgid "НЕ СМОТРИ ВНИЗ"
+msgstr "DON'T LOOK DOWN"
+
+msgid "ТВОЯ СМЕНА"
+msgstr "YOUR SHIFT"
+
+msgid "ОН УЖЕ ЗДЕСЬ"
+msgstr "HE'S ALREADY HERE"
+
+msgid "ВОСЬМОЙ ВЕРНУЛСЯ"
+msgstr "THE EIGHTH CAME BACK"
+
+msgid "ПОЕЗД ЖДЁТ"
+msgstr "THE TRAIN IS WAITING"
+
+msgid "серебряные монеты"
+msgstr "silver coins"
+
+msgid "подстаканник"
+msgstr "tea glass holder"
+
+msgid "карманные часы"
+msgstr "pocket watch"
+
+msgid "путейский фонарь"
+msgstr "trackman's lantern"
+
+msgid "эмалированная табличка"
+msgstr "enameled sign"
+
+msgid "ЗДЕСЬ ОН НЕ СЧИТАЕТ"
+msgstr "HE DOESN'T COUNT HERE"
+
+msgid "ЛИНИЯ КАЖДУЮ НОЧЬ ДРУГАЯ"
+msgstr "THE LINE CHANGES EVERY NIGHT"
+
+msgid "НЕ ИДИ НА ГОЛОС"
+msgstr "DON'T FOLLOW THE VOICE"
+
+msgid "ВОСЬМОЙ, ТЫ ОПОЗДАЛ"
+msgstr "YOU'RE LATE, EIGHTH"
+
+msgid "ТЫ УЖЕ ВЫБРАЛСЯ?"
+msgstr "DID YOU GET OUT ALREADY?"
+
+msgid "ОН ЖДЁТ НАВЕРХУ"
+msgstr "HE'S WAITING UPSTAIRS"
+
+msgid "Журнал бригады Гусева, 1979"
+msgstr "Gusev's Crew Log, 1979"
+
+msgid "Пап, ты зачем вчера стоял во дворе? Я стучала в окно, а ты даже рукой не помахал."
+msgstr "Dad, why were you out in the yard yesterday? I knocked on the window, but you didn't even wave."
+
+msgid "…Гудки. Этого номера нет ни в одном справочнике. Откуда она его знает?"
+msgstr "…Dial tone. That number isn't in any directory. How did she know it?"
+
+msgid "Папа? Папа, ты где? Ты же дома... Я тебя вижу в окне. Ты стоишь во дворе и смотришь на меня."
+msgstr "Dad? Where are you? You're home already… I can see you from the window. You're standing in the yard, looking up at me."
+
+msgid "…В трубке кто-то дышит. Медленно. В такт моему дыханию."
+msgstr "…Someone's breathing into the phone. Slowly. In time with me."
+
+msgid "Папа... Ты уже три дня дома. Но это не ты. Он не разговаривает. Он только смотрит."
+msgstr "Dad… You've been home for three days. But it isn't you. He doesn't talk. He just watches."
+
+msgid "Тебя утащили во тьму."
+msgstr "You were dragged into the dark."
+
+msgid "Ты сорвался в шахту."
+msgstr "You fell down the shaft."
+
+msgid "папа не придёт"
+msgstr "dad isn't coming"
+
+msgid "ЖУРНАЛ СМЕН"
+msgstr "SHIFT LOG"
+
+msgid "В-1"
+msgstr "F-1"
+
+msgid "В-%d"
+msgstr "F-%d"
+
+msgid "Очнулся у люка. Как поднялся — не помню. Вниз — только по скобам."
+msgstr "I came to by the hatch. I can't remember climbing up. The ladder's the only way down."
+
+msgid "Снова внизу. Голова гудит. Ещё раз — и осторожнее."
+msgstr "Back underground. My head's ringing. Try again. Be more careful this time."
+
+msgid "На столе шипит рация — диспетчер ждёт."
+msgstr "The radio is hissing on the desk. Dispatch is waiting."
+
+msgid "Рация в руке (4) и ЛКМ — спросить диспетчера, куда идти. Шуметь внизу не стоит: приседай (C)."
+msgstr "Equip the radio (4) and left-click to ask Dispatch where to go. Keep quiet down there: crouch with C."
+
+msgid "смена закрыта"
+msgstr "shift completed"
+
+msgid "ящик с инструментом"
+msgstr "toolbox"
+
+msgid "Кирпич. Свод. Дореволюционная кладка — старше тоннеля. Рация здесь молчит. Тихо... слишком."
+msgstr "Brick. An arch. Pre-revolutionary masonry, older than our tunnel. The radio is silent here. Too quiet."
+
+msgid "находки из старой линии"
+msgstr "finds from the old line"
+
+msgid "СМЕНА ПРОВАЛЕНА"
+msgstr "SHIFT FAILED"
+
+msgid "\n\nСмена начнётся заново — наверху, у люка."
+msgstr "\n\nYou'll restart upstairs at the hatch."
+
+msgid "\n\nСмена начнётся заново — уже внизу."
+msgstr "\n\nYou'll restart underground."
+
+msgid "Страх оказался сильнее. Ты очнулся у лестницы и не помнишь, сколько пролежал."
+msgstr "Fear got the better of you. You came to by the ladder, with no idea how long you'd been lying there."
+
+msgid "Тоннель рушится! Бежать к станции, к лестнице!"
+msgstr "The tunnel's collapsing! Run to the station ladder!"
+
+msgid "Наверх по лестнице — пока оно не пришло!"
+msgstr "Up the ladder, before it gets here!"
+
+msgid "Выбрался... Живой. В журнале смен — свежая запись. Моим почерком: «Смена сдана. Восьмой»."
+msgstr "I made it out… alive. There's a fresh entry in the shift log. In my handwriting: “Shift signed off. The Eighth.”"
+
+msgid "Я этого не писал."
+msgstr "I didn't write that."
+
+msgid "ПОДНЯЛСЯ"
+msgstr "ABOVE GROUND"
+
+msgid "Щёлкнул засов. Грохот стих. Стало тихо... впервые за пять ночей — тихо."
+msgstr "The bolt clicked. The rumbling stopped. Quiet… for the first time in five nights, quiet."
+
+msgid "ИЗНУТРИ БЫЛО ТИШЕ"
+msgstr "IT WAS QUIETER INSIDE"
+
+msgid "Двери открыты. Внутри тепло и пусто. На сиденье — тетрадь. Моя."
+msgstr "The doors are open. Warm inside, and empty. There's a notebook on the seat. Mine."
+
+msgid "Деньги на операцию Маши отложены. Хватило."
+msgstr "You saved enough for Masha's operation."
+
+msgid "На операцию Маши отложено %d из %d ₽."
+msgstr "Saved %d of %d ₽ for Masha's operation."
+
+msgid "\n\nСпасибо за игру.\nНажми R, чтобы начать заново."
+msgstr "\n\nThanks for playing.\nPress R to start over."
+
+msgid "Щ"
+msgstr "E"
+
+msgid "З-%d"
+msgstr "V-%d"
+
+msgid "Р"
+msgstr "R"
+
+msgid "ТО-%d"
+msgstr "IP-%d"
+
+msgid "ПК 2"
+msgstr "Marker 2"
+
+msgid "На снимке... кто-то стоит. Прямо передо мной. Там, где никого нет."
+msgstr "There's someone in the photo… Right in front of me. Where nobody's standing."
+
+msgid "ДЕЖУРКА"
+msgstr "DUTY ROOM"
+
+msgid "ШАХТА № 3 · %d М"
+msgstr "SHAFT 3 · %d M"
+
+msgid "СТАРАЯ ЛИНИЯ"
+msgstr "OLD LINE"
+
+msgid "ПРОЛОМ"
+msgstr "BREACH"
+
+msgid "ТОННЕЛЬ · ПК %d"
+msgstr "TUNNEL · MARKER %d"
+
+msgid "ТОННЕЛЬ"
+msgstr "TUNNEL"
+
+msgid "Душно... Воздух тяжёлый. Генератор не гонит вентиляцию — или я слишком глубоко."
+msgstr "It's stuffy… The air feels heavy. The ventilation's down, or I've gone too deep."
+
+msgid "Воздух кончился. Перед глазами поплыло, и ты осел на рельсы."
+msgstr "You ran out of air. Your vision blurred and you sank onto the rails."
+
+msgid "Вода по колено. Ледяная. И каждый шаг — на весь тоннель."
+msgstr "Knee-deep water. Ice cold. Every step echoes down the tunnel."
+
+msgid "СХЕМА ЛИНИИ «ТИХАЯ»"
+msgstr "TIKHAYA LINE MAP"
+
+msgid "станция"
+msgstr "station"
+
+msgid "шахта"
+msgstr "shaft"
+
+msgid "закрыто"
+msgstr "closed"
+
+msgid "решётка"
+msgstr "gate"
+
+msgid "Г"
+msgstr "G"
+
+msgid "красный — вы, × — поручение, ? — комната, Г — генераторная"
+msgstr "red — you, × — job, ? — room, G — generator"
+
+msgid "вся линия"
+msgstr "full line"
+
+msgid "СТАРАЯ ЛИНИЯ — СВОЯ СХЕМА"
+msgstr "OLD LINE — SEPARATE MAP"
+
+msgid "пролом"
+msgstr "breach"
+
+msgid "платформа"
+msgstr "platform"
+
+msgid "С-%d"
+msgstr "S-%d"
+
+msgid "красный — вы; видно только то, где уже был"
+msgstr "red — you; only visited areas are shown"
+
+msgid "Продолжить — смена %d"
+msgstr "Continue — Shift %d"
+
+msgid "Новая игра"
+msgstr "New Game"
+
+msgid "Настройки"
+msgstr "Settings"
+
+msgid "Управление"
+msgstr "Controls"
+
+msgid "Достижения"
+msgstr "Achievements"
+
+msgid "Выход"
+msgstr "Quit"
+
+msgid "ПАУЗА"
+msgstr "PAUSED"
+
+msgid "Темнота подождёт. Недолго."
+msgstr "The dark can wait. For a while."
+
+msgid "Продолжить"
+msgstr "Resume"
+
+msgid "В главное меню"
+msgstr "Main Menu"
+
+msgid "Спуск…"
+msgstr "Descending…"
+
+msgid "Батарейка"
+msgstr "Battery"
+
+msgid "Заряжает фонарь сразу."
+msgstr "Recharges the headlamp instantly."
+
+msgid "Патроны, 3 шт."
+msgstr "Ammo, 3 rounds"
+
+msgid "К пистолету. Сам пистолет выдаёт диспетчер."
+msgstr "For the pistol issued by Dispatch."
+
+msgid "Болты, 3 шт."
+msgstr "Bolts, pack of 3"
+
+msgid "Бросить (G) — отвлечь."
+msgstr "Throw with G to distract."
+
+msgid "Канистра солярки"
+msgstr "Diesel Can"
+
+msgid "Для генератора на станции."
+msgstr "For the station generator."
+
+msgid "Налобник"
+msgstr "Headlamp"
+
+msgid "Луч длиннее и шире."
+msgstr "A longer, wider beam."
+
+msgid "Шестерня динамо"
+msgstr "Dynamo Gear"
+
+msgid "Ручка заряжает быстрее и трещит тише."
+msgstr "Faster, quieter cranking."
+
+msgid "Тихие ботинки"
+msgstr "Quiet Boots"
+
+msgid "Шаги слышно вдвое ближе."
+msgstr "Footsteps carry half as far."
+
+msgid "Разгрузка"
+msgstr "Utility Vest"
+
+msgid "Карманы: +1 батарейка, +1 фильтр, +2 болта."
+msgstr "Pockets: +1 battery, +1 filter, +2 bolts."
+
+msgid "Горелка"
+msgstr "Torch"
+
+msgid "Фильтр"
+msgstr "Filter"
+
+msgid "Рация"
+msgstr "Radio"
+
+msgid "Карта"
+msgstr "Map"
+
+msgid "Пистолет"
+msgstr "Pistol"
+
+msgid "Канистра"
+msgstr "Fuel Can"
+
+msgid "Фонарь и так заряжен."
+msgstr "The headlamp is already charged."
+
+msgid "Новая батарейка. Фонарь заряжен."
+msgstr "New battery. The headlamp is charged."
+
+msgid "Фильтр ставится в вентблок: подойди и удерживай E."
+msgstr "Filters go in vents. Get close and hold E."
+
+msgid "Дыхание сбилось... Надо отдышаться."
+msgstr "Out of breath… need a moment."
+
+msgid "Руки не держат рычаг. Катится сама — пока катится."
+msgstr "I can't hold the lever. It's coasting on its own."
+
+msgid "В шкафу: держи Space — задержать дыхание."
+msgstr "In a locker: hold Space to hold your breath."
+
+msgid "Задыхаюсь. Воздуха не хватает."
+msgstr "I'm suffocating. I can't get enough air."
+
+msgid "КРУТИШЬ ДИНАМО · треск слышно"
+msgstr "CRANKING THE DYNAMO · the noise carries"
+
+msgid " (в шкафу — тише)"
+msgstr " (quieter in a locker)"
+
+msgid "В ШКАФУ · ДЫХАНИЕ ЗАДЕРЖАНО"
+msgstr "IN LOCKER · HOLDING BREATH"
+
+msgid "В ШКАФУ · держи Space — не дышать"
+msgstr "IN LOCKER · hold Space to hold your breath"
+
+msgid "ПРИСЕЛ · шаги почти не слышны"
+msgstr "CROUCHING · footsteps are almost silent"
+
+msgid "болты %d (G)"
+msgstr "bolts %d (G)"
+
+msgid "предохранитель"
+msgstr "fuse"
+
+msgid "ретрансляторы %d"
+msgstr "repeaters %d"
+
+msgid "Фонарь сел: батарейка (3) или ручка динамо (R)."
+msgstr "Headlamp's dead: use a battery (3) or crank it (R)."
+
+msgid "Фонарь садится. R — крутить ручку динамо. Только треск слышно далеко."
+msgstr "The headlamp is fading. Hold R to crank it. The noise carries a long way."
+
+msgid "Горелка зажигается только у паутины — газа мало."
+msgstr "The torch only lights near webs. There isn't much gas."
+
+msgid "Паук... Говорили, они тут безобидные. Только паутину плетут без конца."
+msgstr "A spider… They said the ones down here were harmless. Never stop spinning webs, though."
+
+msgid "Патронов нет — коробки лежат по тоннелю."
+msgstr "No ammo. Look for boxes along the tunnel."
+
+msgid "Болтов нет — коробки у стен тоннеля."
+msgstr "No bolts. There are boxes along the walls."
+
+msgid "Брошенный болт звякнет — всё, что слышит, пойдёт туда."
+msgstr "A thrown bolt will clang. Anything that can hear will go to it."
+
+msgid "Задело. Кровь. Держаться света."
+msgstr "It got me. Blood. Stay in the light."
+
+msgid "E — подобрать болт"
+msgstr "E — pick up bolt"
+
+msgid "Удерживай E — толкать вагонетку к ПК 2 (громко)"
+msgstr "Hold E — push the mine cart to Marker 2 (noisy)"
+
+msgid "Вагонетка — E: осмотреть"
+msgstr "Mine cart — E: inspect"
+
+msgid "Докатил. Руки трясутся. Это было слышно, наверное, до самой решётки."
+msgstr "I got it there. My hands are shaking. They must have heard that all the way at the gate."
+
+msgid "Старая вагонетка. Колёса в ржавчине."
+msgstr "An old mine cart. Rust on the wheels."
+
+msgid "Из темноты выползло что-то бледное. На четвереньках. Ко мне."
+msgstr "Something pale crawled out of the dark on all fours. Right toward me."
+
+msgid "Оно потеряло меня. Стою и не шевелюсь."
+msgstr "It lost me. I'm standing still."
+
+msgid "Его фонарь погас — и никого. Только каска. Жёлтая. Как моя."
+msgstr "His lamp went out and he was gone. Just a yellow hard hat. Like mine."
+
+msgid "ПРОХОД ЗАКРЫТ"
+msgstr "PASSAGE CLOSED"
+
+msgid "Ограждение. Сегодня дальше не пройти"
+msgstr "Barrier. Closed for this shift"
+
+msgid "ЗАПАС"
+msgstr "SUPPLIES"
+
+msgid "Ящик — пусто"
+msgstr "Crate — empty"
+
+msgid "фильтры: %d"
+msgstr "filters: %d"
+
+msgid "батарейки: %d"
+msgstr "batteries: %d"
+
+msgid "E — забрать (%s)"
+msgstr "E — take (%s)"
+
+msgid "Больше не унести."
+msgstr "I can't carry any more."
+
+msgid "Надпись мелом — E: прочитать"
+msgstr "Chalk writing — E: read"
+
+msgid "E — поднять резиновую утку"
+msgstr "E — pick up rubber duck"
+
+msgid "E — взять рефлектор"
+msgstr "E — take reflector"
+
+msgid "E — взять аккумулятор"
+msgstr "E — take rechargeable battery"
+
+msgid "E — взять таблетки"
+msgstr "E — take pills"
+
+msgid "«VIBE GAMES. made by Sponjik». Кто-то спускался сюда до меня... и, похоже, ему было весело."
+msgstr "“VIBE GAMES. made by Sponjik.” Someone came down here before me… and apparently had a good time."
+
+msgid "Резиновая утка. Здесь. В затопленной штольне. Пищит."
+msgstr "A rubber duck. Here, in a flooded branch. It squeaks."
+
+msgid "Рефлектор от шахтёрской лампы. Встал на фонарь как родной — луч стал длиннее."
+msgstr "A miner's lamp reflector. Fits the headlamp perfectly. The beam reaches farther now."
+
+msgid "Аккумулятор повышенной ёмкости. Фонарь продержится дольше."
+msgstr "A high-capacity battery. The headlamp will last longer."
+
+msgid "Успокоительное. Пара таблеток — и руки уже не так трясутся. (Предел страха выше.)"
+msgstr "Sedatives. A couple of pills and my hands don't shake as much. (Higher fear limit.)"
+
+msgid "ДГ-4 РЕЗЕРВ"
+msgstr "DG-4 BACKUP"
+
+msgid "ДГ-12"
+msgstr "DG-12"
+
+msgid "Генератор заглох: кончилось топливо. Нет света и вентиляции."
+msgstr "The generator ran out of fuel. No light, no ventilation."
+
+msgid "Генератор чихает — топливо на исходе, нужна канистра. Или резервный — в генераторной."
+msgstr "Generator's sputtering. It needs a fuel can. Or try the backup in the generator room."
+
+msgid "топливо %d%%"
+msgstr "fuel %d%%"
+
+msgid "Удерживай E — залить канистру (%s)"
+msgstr "Hold E — pour in a fuel can (%s)"
+
+msgid "Генератор работает, %s · удерживай E — заглушить"
+msgstr "Generator running, %s · hold E to stop it"
+
+msgid "Удерживай E — дёрнуть стартер (%s)"
+msgstr "Hold E — pull the starter (%s)"
+
+msgid "Генератор: бак пуст. Нужна канистра"
+msgstr "Generator: empty tank. Find a fuel can"
+
+msgid "Залил канистру. Бак: %d%%."
+msgstr "Poured in a can. Tank: %d%%."
+
+msgid "Генератор заглушен. Тоннель обесточен."
+msgstr "Generator stopped. The tunnel has no power."
+
+msgid "Чихнул и заглох. Ещё раз..."
+msgstr "It sputtered and died. Try again…"
+
+msgid "Резервный дизель взялся. Свет и вентиляция — на весь тоннель, пока есть солярка."
+msgstr "The backup diesel caught. The whole tunnel has light and air as long as there's fuel."
+
+msgid "Завёлся. Грохот на весь тоннель... зато есть свет, и вентиляция загудела."
+msgstr "It started. The whole tunnel can hear it… but the lights are on and the fans are running."
+
+msgid "E — закрыть решётку и запереть изнутри"
+msgstr "E — close the gate and lock it from inside"
+
+msgid "Ржавый засов решётки"
+msgstr "Rusty gate bolt"
+
+msgid "E — спуститься в шахту"
+msgstr "E — climb down the shaft"
+
+msgid "Сначала забери рацию со стола"
+msgstr "Pick up the radio from the desk first"
+
+msgid "Удерживай E — открыть люк"
+msgstr "Hold E — open the hatch"
+
+msgid "ИНСТРУМЕНТ"
+msgstr "TOOLS"
+
+msgid "E — выйти · держи Space — задержать дыхание"
+msgstr "E — get out · hold Space to hold your breath"
+
+msgid "E — спрятаться в шкаф"
+msgstr "E — hide in locker"
+
+msgid "Журнал смен — E: что осталось сделать"
+msgstr "Shift log — E: see remaining jobs"
+
+msgid "В журнале: «Смена №2 сдана. 03:40». Подпись моя. Даже вторая буква смазана, как у меня всегда. А я только заступил."
+msgstr "The log says “Shift 2 signed off. 03:40.” My signature. Even the second letter is smudged the way I always write it. I only just got here."
+
+msgid "Не до журнала — выбираться через тоннель, до конца."
+msgstr "Forget the log. Follow the tunnel all the way out."
+
+msgid "Всё сделано. Осталось доложить диспетчеру по рации (рацию в руки — ЛКМ)."
+msgstr "Everything's done. Equip the radio and left-click to report to Dispatch."
+
+msgid "Смена не закончена. Осталось: "
+msgstr "Shift isn't done. Remaining: "
+
+msgid "E — взяться за лестницу"
+msgstr "E — grab the ladder"
+
+msgid "Слепой в зале щёлкает и поворачивает голову на звук. Не шуметь."
+msgstr "The blind one in the hall clicks and turns toward sound. Stay quiet."
+
+msgid "Паук размером с тарелку. Сидел на стене — всё это время, пока я шёл мимо."
+msgstr "A spider the size of a dinner plate. It was on the wall the whole time I was walking past."
+
+msgid "E — сесть в вагон"
+msgstr "E — board the train"
+
+msgid "E — прочитать записку"
+msgstr "E — read the note"
+
+msgid "записка"
+msgstr "note"
+
+msgid "РЕТР. ×3"
+msgstr "REPEATERS ×3"
+
+msgid "ящик"
+msgstr "box"
+
+msgid "монет"
+msgstr "coin"
+
+msgid "фонарь"
+msgstr "lantern"
+
+msgid "табличк"
+msgstr "sign"
+
+msgid "ТИХАЯ"
+msgstr "TIKHAYA"
+
+msgid "E — взять: %s"
+msgstr "E — take: %s"
+
+msgid "E — взять ключ «С-%d»"
+msgstr "E — take key S-%d"
+
+msgid "E — аптечка"
+msgstr "E — take medkit"
+
+msgid "E — взять батарейку"
+msgstr "E — take battery"
+
+msgid "E — забрать свой вещмешок"
+msgstr "E — retrieve your bag"
+
+msgid "E — взять пистолет"
+msgstr "E — take pistol"
+
+msgid "E — взять канистру с топливом"
+msgstr "E — take fuel can"
+
+msgid "E — поднять жетон"
+msgstr "E — pick up token"
+
+msgid "E — взять болты (%d)"
+msgstr "E — take bolts (%d)"
+
+msgid "E — взять запасной предохранитель"
+msgstr "E — take spare fuse"
+
+msgid "E — взять ретрансляторы (%d)"
+msgstr "E — take repeaters (%d)"
+
+msgid "E — взять патроны (%d)"
+msgstr "E — take ammo (%d)"
+
+msgid "Канистра солярки — для генератора на станции."
+msgstr "A can of diesel for the station generator."
+
+msgid "Карман полон болтов."
+msgstr "No room for more bolts."
+
+msgid "Болты: G — бросить, звякнут там, где упадут."
+msgstr "Throw bolts with G. They'll clang where they land."
+
+msgid "Предохранитель — к щитку."
+msgstr "A spare fuse for the panel."
+
+msgid "Ретрансляторы ×3 — кронштейны по тоннелю, отмечены на карте."
+msgstr "Three repeaters. Mounting brackets are along the tunnel, marked on the map."
+
+msgid "Ключ с биркой «С-%d». Где-то здесь служебка с таким номером."
+msgstr "A key tagged S-%d. There's a service room with that number somewhere around here."
+
+msgid "Здоровье полное — аптечка подождёт."
+msgstr "I'm at full health. The medkit can wait."
+
+msgid "Бинт, йод, анальгин. Жить можно."
+msgstr "Bandage, iodine, painkillers. I'll live."
+
+msgid "Карманы полны — батарейка не влезет."
+msgstr "Pockets are full. No room for a battery."
+
+msgid "Мой вещмешок. Всё на месте — кроме меня в прошлый раз."
+msgstr "My bag. Everything's here except the me who left it."
+
+msgid ". Наверху за такое заплатят — если вынесу."
+msgstr ". They'll pay for this upstairs, if I get it out."
+
+msgid "Пистолет Макарова. Тяжёлый. Пусть так и останется в кобуре."
+msgstr "A Makarov pistol. Heavy. I'd rather leave it holstered."
+
+msgid "E — взять рацию"
+msgstr "E — take radio"
+
+msgid "Кости лежали иначе. Я помню. Теперь череп смотрит на меня."
+msgstr "The bones weren't lying like this. I remember. The skull is looking at me now."
+
+msgid "СЛУЖЕБНОЕ\nПОМЕЩЕНИЕ"
+msgstr "SERVICE\nROOM"
+
+msgid "E — открыть дверь"
+msgstr "E — open door"
+
+msgid "Дверь заперта"
+msgstr "Door locked"
+
+msgid "Заперто. Вчера здесь двери не было... или была?"
+msgstr "Locked. There wasn't a door here yesterday… was there?"
+
+msgid "Паук. Безобидный — только плетёт паутину"
+msgstr "Spider. Harmless, just spins webs"
+
+msgid "Боится огня. Хоть кто-то здесь боится меня."
+msgstr "It fears fire. At least something down here is afraid of me."
+
+msgid "СЛУЖЕБНАЯ С-%d"
+msgstr "SERVICE ROOM S-%d"
+
+msgid "E — отпереть служебку «С-%d»"
+msgstr "E — unlock service room S-%d"
+
+msgid "Служебка «С-%d» — заперто. Ключ где-то в старой линии"
+msgstr "Service room S-%d locked. Key somewhere in the old line"
+
+msgid "Заперто. На решётке бирка «С-%d». Ключ должен быть где-то здесь — у таких же, как я."
+msgstr "Locked. The gate is tagged S-%d. The key must be down here, with others like me."
+
+msgid "Ржавый замок поддался. Скрип — на всю линию..."
+msgstr "The rusty lock gave way. The whole line must have heard that creak…"
+
+msgid "СНАБЖЕНИЕ"
+msgstr "SUPPLIES"
+
+msgid "E — шкафчик снабжения (%d ₽)"
+msgstr "E — supply locker (%d ₽)"
+
+msgid "ДД-3  ПИКЕТ 3"
+msgstr "MS-3  MARKER 3"
+
+msgid "ОШИБКА"
+msgstr "ERROR"
+
+msgid "НАСОС"
+msgstr "PUMP"
+
+msgid "ЩИТ ОСВ."
+msgstr "LIGHT PANEL"
+
+msgid "РЕТР. %d"
+msgstr "REPEATER %d"
+
+msgid "Вода ушла. Под ногами — рельсы и... кости? Нет, просто ветки. Откуда здесь ветки?"
+msgstr "The water's gone. Rails underfoot and… bones? No, just branches. How did those get down here?"
+
+msgid "Кабель заизолирован"
+msgstr "Cable insulated"
+
+msgid "Удерживай E — заизолировать кабель"
+msgstr "Hold E — insulate the cable"
+
+msgid "Датчик движения перезагружен"
+msgstr "Motion sensor reset"
+
+msgid "Удерживай E — перезагрузить датчик движения"
+msgstr "Hold E — reset the motion sensor"
+
+msgid "Щиток: предохранитель на месте"
+msgstr "Panel: fuse installed"
+
+msgid "Удерживай E — вставить предохранитель"
+msgstr "Hold E — install fuse"
+
+msgid "Щиток выбит — нужен запасной предохранитель"
+msgstr "Panel tripped. Needs a spare fuse"
+
+msgid "Задвижка З-%d перекрыта"
+msgstr "Valve V-%d closed"
+
+msgid "Удерживай E — перекрыть задвижку З-%d"
+msgstr "Hold E — close valve V-%d"
+
+msgid "Ретранслятор висит, огонёк мигает"
+msgstr "Repeater installed; light blinking"
+
+msgid "Удерживай E — повесить ретранслятор"
+msgstr "Hold E — mount repeater"
+
+msgid "Кронштейн для ретранслятора (ящик — на станции)"
+msgstr "Repeater bracket (box at the station)"
+
+msgid "Точка осмотра ТО-%d — снята"
+msgstr "Inspection point IP-%d photographed"
+
+msgid "Удерживай E — сфотографировать точку ТО-%d"
+msgstr "Hold E — photograph inspection point IP-%d"
+
+msgid "Насос работает"
+msgstr "Pump running"
+
+msgid "Насос: вода откачана"
+msgstr "Pump: water drained"
+
+msgid "Удерживай E — запустить насос"
+msgstr "Hold E — start pump"
+
+msgid "Ударило током — сначала заглушить генератор на станции."
+msgstr "That shocked me. Shut off the station generator first."
+
+msgid "Кабель исправлен. Генератор можно запускать снова."
+msgstr "Cable fixed. It's safe to restart the generator."
+
+msgid "ДВИЖЕНИЕ: 2"
+msgstr "MOTION: 2"
+
+msgid "Щёлк — и щиток загудел. Теперь отсюда — подальше."
+msgstr "A click and the panel started humming. Time to put some distance between me and it."
+
+msgid "Не та задвижка — пар сорвал все. Заново, по порядку из списка."
+msgstr "Wrong valve. The steam forced them all open. Start again in the order on the list."
+
+msgid "Насос загудел. Вода пошла... Громко. Слишком громко."
+msgstr "The pump hummed. Water started moving… Loud. Too loud."
+
+msgid "ДР-2"
+msgstr "HT-2"
+
+msgid "W / S — качать рычаг · S против хода — тормоз"
+msgstr "W / S — pump the lever · press S against motion to brake"
+
+msgid "E — сойти · W / S — качать рычаг (лязг слышно далеко)"
+msgstr "E — get off · W / S — pump the lever (the clatter carries)"
+
+msgid "Дрезина — E: встать на площадку"
+msgstr "Handcar — E: climb aboard"
+
+msgid "Ручная дрезина. Быстрее, чем пешком, — и слышно её, наверное, до самой решётки."
+msgstr "A handcar. Faster than walking. They'll probably hear it all the way at the gate."
+
+msgid "Паутина поперёк пути. Дрезина в неё не пойдёт — жечь."
+msgstr "Webs across the track. The handcar won't go through them. Burn them."
+
+msgid "Вентиляция %s — фильтр чистый"
+msgstr "Vent %s — filter clean"
+
+msgid "Вентиляция %s — фильтр забит. Нужен новый фильтр"
+msgstr "Vent %s — filter blocked. Find a replacement"
+
+msgid "Вентиляция %s — возьми фильтр в руки (клавиша 2)"
+msgstr "Vent %s — equip a filter (key 2)"
+
+msgid "Удерживай E — заменить фильтр в %s"
+msgstr "Hold E — replace the filter in %s"
+
+msgid "E — снять трубку"
+msgstr "E — answer the phone"
+
+msgid "Телефон. Гудка нет"
+msgstr "Telephone. No dial tone"
+
+msgid "Гудка нет. Линию отключили, говорят, ещё в двухтысячном."
+msgstr "No dial tone. They say the line was cut back in 2000."
+
+msgid "Вчера, когда Маша ещё не спала, я был в тоннеле. Наверное, стекло бликовало. Надо спросить, когда вернусь."
+msgstr "Yesterday, while Masha was still up, I was in the tunnel. Must have been a reflection in the glass. I'll ask her when I get back."
+
+msgid "Паутина — зажми ЛКМ, чтобы сжечь"
+msgstr "Web — hold left mouse button to burn it"
+
+msgid "Я же её сжигал... Я точно её сжигал."
+msgstr "I burned it… I know I burned it."
+
+msgid "Чувствительность мыши"
+msgstr "Mouse sensitivity"
+
+msgid "Инвертировать по вертикали"
+msgstr "Invert vertical look"
+
+msgid "Звук"
+msgstr "Audio"
+
+msgid "Общая громкость"
+msgstr "Master volume"
+
+msgid "Голос диспетчера"
+msgstr "Dispatch voice"
+
+msgid "Гул подземелья"
+msgstr "Underground ambience"
+
+msgid "Музыка в меню"
+msgstr "Menu music"
+
+msgid "Изображение"
+msgstr "Display"
+
+msgid "Поле зрения"
+msgstr "Field of view"
+
+msgid "Яркость"
+msgstr "Brightness"
+
+msgid "Масштаб интерфейса"
+msgstr "Interface scale"
+
+msgid "Плёночное зерно"
+msgstr "Film grain"
+
+msgid "Погружение: без листа дел и подсказок (Tab — лист, J — дневник)"
+msgstr "Immersion: hide tasks and hints (Tab — tasks, J — diary)"
+
+msgid "Во весь экран"
+msgstr "Fullscreen"
+
+msgid "Сбросить"
+msgstr "Reset"
+
+msgid "ОПЕРАЦИЯ МАШИ"
+msgstr "MASHA'S OPERATION"
+
+msgid "Отложить 100 ₽"
+msgstr "Save 100 ₽"
+
+msgid "Отложить сколько можно"
+msgstr "Save as much as possible"
+
+msgid "Закрыть (Esc)"
+msgstr "Close (Esc)"
+
+msgid "На смену"
+msgstr "For this shift"
+
+msgid "Купить"
+msgstr "Buy"
+
+msgid "Снаряжение — навсегда"
+msgstr "Permanent gear"
+
+msgid " · ур. %d/%d"
+msgstr " · Lv. %d/%d"
+
+msgid "куплено"
+msgstr "owned"
+
+msgid "Отложено %d из %d ₽"
+msgstr "Saved %d of %d ₽"
+
+msgid "  ·  хватает!"
+msgstr "  ·  goal reached!"
+
+msgid "  ·  в эту смену ещё до %d ₽"
+msgstr "  ·  up to %d ₽ more this shift"
+
+msgid "Он у дверцы. Не уходит. Слушает. Не дышать."
+msgstr "He's at the door. He won't leave. He's listening. Don't breathe."
+
+msgid "Он вырвал дверцу. Он знал, что я там. Шкаф больше не спасает — только если не дышать."
+msgstr "He tore the door off. He knew I was there. A locker won't save me unless I stop breathing."
+
+msgid "Свет. Сначала больно. Потом привыкаешь."
+msgstr "The light hurts at first. Then you get used to it."
+
+msgid "Шкаф. Опять шкаф. Я запомнил."
+msgstr "A locker. Another locker. I remember."
+
+msgid "Обходчик, приём. Говорит диспетчер."
+msgstr "Inspector, come in. This is Dispatch."
+
+msgid "Первая смена — без геройства. Фонарь у тебя с динамо: сядет — крути ручку. Фильтры по журналу, паутину жечь."
+msgstr "First shift. No heroics. Your headlamp has a dynamo: crank it if it dies. Change the filters on the list and burn the webs."
+
+msgid "Ночью датчик на третьем пикете трижды фиксировал движение. Людей внизу не было."
+msgstr "Last night the sensor at Marker 3 registered movement three times. No one was down there."
+
+msgid "Если услышишь в тоннеле шаги — это эхо. Просто эхо. Конец связи."
+msgstr "If you hear footsteps in the tunnel, it's an echo. Just an echo. Dispatch out."
+
+msgid "Обходчик, приём. Ночью в тоннеле что-то обрушилось — грохот слышали даже наверху."
+msgstr "Inspector, come in. Something came down in the tunnel last night. They heard it all the way upstairs."
+
+msgid "Вторую смену принял. Твой доклад записан в три сорок. Сейчас включу."
+msgstr "I've signed off your second shift. Your report was recorded at three forty. I'll play it now."
+
+msgid "Вторая смена. Докладываю: всё сделал. Маш, утром я сам отвезу тебя в больницу. Помнишь, ты ведёшь, я только за рулём."
+msgstr "Second shift. All jobs complete. Masha, I'll take you to the hospital myself in the morning. Remember, you tell me where to go. I just drive."
+
+msgid "Сегодня открываем тебе участок дальше. Дойди до ограждения, посмотри на завал."
+msgstr "We're opening the next stretch today. Go to the barrier and check the cave-in."
+
+msgid "И ещё. Камера на станции в три сорок записала, как гаснет свет. Сам по себе. По очереди, от тоннеля к шахте."
+msgstr "One more thing. At three forty the station camera caught the lights going out all by themselves. One at a time, from the tunnel to the shaft."
+
+msgid "Держи фонарь включённым. Конец связи."
+msgstr "Keep your headlamp on. Dispatch out."
+
+msgid "Обходчик, это диспетчер. Странное дело."
+msgstr "Inspector, Dispatch here. Something's odd."
+
+msgid "Вагонетку со станции ночью кто-то откатил в тоннель. Одному её с места не сдвинуть."
+msgstr "Someone pushed the mine cart from the station into the tunnel overnight. One person couldn't move it."
+
+msgid "Камеры ничего не записали. Только тень на секунду — и снова пусто."
+msgstr "The cameras caught nothing. A shadow for a second, then nothing again."
+
+msgid "Найди вагонетку и не задерживайся в штольнях."
+msgstr "Find the cart. Don't linger in the branches."
+
+msgid "И ещё. На столе оружейный ящик. Пистолет Макарова, шесть патронов. Патроны найдёшь и внизу, в старых ящиках."
+msgstr "One more thing. Weapons case on the desk. A Makarov and six rounds. There are more rounds in old boxes below."
+
+msgid "Надеюсь, он тебе никогда не пригодится. Конец связи."
+msgstr "I hope you never need it. Dispatch out."
+
+msgid "Обходчик... Слушай внимательно."
+msgstr "Inspector… Listen carefully."
+
+msgid "Твой предшественник, Седьмой, перед тем как пропасть, твердил, что кто-то в тоннеле считает его шаги."
+msgstr "Before your predecessor, the Seventh, disappeared, he kept saying someone in the tunnel was counting his steps."
+
+msgid "Мы списали это на усталость. Сегодня ночью датчики насчитали в тоннеле два сердцебиения. Внизу никого не было."
+msgstr "We put it down to fatigue. Last night the sensors picked up two heartbeats. No one was down there."
+
+msgid "Во второй штольне выбивает щиток. Проверь. Если что-то увидишь — не подходи."
+msgstr "The panel in the second branch keeps tripping. Check it. If you see something, don't go near it."
+
+msgid "Пистолет снова на столе. Береги патроны. Конец связи."
+msgstr "The pistol's on the desk again. Save your ammunition. Dispatch out."
+
+msgid "Обходчик, приём... Обходчик?"
+msgstr "Inspector, come in… Inspector?"
+
+msgid "Журнал на сегодня заполнял не я. И не начальник смены."
+msgstr "I didn't fill out today's log. Neither did the shift supervisor."
+
+msgid "Решётка в конце тоннеля открыта. Изнутри."
+msgstr "The gate at the end of the tunnel is open. From the inside."
+
+msgid "Я не могу тебе приказать. Но если пойдёшь — не выключай свет. И возьми пистолет."
+msgstr "I can't order you to go. If you do, keep your light on. And bring the pistol."
+
+msgid "Обходчик, приём. Датчик показывает в тоннеле двоих. Ты там один?"
+msgstr "Inspector, come in. The sensor shows two in the tunnel. Are you alone?"
+
+msgid "...Ладно. Помехи, наверное. Конец связи."
+msgstr "…All right. Probably interference. Dispatch out."
+
+msgid "Обходчик. Камера на станции сейчас показала человека у края платформы."
+msgstr "Inspector. The station camera just showed someone at the edge of the platform."
+
+msgid "Это ведь ты? ...Обходчик?"
+msgstr "That's you, right? …Inspector?"
+
+msgid "В штольнях давление падает. Будто кто-то открывает и закрывает двери, которых там нет."
+msgstr "Pressure is dropping in the branches. Like someone is opening and closing doors that aren't there."
+
+msgid "Обходчик, не оборачивайся."
+msgstr "Inspector, don't turn around."
+
+msgid "Просто иди к свету. На датчике кто-то в двух метрах за тобой."
+msgstr "Just walk toward the light. The sensor shows someone two meters behind you."
+
+msgid "Седьмой тоже звонил мне из тоннеля. Последний раз — из-за решётки."
+msgstr "The Seventh called me from the tunnel too. The last call came from beyond the gate."
+
+msgid "...обходчик... ...ты меня слышишь?.."
+msgstr "…Inspector… can you hear me?…"
+
+msgid "...это не я сейчас говорю..."
+msgstr "…that's not me talking now…"
+
+msgid "Принял, обходчик. Первая смена закрыта."
+msgstr "Copy, Inspector. First shift is signed off."
+
+msgid "Отдыхай. Завтра откроем тебе ещё кусок тоннеля."
+msgstr "Get some rest. We'll open another stretch of tunnel for you tomorrow."
+
+msgid "Принял. Что за ограждением — потом расскажешь. Смена закрыта."
+msgstr "Copy. Tell me what's beyond the barrier later. Shift signed off."
+
+msgid "Принял. Старая платформа... Значит, она всё-таки есть. Вагонетку оставь, где стоит. Смена закрыта."
+msgstr "Copy. An old platform… So it does exist. Leave the cart where it is. Shift signed off."
+
+msgid "Принял. Обходчик... датчик всё ещё показывает двоих. Смена закрыта."
+msgstr "Copy. Inspector… the sensor still shows two. Shift signed off."
+
+msgid "...принял..."
+msgstr "…Copy…"
+
+msgid "Диспетчер, приём. Все поручения выполнены."
+msgstr "Dispatch, come in. All jobs complete."
+
+msgid "Генератор — на платформе, у западной стены. Дёрни стартер, без него в тоннеле темно."
+msgstr "The generator's on the platform by the west wall. Pull the starter. The tunnel's dark without it."
+
+msgid "Забитый фильтр горит красной лампой. Запасные — в ящиках вдоль тоннеля."
+msgstr "A clogged filter shows a red light. Spares are in crates along the tunnel."
+
+msgid "Паутина висит поперёк прохода. Горелку держи у самой сети, газ береги."
+msgstr "Webs block the way. Hold the torch close to the web; save fuel."
+
+msgid "Ограждение дальше по основному тоннелю. Иди по рельсам."
+msgstr "The barrier's farther down the main tunnel. Follow the tracks."
+
+msgid "Вагонетка укатилась по рельсам вглубь основного тоннеля."
+msgstr "The mine cart rolled down the main tunnel along the tracks."
+
+msgid "Решётка — в самом конце основного тоннеля. Дальше — нельзя."
+msgstr "The gate is right at the end of the main tunnel. Go no further."
+
+msgid "Датчик на третьем пикете, на правой стене основного тоннеля."
+msgstr "The sensor's at Marker 3, on the right wall of the main tunnel."
+
+msgid "Замыкание в основном тоннеле, на стене искрит. Перед работой заглуши генератор, иначе убьёт."
+msgstr "It's a short in the main tunnel. Look for sparks on the wall. Shut off the generator first or it'll kill you."
+
+msgid "Насос у входа в третью штольню. Запусти — вода уйдёт. Он громкий, учти."
+msgstr "The pump is by the entrance to the third branch. Start it and the water will drain. It's loud, so be ready."
+
+msgid "Жетон Седьмого — в старой линии, у дальней платформы. Пролом — в правой стене тоннеля, у второго пикета."
+msgstr "The Seventh's token is in the old line by the far platform. The breach is in the right wall at Marker 2."
+
+msgid "Не понял тебя, обходчик. Сверься со списком дел."
+msgstr "I didn't catch that, Inspector. Check your job sheet."
+
+msgid "Обходчик, иди к решётке. Всё, что тебе нужно, — там."
+msgstr "Inspector, go to the gate. Everything you need is there."
+
+msgid "Выключи фонарь. Береги батарею. Там светло, я вижу по камере."
+msgstr "Turn off your lamp. Save the battery. It's bright down there. I can see on the camera."
+
+msgid "Не возвращайся на станцию. Там кто-то стоит. Иди глубже."
+msgstr "Don't go back to the station. Someone's standing there. Go deeper."
+
+msgid "Обходчик, вижу тебя на камере у вагонетки. Помаши рукой."
+msgstr "Inspector, I see you by the cart on the camera. Wave."
+
+msgid "...Почему ты не машешь? Он же машет."
+msgstr "…Why aren't you waving? He is."
+
+msgid "Обходчик. Камера в тоннеле включилась сама. Кто-то стоит и смотрит прямо в неё. Это ты?"
+msgstr "Inspector. The tunnel camera turned itself on. Someone's staring right into it. Is that you?"
+
+msgid "Обходчик! Доложи обстановку! Немедленно доложи, где ты!"
+msgstr "Inspector! Report! Tell me where you are, now!"
+
+msgid "Обходчик, ответь! Просто скажи, где ты! Мы тебя вытащим!"
+msgstr "Inspector, answer me! Just say where you are! We'll get you out!"
+
+msgid "...Принял. Стой у станции. Мы идём."
+msgstr "…Copy. Wait at the station. We're coming."
+
+msgid "Диспетчер! Тоннель рушится! Я бегу к станции!"
+msgstr "Dispatch! The tunnel's collapsing! I'm running to the station!"
+
+msgid "Фонарь у тебя с динамо. Сел — крути ручку. Только не там, где тебя слышно."
+msgstr "Your lamp has a dynamo. If it dies, turn the crank. Do it somewhere they can't hear you."
+
+msgid "Щиток выбило. Запасной предохранитель — в служебной комнате. Вставь — и бегом оттуда."
+msgstr "The panel's tripped. Spare fuse is in the service room. Put it in, then get out fast."
+
+msgid "Задвижки перекрывай строго по порядку из журнала. Перепутаешь — пар засвистит на весь тоннель."
+msgstr "Close the valves in the order in the log. Get it wrong and the steam will scream all the way down the tunnel."
+
+msgid "Вагонетку надо докатить до второго пикета. Толкай и не отпускай. Будет громко — терпи."
+msgstr "Push the mine cart to Marker 2. Don't let go. It'll be loud. Keep pushing."
+
+msgid "Ретрансляторы — в ящике на станции. Повесь на кронштейны, иначе в глубине я тебя не услышу."
+msgstr "The repeaters are in a box at the station. Mount them on the brackets or I won't hear you deeper down."
+
+msgid "Точки осмотра помечены мелом. Сфотографируй все три. И на снимки потом не смотри."
+msgstr "The inspection points are marked in chalk. Photograph all three. Whatever you do, don't look at the photos later."
+
+msgid "Папа?.. Папа, ты где?"
+msgstr "Dad?… Dad, where are you?"
+
+msgid "И ещё одно. В правой стене тоннеля, у второго пикета, обвалились тюбинги. За ними кирпич — старая линия, её начинали до революции и бросили. Пройди, дойди до старой платформы и возвращайся. Рация там не берёт."
+msgstr "One more thing. The lining has come down on the right wall at Marker 2. There's brick behind it. It's the old line, started before the revolution and abandoned. Go as far as the old platform and come back. The radio doesn't work in there."
+
+msgid "Седьмой спускался в старую линию каждую ночь. Жетон ищи там, в самом низу."
+msgstr "The Seventh went into the old line every night. Look for his token at the deepest point."
+
+msgid "Пролом — в правой стене тоннеля, у второго пикета. Внутри держись стены и запоминай повороты: старая линия каждую ночь будто другая."
+msgstr "The breach is in the right wall at Marker 2. Follow the wall and remember the turns. The old line seems different every night."
+
+msgid "Язык"
+msgstr "Language"
+
+msgid "ключи "
+msgstr "keys "
+
+msgid "WASD — идти        Shift — бежать        Мышь — смотреть\nC / Ctrl — присесть        Space — прыжок, в шкафу — задержать дыхание\nE — действие (удерживать: люк, генератор, щиток, фильтр)\nR — крутить ручку фонаря (треск слышно)        G — бросить болт (отвлечь)\nW / S на лестнице — вверх / вниз\n1–7 или колесо мыши — предмет в руках (та же клавиша — убрать)\nЛКМ — использовать предмет        F — налобный фонарь        Esc — пауза"
+msgstr "WASD — move        Shift — run        Mouse — look\nC / Ctrl — crouch        Space — jump or hold your breath in a locker\nE — interact (hold at a hatch, generator, panel or filter)\nR — crank the headlamp (noisy)        G — throw a bolt to distract\nW / S on the ladder — up / down\n1–7 or mouse wheel — select item (press same key to put it away)\nLeft-click — use item        F — headlamp        Esc — pause"
+
+msgid "Пап, я не спала. Слышала, как ты уходил.\n\nЗвонок не починили. Ты стучи как всегда, три раза. Я один раз изнутри. Только не сразу открывай, дай мне до двери дойти. Я пока медленно.\n\nА когда мне сделают операцию, давай наперегонки от лифта. Я тебе дам фору.\n\nМаша\n\nP.S. Фонарик на обороте. Это тебе."
+msgstr "Dad, I was awake. I heard you leave.\n\nThey still haven't fixed the doorbell. Knock three times like you always do. I'll knock once from inside. Just wait a bit before you open it. I'm still slow.\n\nAfter the operation let's race from the lift. I'll give you a head start.\n\nMasha\n\nP.S. There's a torch on the back. It's for you."
+
+msgid "12 марта. Врезались в старый перегон. Кирпич клеймёный, 1913 год. За кладкой горит лампочка. Лампочку вывернул Петров. В рукавице принёс, горячая.\n\n13 марта. Связист велел проверить ключ. Три удара в нашу сторону, с той стороны один. Так мы узнали, что за стеной остались люди.\n\n14 марта. Пробили. За стеной пусто. На полу у стены с той стороны — следы от колен.\n\n15 марта. Петров принёс вторую лампочку."
+msgstr "12 March. Broke into an old section of line. Bricks stamped 1913. A bulb was burning behind the brickwork. Petrov unscrewed it. Brought it out in his glove, still hot.\n\n13 March. Signals had us test the key. We tapped three times. One tap came back. That was how we knew there were people trapped beyond the wall.\n\n14 March. Broke through. Empty. Two knee prints on the floor against the far side of the wall.\n\n15 March. Petrov brought out another bulb."
+
+msgid "Наряд на ремонт. Дом 12"
+msgstr "Repair ticket. Building 12"
+
+msgid "Кв. 48. Заявка повторная. При нажатии кнопки вызова в подъезде слышна работа дизельного двигателя.\n\nВыполнено. Снял кнопку, концы изолировал. Из квартиры попросили подождать, пока девочка дойдёт до двери. Ждал 18 минут.\n\nКвартира после пожара пустует с июня.\n\nРасход — 16 см изоленты."
+msgstr "Flat 48. Repeat call. Pressing the doorbell in the stairwell produces the sound of a diesel engine.\n\nWork completed. Button removed, wires insulated. Someone inside asked me to wait for the little girl to reach the door. Waited 18 minutes.\n\nFlat vacant since the fire in June.\n\nMaterials used — 16 cm of insulating tape."
+
+msgid "Кассета 8. Сторона Б"
+msgstr "Tape 8. Side B"
+
+msgid "03:39:54   Звон ключей.\n03:39:57   Обходчик просит жену отойти от двери.\n03:40:00   Обходчик просит жену отойти от двери.\n03:40:03   Женщина спрашивает, которого из них слушать.\n\nПримечание при расшифровке. Вторую фразу слышно раньше, если пустить ленту в другом магнитофоне. Проверяли втроём."
+msgstr "03:39:54   Keys jingle.\n03:39:57   Inspector asks his wife to step away from the door.\n03:40:00   Inspector asks his wife to step away from the door.\n03:40:03   Woman asks which one to listen to.\n\nTranscriber's note. The second sentence comes first if you play the tape on a different machine. Three of us checked."
+
+msgid "Выкройка на обороте схемы"
+msgstr "A pattern on the back of a map"
+
+msgid "Бумагу сложить пополам. Уголки к середине, низ завернуть. Раздвинуть пальцами.\n\nПолучится кораблик. Пока папа на работе, пускай его в ванне. Если утонет — ничего, я сделаю ещё.\n\nНиже тем же карандашом, с нажимом.\n\nПАПА ТЫ ЕГО УЖЕ ДЕЛАЛ"
+msgstr "Fold the paper in half. Bring the corners in. Fold the bottom edge up. Pull the sides apart.\n\nThere's your boat. Float it in the bath while Dad's at work. If it sinks, don't worry. I'll make another.\n\nLower down, in the same pencil, pressed hard.\n\nDAD YOU ALREADY MADE THIS ONE"
+
+msgid "Из кармана форменной куртки"
+msgstr "From a uniform pocket"
+
+msgid "Перед уходом я всегда проверяю газ. Вчера дошёл до остановки и вспомнил, что не проверил. Вернулся.\n\nНа кухне я стоял ко мне спиной и дёргал ручки на плите. За каждую два раза. Я тоже по два.\n\nЯ тихо закрыл дверь и поехал на работу. Первый раз за месяц в автобусе уснул."
+msgstr "I always check the gas before I go out. Yesterday at the bus stop I remembered I hadn't checked. Went back.\n\nThere I was in the kitchen with my back to me, tugging on the knobs. Twice each. I do it twice too.\n\nI shut the door quietly and went to work. First time in a month I slept on the bus."
+
+msgid "Седьмой. Для сменщика"
+msgstr "Seven. To my relief"
+
+msgid "Если подойдёшь к старой платформе, увидишь свою дверь. У каждого своя. У меня была обита коричневым дерматином, дырка от санок внизу.\n\nЗа ней голос сына. Я ему ответил. Ночью жена позвонила на станцию и попросила меня больше не приходить.\n\nГоворит, я бужу мальчика каждые десять минут. Проверяю, дышит ли."
+msgstr "When you reach the old platform you'll see your front door. Everyone gets their own. Mine was brown vinyl with a hole near the bottom from a sled.\n\nMy son's voice came through. I answered. That night my wife rang the station and told me to stop coming round.\n\nShe says I wake him up every ten minutes. Checking that he's breathing."
+
+msgid "Акт об отключении связи, 2001"
+msgstr "Disconnection certificate, 2001"
+
+msgid "Стойка диспетчера демонтирована. Концы кабеля извлечены из шахты. Дежурный персонал переведён.\n\nАппарат на стене оставить. Отсутствие подключения не препятствует входящим вызовам.\n\nКарандашом на полях. С каждой смены он берёт по слову. «Приём». «Принял». «Идём». Ему осталось узнать, куда."
+msgstr "Dispatch console removed. Cable pulled out of shaft. Staff reassigned.\n\nLeave the wall phone in place. Disconnection does not prevent incoming calls.\n\nPencil in the margin. It takes one word from every shift. “Over.” “Received.” “Coming.” It just needs to know where."
+
+msgid "Седьмой. Под обложкой"
+msgstr "Seven. Under the cover"
+
+msgid "У решётки он будет просить тебя назвать место. Скажешь — первым к лестнице доберётся он. Молчи.\n\nЕсли хочешь закрыть перегон совсем, собери все девять листков. На оборотах части чертежа. Совместишь по рваным краям — увидишь, где на правой стене за решёткой второй засов.\n\nОн запирается только с той стороны. Останешься там."
+msgstr "At the gate it'll ask for your location. Tell it and it'll get to the ladder before you do. Keep quiet.\n\nIf you want to close the line for good, collect all nine sheets. Parts of a drawing on the backs. Match the torn edges to find a second bolt on the right wall past the gate.\n\nIt only locks from the far side. You'll be staying there."
+
+msgid "Тетрадный лист в клетку"
+msgstr "A sheet of squared paper"
+
+msgid "Помнишь, я в больнице заперлась в туалете? Мне было страшно. Все стучали и говорили, что не больно. А ты сел с той стороны на пол. Через щёлку были видны шнурки. Один развязанный.\n\nЯ сама вышла завязать.\n\nЕсли услышишь меня в тоннеле, сделай так же. Сядь у двери. Выключи фонарик. Я долго иду, ты знаешь.\n\nНа обороте — последний кусок чертежа."
+msgstr "Remember when I locked myself in the hospital bathroom? I was scared. Everyone kept knocking and telling me it wouldn't hurt. You sat on the floor outside. I could see your shoelaces through the gap. One was undone.\n\nI came out to tie it.\n\nIf you hear me in the tunnel, do the same. Sit by the door. Turn off your torch. You know it takes me a while.\n\nOn the back is the last piece of the drawing."
+
+msgid "Ключ 08"
+msgstr "Signal Key 08"
+
+msgid "Вторая подпись"
+msgstr "The Second Signature"
+
+msgid "С той стороны"
+msgstr "On the Other Side"
+
+msgid "Дубликат"
+msgstr "Duplicate"
+
+msgid "Назови адрес"
+msgstr "Give Your Address"
+
+msgid "Лестничная площадка"
+msgstr "The Landing"
+
+msgid "Пока ты ждёшь"
+msgstr "While You Wait"
+
+msgid "Маша попросила не звонить в дверь. Сама хочет открыть, когда я вернусь. Пять ночей за тройную ставку. Утром отнесу первый взнос за операцию."
+msgstr "Masha asked me not to ring the bell. She wants to open the door herself when I get back. Five nights at triple pay. First payment for her operation in the morning."
+
+msgid "Всю ночь она ждала меня у окна. Сегодня я взял запасные ключи. В журнале уже торчит закладка на моей странице."
+msgstr "She waited by the window all night. I brought the spare keys today. There's already a bookmark on my page in the log."
+
+msgid "На кухне две кружки с чаем. Обе с моей стороны стола. В одной плавает обрывок путевого листа."
+msgstr "Two mugs of tea in the kitchen. Both on my side of the table. A scrap of my work order floating in one."
+
+msgid "Седьмой тоже просил аванс. В его личном деле фотография мальчишки с санками. На обороте мой адрес."
+msgstr "Seven asked for an advance too. A photo in his file of a boy with a sled. My address on the back."
+
+msgid "Жена сменила замок. Спасибо ей. Теперь он не войдёт, даже если Маша решит, что это я."
+msgstr "My wife changed the lock. Thank God. Now he can't get in, even if Masha thinks it's me."
+
+msgid "С лестницы я вышел в дежурку. Открыл дверь в город и оказался у того же стола. Уже шестой раз. Сниму трубку."
+msgstr "I climbed into the duty room. Went through the exit and came out by the same desk. Six times now. I'll pick up the phone."
+
+msgid "Дверь за решёткой выходит к нам на площадку. Дальше слышен поезд. Если машина всё ещё стоит у подъезда, мы успеем в больницу."
+msgstr "The door past the gate leads to our landing. I can hear a train further on. If the car's still outside we can make it to the hospital."
+
+msgid "Забытая тетрадь  /  03:40"
+msgstr "A notebook left behind  /  03:40"
+
+msgid "Вагон пустой. В каждом окне отражаюсь я. В последнем окне я сижу на полу, хотя еду стоя.\n\nКогда поезд тронулся, тот, на полу, остался на месте. Только тогда я разглядел за его спиной зелёную дверь."
+msgstr "The carriage is empty. I can see myself in every window. In the last one I'm sitting on the floor, though I'm standing.\n\nWhen the train pulled away, the one on the floor stayed behind. Only then did I see the green door behind his back."
+
+msgid "04:05  /  Список остановок"
+msgstr "04:05  /  Stops"
+
+msgid "Кухня.\nВанная.\nКухня.\nДетская.\n\nНа каждой остановке за стеклом на секунду зажигается свет. Жена спит в кресле, в пальто. У Машиной кровати кто-то сидит.\n\nОн читает ей вслух то, что я сейчас пишу."
+msgstr "Kitchen.\nBathroom.\nKitchen.\nChild's bedroom.\n\nAt each stop a light comes on for a second beyond the glass. My wife is asleep in the armchair, still in her coat. Someone is sitting by Masha's bed.\n\nHe's reading her the words I'm writing now."
+
+msgid "04:12  /  Объявление"
+msgstr "04:12  /  Announcement"
+
+msgid "«Осторожно, двери открываются».\n\nСказано моим голосом. Я зажал рот ладонью. Из динамика тоже стало глуше."
+msgstr "“Stand clear. Doors opening.”\n\nIt's my voice. I put my hand over my mouth. The speaker went muffled too."
+
+msgid "На обороте письма"
+msgstr "On the back of the letter"
+
+msgid "Сижу на коврике. Под дверью ползёт синий карандаш. Потом листок из тетради.\n\n«У тебя опять развязался».\n\nСмотрю на ботинки. Точно. Пока завязываю, щёлкает замок. Я впервые за эту неделю даю ей самой открыть дверь."
+msgstr "I'm sitting on the mat. A blue pencil rolls under the door. Then a sheet of paper.\n\n“It's come undone again.”\n\nI check my shoes. She's right. While I'm tying the lace, the lock clicks. For the first time this week I let her open the door herself."
+
+msgid "Утро"
+msgstr "Morning"
+
+msgid "Маша забралась в машину, прижала ладонь к стеклу и велела повернуть налево.\n\nВ зеркале заднего вида я ещё долго видел нашу площадку. С четвёртого этажа. Изнутри.\n\nПотом она сказала, что я пропустил поворот, и я перестал смотреть."
+msgstr "Masha climbed into the car, pressed her palm to the window and told me to turn left.\n\nFor a long time I could see our landing in the rear-view mirror. On the fourth floor. From inside.\n\nThen she said I'd missed the turn and I stopped looking."
+
+msgid "В прихожей"
+msgstr "In the hall"
+
+msgid "Пока мы одевались, из кухни принесли мой шарф. Рука подержала его на весу и аккуратно повесила на крючок.\n\nМаша сказала «спасибо». Я ничего не сказал."
+msgstr "While we put our coats on, someone brought my scarf from the kitchen. A hand held it out for a moment, then carefully hung it on the hook.\n\nMasha said thank you. I said nothing."
+
+msgid "Апрель"
+msgstr "April"
+
+msgid "После операции она впервые обогнала меня от лифта до квартиры.\n\nУ двери остановилась. Дождалась меня. Мы вошли вместе."
+msgstr "For the first time since the operation she beat me from the lift to our door.\n\nShe stopped there. Waited for me. We went in together."
+
+msgid "По эту сторону"
+msgstr "On This Side"
+
+msgid "Сесть у двери и дождаться ответа."
+msgstr "Sit by the door and wait for an answer."
+
+msgid "Дойти до двери № 48 за решёткой"
+msgstr "Reach door 48 beyond the gate"
+
+msgid "Ключ «08» на станции у входа в тоннель. Нужно три отдельных нажатия E."
+msgstr "Signal key 08 is at the tunnel entrance on the platform. Press E three separate times."
+
+msgid "На старой платформе найдите дверь № 48. E — слушать."
+msgstr "Find door 48 on the old platform. Press E to listen."
+
+msgid "Пролом справа у ПК %d. На карте (5) отмечена старая платформа."
+msgstr "The breach is on the right at PK %d. The old platform is marked on the map (5)."
+
+msgid "Снизу по люку. Три раза. С моими паузами."
+msgstr "Three knocks from under the hatch. Even the pauses are mine."
+
+msgid "Снять трубку у стола"
+msgstr "Answer the phone by the desk"
+
+msgid "Проверить дверь под табличкой «Выход»"
+msgstr "Check the door under the Exit sign"
+
+msgid "Оставить Маше записку в журнале"
+msgstr "Leave a note for Masha in the log"
+
+msgid "Дойти за решётку. Найти дверь № 48 или поезд"
+msgstr "Go past the gate. Find door 48 or the train"
+
+msgid "Трижды нажать ключ «08» слева от входа в тоннель"
+msgstr "Tap key 08 three times, left of the tunnel entrance"
+
+msgid "Прислушаться у двери на старой платформе"
+msgstr "Listen at the door on the old platform"
+
+msgid "Тапки на меня как раз."
+msgstr "Your slippers fit me perfectly."
+
+msgid "Синим карандашом отмечали рост. Красным — когда болела."
+msgstr "Blue pencil for her height. Red for when she was ill."
+
+msgid "Фотографии нет. На шкафчике мелом: «Сядь рядом»."
+msgstr "The photo is gone. Chalk on the locker. “Sit with me.”"
+
+msgid "Я ОТКРЫЛ ЕМУ ИЗНУТРИ"
+msgstr "I LET HIM IN"
+
+msgid "УТРОМ ОБХОДЧИК ВЕРНУЛСЯ В ОБЕ СЕМЬИ"
+msgstr "INSPECTOR RETURNS TO BOTH FAMILIES"
+
+msgid "дом 12, окна четвёртого этажа"
+msgstr "Building 12, fourth floor"
+
+msgid "В 03:40 с закрытой станции «Тихая» поступил последний доклад. Под записью обходчика в журнале стоят две одинаковые подписи.\n\nВ 04:12 в доме № 12 открылись двери двух квартир. Жильцы обеих назвали пришедшего своим мужем. При опросе мужчины дали одинаковые показания, вплоть до просьбы говорить тише.\n\nВ одной из квартир спала дочь. В другой детской комнаты никогда не было."
+msgstr "The last transmission from the closed Tikhaya station came at 03:40. Two identical signatures appear beneath the inspector's entry in the log.\n\nAt 04:12 the doors of two flats in Building 12 opened. Both residents identified the man who came home as their husband. The two men gave identical statements, down to a request to keep our voices low.\n\nIn one flat a daughter was asleep. The other had never had a child's bedroom."
+
+msgid "НА «ТИХОЙ» ПРЕКРАТИЛИ НАБОР ОБХОДЧИКОВ"
+msgstr "TIKHAYA STOPS RECRUITING INSPECTORS"
+
+msgid "внутренний засов"
+msgstr "The inner bolt"
+
+msgid "Решётка закрыта со стороны тупика. За ней спасатели нашли на полу девять листков бумаги. Пока их снимали через прутья, кто-то аккуратно подталкивал листки носком ботинка.\n\nОбходчик числится пропавшим.\n\nЕго дочь попросила оставить в газетной заметке одну строчку.\n\n«Папа, я теперь быстро хожу. Можешь больше не ждать»."
+msgstr "The gate was locked from the dead end. Rescue workers found nine sheets of paper on the floor beyond it. As they pulled the sheets through the bars, someone nudged them closer with the toe of a boot.\n\nThe inspector is still missing.\n\nHis daughter asked us to print one line for her.\n\n“Dad, I can walk fast now. You don't have to wait any more.”"
+
+msgid "ЕСЛИ СЛЫШИШЬ ДОМ\nОТОЙДИ ОТ ДВЕРИ"
+msgstr "IF YOU HEAR HOME\nSTEP AWAY FROM THE DOOR"
+
+msgid "ЧЕТВЁРТЫЙ\nОТКРЫВАЕТ"
+msgstr "THE FOURTH KNOCK\nLETS IT IN"
+
+msgid "СЕДЬМОЙ ОТВЕТИЛ"
+msgstr "SEVEN ANSWERED"
+
+msgid "СЛЕДУЮЩАЯ — КУХНЯ"
+msgstr "NEXT STOP — KITCHEN"
+
+msgid "Пап, я приложила стакан к стенке. Слышно, как ты дышишь. Ты там стоишь или лежишь?"
+msgstr "Dad, I put a glass against the wall. I can hear you breathing. Are you standing up or lying down?"
+
+msgid "На заднем плане три раза звякает ложка в стакане. Я точно знаю, сколько пройдёт до следующего звона."
+msgstr "A spoon clinks three times in a glass in the background. I know exactly when the next clink will come."
+
+msgid "СЯДЬ РЯДОМ"
+msgstr "SIT WITH ME"
+
+msgid "Смена %d"
+msgstr "Shift %d"
+
+msgid "Пап, он всю ночь просидел у лифта. Я не открыла. Я ведь правильно сделала?"
+msgstr "Dad, he sat by the lift all night. I didn't open the door. I did the right thing, didn't I?"
+
+msgid "«Тихая». 1913 год. У стены наш половик. Я в воскресенье сам его пылесосил."
+msgstr "Tikhaya. 1913. Our doormat by the wall. I vacuumed it myself on Sunday."
+
+msgid "К лестнице. Рация (4, ЛКМ) выдаст, где я"
+msgstr "Get to the ladder. Radio (4, LMB) gives me away"
+
+msgid "Концовка 1 из 4 — «Доклад принят»"
+msgstr "Ending 1 of 4 — Report Received"
+
+msgid "На двери дежурки номер моей квартиры."
+msgstr "My flat number is on the duty room door."
+
+msgid "Концовка 3 из 4 — «Изнутри»"
+msgstr "Ending 3 of 4 — From Within"
+
+msgid "Концовка 2 из 4 — «Последний поезд»"
+msgstr "Ending 2 of 4 — Last Train"
+
+msgid "— Пап, у тебя опять спина затекла?"
+msgstr "— Dad, is your back stiff again?"
+
+msgid "Концовка 4 из 4 — «По эту сторону»"
+msgstr "Ending 4 of 4 — On This Side"
+
+msgid "ДД"
+msgstr "MS"
+
+msgid "ЧЕТВЁРТЫЙ СТУК   /   СТАНЦИЯ «ТИХАЯ»"
+msgstr "THE FOURTH KNOCK   /   TIKHAYA STATION"
+
+msgid "Сорок метров вниз. Досчитал до восьми. Девятая скоба тёплая."
+msgstr "Forty metres down. I counted to eight. The ninth rung is warm."
+
+msgid "На дне вагонетки лужица. В ней два бумажных кораблика из больничных талонов. Я делал такие Маше."
+msgstr "There's a puddle in the mine cart. Two paper boats made from hospital tickets. I used to make those for Masha."
+
+msgid "E — оставить записку и закончить смену"
+msgstr "E — leave a note and finish the shift"
+
+msgid "Адрес дома стёрли. Остался номер квартиры. 48. Моя."
+msgstr "They rubbed out the address. Only the flat number is left. 48. Mine."
+
+msgid "Маш, если за дверью будет страшно, я просто сяду рядом. Как тогда, в больнице."
+msgstr "Masha, if you're scared, I'll sit on the other side of the door. Like at the hospital."
+
+msgid "Осталось сделать: "
+msgstr "Still to do: "
+
+msgid "На жетоне Седьмого адрес. Улица и дом стёрты. Квартира 48. На обороте — «Я ответил. Он вошёл»."
+msgstr "An address on Seven's tag. Street and building rubbed out. Flat 48. On the back — “I answered. He came in.”"
+
+msgid "ПУТЕВАЯ СВЯЗЬ"
+msgstr "LINE SIGNAL"
+
+msgid "КЛЮЧ   08"
+msgstr "KEY   08"
+
+msgid "Ключ отключён"
+msgstr "Key disconnected"
+
+msgid "E — стукнуть в своём ритме   %d / 3"
+msgstr "E — tap in your own rhythm   %d / 3"
+
+msgid "КВ.   48"
+msgstr "FLAT  48"
+
+msgid "Датчик насчитал двоих. Слева от меня только кафель."
+msgstr "The sensor picked up two people. There's only tile to my left."
+
+msgid "На месте глазка изнутри приклеена жвачка"
+msgstr "Someone stuck gum over the peephole from inside"
+
+msgid "Сначала снять трубку"
+msgstr "Answer the phone first"
+
+msgid "E — приложить ухо к двери"
+msgstr "E — put your ear to the door"
+
+msgid "Я нажал три раза. Четвёртая лампа загорелась сама. Дома на мой стук так отвечает Маша."
+msgstr "I tapped three times. The fourth light came on by itself. That's how Masha answers my knock at home."
+
+msgid "03:40. Ключ вернул. Второго оставил на посту."
+msgstr "03:40. Key returned. Left the other one on duty."
+
+msgid "Спасибо. Теперь я и с этой стороны умею."
+msgstr "Thank you. Now I can do it from this side too."
+
+msgid "С той стороны ждут четвёртого удара. Вчера я так и не ответил."
+msgstr "They're waiting for the fourth knock. I never answered yesterday."
+
+msgid "E — заглянуть в глазок"
+msgstr "E — look through the peephole"
+
+msgid "На месте выхода из дежурки наша дверь. Даже зарубки на косяке. Пять лет, шесть, семь."
+msgstr "Our front door where the exit used to be. Even the marks on the frame. Five, six, seven years old."
+
+msgid "Как в больнице. Выключить свет, присесть у двери и не двигаться."
+msgstr "Like at the hospital. Turn off the light, crouch by the door and keep still."
+
+msgid "С той стороны…"
+msgstr "On the other side…"
+
+msgid "E — ответить четвёртым ударом   /   отойти молча"
+msgstr "E — give the fourth knock   /   step away silently"
+
+msgid "Кто-то стучит в мою дверь с лестничной площадки. Значит, я сейчас в квартире."
+msgstr "Someone's knocking on my door from the landing. That means I'm inside the flat."
+
+msgid "Открыл. Коврик вытряхнул. Тебе оставить ужин?"
+msgstr "I let myself in. Shook out the mat. Should I save you some dinner?"
+
+msgid "Ушёл, не ответив. До самого поворота слышал, как он пробует ручку."
+msgstr "I walked away without answering. I could hear him trying the handle until I rounded the corner."
+
+msgid "Ты впустил меня ещё на платформе. Обернись."
+msgstr "You let me in back on the platform. Turn around."
+
+msgid "В глазке спина в моей куртке. Он стоит вплотную к двери. Затылком ко мне."
+msgstr "Through the peephole, a back in my jacket. He's right up against the door. Facing away from me."
+
+msgid "Маша, шёпотом: Пап, как тогда в больнице. Сядь с той стороны и погаси свет. Я сама приду."
+msgstr "Masha, whispering: Dad, like at the hospital. Sit on the other side and turn off the light. I'll come to you."
+
+msgid "Изнутри кто-то держит ручку"
+msgstr "Someone is holding the handle from inside"
+
+msgid "Скажи ему, где ты. Он откроет с твоей стороны."
+msgstr "Tell him where you are. He'll open it from your side."
+
+msgid "Я уже наверху. Подержать люк?"
+msgstr "I'm already upstairs. Shall I hold the hatch?"
+
+msgid "F — погасить фонарь   /   C — присесть и ждать"
+msgstr "F — turn off your torch   /   C — crouch and wait"
+
+msgid "Дальше горят фары. А здесь, под дверью, полоска света из нашей кухни."
+msgstr "Headlights up ahead. Here, under the door, a sliver of light from our kitchen."
+
+msgid "Слева от тоннеля ключ с номером восемь. Нажми три раза, с любыми паузами. Проверка связи."
+msgstr "Key number eight is left of the tunnel. Tap three times, any rhythm. Just a line test."
+
+msgid "Потом через пролом справа на старую платформу. Если там дверь, запиши номер. Только номер."
+msgstr "Then take the breach on the right to the old platform. If there's a door, note the number. Just the number."
+
+msgid "И прекрати стучать по микрофону. У меня от этого дома собака лает."
+msgstr "And stop tapping on the mic. It makes my dog bark at home."
+
+msgid "Уточни адрес для перевода денег. Улица, дом… Номер квартиры у меня есть."
+msgstr "Confirm the address for the money transfer. Street, building… I have the flat number."
+
+msgid "Девять листков сложились в чертёж. Засов справа у решётки, со стороны тупика."
+msgstr "Nine sheets make up a drawing. The bolt is on the right, just past the gate."
+
+msgid "Пап, как тогда в больнице. Сядь с той стороны и погаси свет. Я сама приду."
+msgstr "Dad, like at the hospital. Sit on the other side and turn off the light. I'll come to you."
+
+msgid "Пап, у тебя опять спина затекла?"
+msgstr "Dad, is your back stiff again?"
+
+msgid "Табло нашего лифта. Сколько я прошёл? Триста метров. Один этаж."
+msgstr "Our lift indicator. How far have I walked? Three hundred metres. One floor."
+
+msgid "Четвёртый этаж. От лифта налево."
+msgstr "Fourth floor. Left out of the lift."

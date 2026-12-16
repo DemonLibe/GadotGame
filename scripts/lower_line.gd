@@ -36,6 +36,7 @@ static func footprint() -> Rect2:
 
 const DIRS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const HALL_KINDS := ["hall", "platform"]
+const PATH_CACHE_SIZE := 16
 
 ## Клетки: Vector2i → {links: Array[Vector2i], kind: "entry"/"corridor"/"hall"/"platform", dist: int}.
 var cells := {}
@@ -47,6 +48,8 @@ var _m := {}                   # материалы
 var _boxes := {}               # кеш BoxMesh по размеру
 var _st := {}                  # ключ материала → SurfaceTool текущей клетки
 var _body: StaticBody3D
+var _path_trees := {}          # исходная клетка → предшественники в обходе в ширину
+var _portable_lamps: Array[Node3D] = []
 
 
 func _materials() -> void:
@@ -66,12 +69,7 @@ func _materials() -> void:
 ## Собрать линию заново: size — сколько клеток прорастёт.
 func generate(seed_value: int, size: int) -> void:
 	_materials()
-	for c in get_children():
-		c.queue_free()
-	cells.clear()
-	visited.clear()
-	locked.clear()
-	goal = ENTRY
+	clear()
 	rng.seed = seed_value
 	_grow(clampi(size, 8, COLS * ROWS - 6))
 	_add_nooks(0.2)
@@ -113,7 +111,14 @@ func clear() -> void:
 	cells.clear()
 	visited.clear()
 	locked.clear()
+	_path_trees.clear()
+	_portable_lamps.clear()
 	goal = ENTRY
+
+
+func set_lamps_powered(on: bool) -> void:
+	for lamp in _portable_lamps:
+		lamp.visible = on
 
 
 ## «Растущее дерево»: чаще продолжаем последний коридор (длинные проходы), иногда ветвимся от старых клеток.
@@ -176,8 +181,10 @@ func _measure() -> void:
 	var queue: Array[Vector2i] = [ENTRY]
 	var seen := {ENTRY: true}
 	cells[ENTRY]["dist"] = 0
-	while not queue.is_empty():
-		var c: Vector2i = queue.pop_front()
+	var head := 0
+	while head < queue.size():
+		var c := queue[head]
+		head += 1
 		for n in cells[c]["links"]:
 			if not seen.has(n):
 				seen[n] = true
@@ -318,7 +325,7 @@ func _decorate(c: Vector2i, root: Node3D) -> void:
 		root.add_child(lamp_node)
 		l.reparent(lamp_node, false)
 		bulb.reparent(lamp_node, false)
-		lamp_node.add_to_group("lower_lamp")
+		_portable_lamps.append(lamp_node)
 	# Осыпавшийся кирпич у стен.
 	for i in rng.randi_range(0, 3):
 		var p := Vector3(rng.randf_range(-1.1, 1.1), 0.08, rng.randf_range(-1.1, 1.1))
@@ -328,7 +335,7 @@ func _decorate(c: Vector2i, root: Node3D) -> void:
 	if kind == "platform":
 		# Старая платформа: край в жёлтых плитках и вывеска с «ятями».
 		Geo.box(root, Vector3(0, 0.005, -1.8), Vector3(CELL - 1.0, 0.01, 0.2), ProcTex.flat(Color(0.6, 0.5, 0.12), 0.7), false)
-		Geo.label(root, Vector3(0, 2.6, -CELL / 2.0 + WALL + 0.02), "СТ. ТИХАЯ\n1913", 0, 72, Color(0.85, 0.8, 0.65), true, 0.004)
+		Geo.label(root, Vector3(0, 2.6, -CELL / 2.0 + WALL + 0.02), tr("СТ. ТИХАЯ\n1913"), 0, 72, Color(0.85, 0.8, 0.65), true, 0.004)
 
 
 ## Модели из набора ассетов: в залах — остов дрезины и бочки, в коридорах — стрелочные рычаги, бочки, лужи.
@@ -416,42 +423,66 @@ func next_waypoint(from: Vector3, to: Vector3) -> Vector3:
 	var b := cell_of(to)
 	if a == b or not cells.has(a) or not cells.has(b):
 		return to
-	var path := _path(a, b)
-	if path.size() < 2:
+	var prev := _path_tree(a, b)
+	if not prev.has(b):
 		return to
+	var step := b
+	while prev[step] != a:
+		step = prev[step]
 	var ca := center(a)
-	var dn := (center(path[1]) - ca).normalized()
+	var next := center(step)
+	var dn := (next - ca).normalized()
 	var off := from - ca
 	off.y = 0.0
 	# Сначала к центру своей клетки — только если стоишь в боковом рукаве (иначе срежешь угол стены).
 	if off.length() > 0.8 and (absf(off.dot(Vector3(dn.z, 0.0, dn.x))) > 0.6 or off.dot(dn) < -0.5):
 		ca.y = from.y
 		return ca
-	var next := center(path[1])
 	next.y = from.y
 	return next
 
 
 func _path(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
-	var prev := {a: a}
-	var queue: Array[Vector2i] = [a]
-	while not queue.is_empty():
-		var c: Vector2i = queue.pop_front()
-		if c == b:
-			break
-		for n in cells[c]["links"]:
-			if not prev.has(n):
-				prev[n] = c
-				queue.append(n)
 	var out: Array[Vector2i] = []
+	if not cells.has(a) or not cells.has(b):
+		return out
+	var prev := _path_tree(a, b)
 	if not prev.has(b):
 		return out
 	var c := b
 	while c != a:
-		out.push_front(c)
+		out.append(c)
 		c = prev[c]
-	out.push_front(a)
+	out.append(a)
+	out.reverse()
 	return out
+
+
+func _path_tree(source: Vector2i, target: Vector2i) -> Dictionary:
+	if not _path_trees.has(source):
+		if _path_trees.size() >= PATH_CACHE_SIZE:
+			_path_trees.erase(_path_trees.keys()[0])
+		_path_trees[source] = {"prev": {source: source}, "queue": [source], "head": 0}
+	return _search_paths(_path_trees[source], target)
+
+
+## Продолжить обход с сохранённой позиции до нужной клетки.
+func _search_paths(tree: Dictionary, target: Vector2i, blocked_neighbor := Vector2i(-1, -1)) -> Dictionary:
+	var prev: Dictionary = tree["prev"]
+	var queue: Array = tree["queue"]
+	var source: Vector2i = queue[0]
+	var head: int = tree["head"]
+	while head < queue.size() and not prev.has(target):
+		var cell: Vector2i = queue[head]
+		head += 1
+		var blocked := blocked_neighbor if cell == source else Vector2i(-1, -1)
+		for neighbor in cells[cell]["links"]:
+			if neighbor == blocked or prev.has(neighbor):
+				continue
+			prev[neighbor] = cell
+			queue.append(neighbor)
+	tree["head"] = head
+	return prev
 
 
 ## Направление прохода в точке: вдоль рукава, в котором стоишь.
@@ -490,16 +521,14 @@ func floor_spot(c: Vector2i) -> Vector3:
 func has_detour(a: Vector2i, b: Vector2i) -> bool:
 	if not cells.has(a) or not (cells[a]["links"] as Array).has(b):
 		return false
-	_unlink(a, b)
-	var ok := _path(a, b).size() > 0
-	(cells[a]["links"] as Array).append(b)
-	(cells[b]["links"] as Array).append(a)
-	return ok
+	# Обратный переход в a обход в ширину и так пропустит: a уже посещена.
+	return _search_paths({"prev": {a: a}, "queue": [a], "head": 0}, b, b).has(b)
 
 
 func _unlink(a: Vector2i, b: Vector2i) -> void:
 	(cells[a]["links"] as Array).erase(b)
 	(cells[b]["links"] as Array).erase(a)
+	_path_trees.clear()
 
 
 ## Середина прохода между соседними клетками (на полу).

@@ -30,6 +30,13 @@ static func _template(path: String) -> Node:
 	return _templates[path]
 
 
+## Шаблоны не входят в дерево сцены, поэтому выгружаем их явно при выходе из игры.
+static func clear_templates() -> void:
+	for template in _templates.values():
+		(template as Node).free()
+	_templates.clear()
+
+
 ## Копия детали по имени узла (сетки общие, копия лёгкая).
 static func piece(path: String, node_name: String) -> Node3D:
 	var src := _template(path).find_child(node_name, false, false) as Node3D

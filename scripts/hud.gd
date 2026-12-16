@@ -82,7 +82,8 @@ var _photo_tex: TextureRect
 var _photo_t := 0.0
 var _toast: Label
 var _toast_t := 0.0
-var _scream: Label
+var _cut: Control
+var _sealed := false
 var _paper_open := false
 var player: Player
 var _subtitle: Label
@@ -212,13 +213,13 @@ func _ready() -> void:
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_theme_constant_override("separation", 3)
 	vit.add_child(vbox)
-	var row := _vital_row(vbox, "ФОНАРЬ", Color(1.0, 0.82, 0.35))
+	var row := _vital_row(vbox, tr("ФОНАРЬ"), Color(1.0, 0.82, 0.35))
 	_battery_label = row[0]
 	_battery = row[1]
-	row = _vital_row(vbox, "ВОЗДУХ", Color(0.5, 0.82, 0.95))
+	row = _vital_row(vbox, tr("ВОЗДУХ"), Color(0.5, 0.82, 0.95))
 	_air_label = row[0]
 	_air_bar = row[1]
-	row = _vital_row(vbox, "ЗДОРОВЬЕ", Color(0.9, 0.25, 0.2))
+	row = _vital_row(vbox, tr("ЗДОРОВЬЕ"), Color(0.9, 0.25, 0.2))
 	_health_label = row[0]
 	_health_bar = row[1]
 
@@ -251,7 +252,7 @@ func _ready() -> void:
 	mrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mrow.add_theme_constant_override("separation", 8)
 	monitor.add_child(mrow)
-	mrow.add_child(HudWidgets.label("ПУЛЬС", 12, Color(0.55, 0.85, 0.55), HudWidgets.oswald(500)))
+	mrow.add_child(HudWidgets.label(tr("ПУЛЬС"), 12, Color(0.55, 0.85, 0.55), HudWidgets.oswald(500)))
 	_pulse = HudWidgets.Pulse.new()
 	mrow.add_child(_pulse)
 	# Карта в руках — бумажная схема справа.
@@ -307,6 +308,9 @@ func _ready() -> void:
 	ns.shadow_color = Color(0, 0, 0, 0.6)
 	ns.shadow_size = 12
 	_note_panel.add_theme_stylebox_override("panel", ns)
+	_note_panel.theme = Theme.new()
+	_note_panel.theme.default_font = HudWidgets.oswald(500)
+	_note_panel.theme.set_constant("outline_size", "Label", 0)
 	_place(_note_panel, 0.5, 0.5, 0.5, 0.5, -360, -300, 360, 300)
 	_note_panel.rotation = deg_to_rad(0.8)
 	_note_panel.visible = false
@@ -331,7 +335,7 @@ func _ready() -> void:
 	_note_text.add_theme_font_override("font", HudWidgets.mono())
 	_note_scroll.add_child(_note_text)
 	var hint := Label.new()
-	hint.text = "колесо мыши / W, S — листать        E / Esc — убрать"
+	hint.text = tr("колесо мыши / W, S — листать        E / Esc — убрать")
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(0.22, 0.19, 0.15))
 	nbox.add_child(hint)
@@ -339,23 +343,12 @@ func _ready() -> void:
 	_build_newspaper()
 	_build_diary()
 	_build_photo()
-	_scream = Label.new()
-	_scream.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_scream.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_scream.add_theme_font_size_override("font_size", 46)
-	_scream.add_theme_color_override("font_color", Color(0.85, 0.05, 0.05))
-	_scream.add_theme_constant_override("outline_size", 10)
-	_scream.add_theme_color_override("font_outline_color", Color.BLACK)
-	_place(_scream, 0, 0, 1, 1, 40, 40, -40, -60)
-	_scream.visible = false
-	_root.add_child(_scream)
-
 	# Плашка «Достижение получено» справа сверху.
 	_toast = _make_label(_root, 18, HORIZONTAL_ALIGNMENT_RIGHT)
 	_toast.add_theme_color_override("font_color", AMBER)
 	_place(_toast, 1, 0, 1, 0, -520, 70, -24, 130)
 	_toast.modulate.a = 0.0
-	Achievements.unlocked.connect(func(_id, title): show_toast("ДОСТИЖЕНИЕ\n" + title))
+	Achievements.unlocked.connect(func(_id, title): show_toast(tr("ДОСТИЖЕНИЕ\n") + title))
 
 	Game.tasks_changed.connect(_refresh_tasks)
 	Game.message.connect(_on_message)
@@ -518,10 +511,10 @@ func set_prompt(text: String) -> void:
 	# «E — …» и «Удерживай E — …»: клавишу — на клавишу, остальное — текстом.
 	var key := ""
 	var rest := text
-	for pre in ["Удерживай E — ", "удерживай E — ", "E — "]:
+	for pre in [tr("Удерживай E — "), tr("удерживай E — "), "E — "]:
 		if text.begins_with(pre):
 			key = "E"
-			rest = ("держать: " if pre.to_lower().begins_with("удерж") else "") + text.substr(pre.length())
+			rest = (tr("держать: ") if pre != "E — " else "") + text.substr(pre.length())
 			break
 	_prompt_key.visible = key != ""
 	_prompt.text = rest
@@ -535,7 +528,7 @@ func set_hold(progress: float) -> void:
 func set_battery(value: float, on: bool) -> void:
 	_battery.set_value(value / 100.0)
 	_battery.modulate.a = 1.0 if on else 0.45
-	_battery_label.text = "%d%%%s" % [int(ceil(value)), "" if on else " · выкл"]
+	_battery_label.text = "%d%%%s" % [int(ceil(value)), "" if on else tr(" · выкл")]
 
 
 func set_hotbar(selected: int, counts: Array, ammo: int) -> void:
@@ -551,7 +544,7 @@ func set_hotbar(selected: int, counts: Array, ammo: int) -> void:
 			if Player.ITEMS[i] == "filter" or Player.ITEMS[i] == "battery" or (Player.ITEMS[i] == "canister" and n > 1):
 				c = "×%d " % n
 			elif Player.ITEMS[i] == "pistol" and n > 0:
-				c = "%d пт " % ammo
+				c = tr("%d пт ") % ammo
 			_slot_counts[i].text = c
 			_slot_counts[i].modulate.a = 1.0 if n > 0 else 0.35
 		_slot_icons[i].visible = n > 0
@@ -561,7 +554,7 @@ func set_hotbar(selected: int, counts: Array, ammo: int) -> void:
 	if selected != _last_selected:
 		_last_selected = selected
 		if selected >= 0:
-			_item_name.text = str(Player.ITEM_NAMES[selected]).to_upper()
+			_item_name.text = tr(Player.ITEM_NAMES[selected]).to_upper()
 			_item_t = 1.6
 
 
@@ -603,7 +596,7 @@ func update_map(limit_z: float, branches: Array, rooms: Array) -> void:
 	_map.open_rooms = rooms
 
 
-## Газета в финале: «погиб ещё один обходчик».
+## Газета в финале.
 func _build_newspaper() -> void:
 	_paper = PanelContainer.new()
 	var st := StyleBoxFlat.new()
@@ -620,8 +613,8 @@ func _build_newspaper() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	_paper.add_child(box)
-	box.add_child(_paper_label("ПОДЗЕМНЫЙ ВЕСТНИК", 44, ink, HORIZONTAL_ALIGNMENT_CENTER))
-	box.add_child(_paper_label("ежедневная газета метрополитена   •   № 43   •   цена 5 коп.", 13, Color(ink, 0.8), HORIZONTAL_ALIGNMENT_CENTER))
+	box.add_child(_paper_label(tr("ПОДЗЕМНЫЙ ВЕСТНИК"), 44, ink, HORIZONTAL_ALIGNMENT_CENTER))
+	box.add_child(_paper_label(tr("ежедневная газета метрополитена   •   № 43   •   цена 5 коп."), 13, Color(ink, 0.8), HORIZONTAL_ALIGNMENT_CENTER))
 	var rule := ColorRect.new()
 	rule.color = ink
 	rule.custom_minimum_size = Vector2(0, 3)
@@ -635,23 +628,29 @@ func _build_newspaper() -> void:
 	photo.color = Color(0.16, 0.15, 0.14)
 	photo.custom_minimum_size = Vector2(230, 230)
 	_paper_cap = _paper_label("", 12, Color(0.75, 0.73, 0.68), HORIZONTAL_ALIGNMENT_CENTER)
-	_paper_cap.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_paper_cap.position = Vector2(30, 200)
+	_paper_cap.position = Vector2(0, 198)
+	_paper_cap.size = Vector2(230, 22)
 	photo.add_child(_paper_cap)
+	_cut = Control.new()
+	_cut.position = Vector2(8, 8)
+	_cut.size = Vector2(214, 182)
+	_cut.clip_contents = true
+	_cut.draw.connect(_draw_print)
+	photo.add_child(_cut)
 	row.add_child(photo)
 	var body := _paper_label("", 15, ink, HORIZONTAL_ALIGNMENT_LEFT)
 	_paper_body = body
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(450, 0)
 	row.add_child(body)
-	box.add_child(_paper_label("E — дальше", 13, Color(ink, 0.6), HORIZONTAL_ALIGNMENT_RIGHT))
+	box.add_child(_paper_label(tr("E — дальше"), 13, Color(ink, 0.6), HORIZONTAL_ALIGNMENT_RIGHT))
 
 
 var _loot := 0
 
 
 func _refresh_money() -> void:
-	_money.text = _rub(Meta.money) + ("   ·   в мешке на " + _rub(_loot) if _loot > 0 else "")
+	_money.text = _rub(Meta.money) + (tr("   ·   в мешке на ") + _rub(_loot) if _loot > 0 else "")
 
 
 ## 127720 → «127 720 ₽».
@@ -776,6 +775,7 @@ func _build_diary() -> void:
 	_diary_title = _paper_label("", 28, ink, HORIZONTAL_ALIGNMENT_LEFT)
 	box.add_child(_diary_title)
 	_diary_body = _paper_label("", 18, ink, HORIZONTAL_ALIGNMENT_LEFT)
+	_diary_body.add_theme_font_override("font", HudWidgets.mono())
 	_diary_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_diary_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_diary_body)
@@ -787,7 +787,7 @@ func _build_diary() -> void:
 	_diary_scrawl.clip_contents = true
 	_diary_scrawl.draw.connect(_draw_scrawl)
 	_diary.add_child(_diary_scrawl)
-	_diary_cry = _paper_label("Я НЕ ДОЛЖЕН БЫЛ ВЫЖИТЬ", 44, Color(0.42, 0.04, 0.02), HORIZONTAL_ALIGNMENT_CENTER)
+	_diary_cry = _paper_label(tr("Я ОТКРЫЛ ЕМУ ИЗНУТРИ"), 44, Color(0.42, 0.04, 0.02), HORIZONTAL_ALIGNMENT_CENTER)
 	_diary_cry.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_diary_scrawl.add_child(_diary_cry)
 
@@ -802,12 +802,12 @@ func show_diary(pages: Array) -> void:
 func _show_diary_page() -> void:
 	var page: Array = _diary_pages[_diary_i]
 	var scrawl := page.size() > 2
-	_diary_title.text = page[0]
-	_diary_body.text = page[1]
+	_diary_title.text = tr(page[0])
+	_diary_body.text = tr(page[1])
 	_diary_scrawl.visible = scrawl
 	_diary_scrawl.queue_redraw()
 	var last := _diary_i == _diary_pages.size() - 1
-	_diary_foot.text = "%d / %d     E — %s" % [_diary_i + 1, _diary_pages.size(), "закрыть" if last else "дальше"]
+	_diary_foot.text = "%d / %d     E — %s" % [_diary_i + 1, _diary_pages.size(), tr("закрыть") if last else tr("дальше")]
 	if scrawl:
 		Game.play_ui(Sfx.whisper(), -4.0)
 		Game.play_ui(Sfx.sting(), -8.0)
@@ -863,6 +863,8 @@ func _paper_label(text: String, size: int, color: Color, align: HorizontalAlignm
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = align
+	l.add_theme_constant_override("outline_size", 0)
+	l.add_theme_font_override("font", HudWidgets.mono() if size < 20 else HudWidgets.oswald(600))
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	if size >= 20:
@@ -870,32 +872,62 @@ func _paper_label(text: String, size: int, color: Color, align: HorizontalAlignm
 	return l
 
 
-## Три концовки — три разные заметки.
+## Газетный растр. В окне квартиры два одинаковых силуэта.
+func _draw_print() -> void:
+	var ink := Color(0.13, 0.12, 0.11)
+	var grey := Color(0.47, 0.44, 0.39)
+	var paper := Color(0.8, 0.77, 0.68)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 340
+	_cut.draw_rect(Rect2(0, 0, 214, 182), grey)
+	if _sealed:
+		var center := Vector2(107, 94)
+		for r in range(132, 28, -10):
+			_cut.draw_circle(center, r, ink if r % 20 == 12 else grey)
+		_cut.draw_circle(center, 49, ink)
+		for side in [-1, 1]:
+			_cut.draw_line(center, center + Vector2(79 * side, 100), paper, 3.0)
+		for x in range(8, 214, 18):
+			_cut.draw_rect(Rect2(x, 0, 6, 182), ink)
+			_cut.draw_rect(Rect2(x, 0, 1, 182), paper)
+		for y in [34, 116]:
+			_cut.draw_rect(Rect2(0, y, 214, 7), ink)
+		_cut.draw_rect(Rect2(145, 95, 29, 34), grey)
+		_cut.draw_rect(Rect2(129, 106, 52, 6), ink)
+	else:
+		for y in [-22, 46, 114]:
+			_cut.draw_rect(Rect2(0, y + 54, 214, 6), ink)
+			for x in [-33, 42, 117, 192]:
+				_cut.draw_rect(Rect2(x - 4, y - 4, 55, 53), ink)
+				_cut.draw_rect(Rect2(x, y, 47, 45), paper if y == 46 else grey.darkened(0.48))
+				_cut.draw_rect(Rect2(x + 18, y, 3, 45), ink)
+				_cut.draw_rect(Rect2(x, y + 10, 47, 3), ink)
+				if y == 46 and x in [42, 117]:
+					_cut.draw_circle(Vector2(x + 34, 68), 7, ink)
+					_cut.draw_line(Vector2(x + 34, 81), Vector2(x + 34, 89), ink, 19.0)
+		_cut.draw_line(Vector2(0, 110), Vector2(214, 171), ink, 2.0)
+		_cut.draw_line(Vector2(0, 127), Vector2(214, 178), ink, 1.0)
+	for y in range(0, 182, 3):
+		for x in range(0, 214, 3):
+			_cut.draw_rect(Rect2(x + y % 2, y, 2, 2), Color(ink if rng.randf() < 0.6 else paper, 0.28))
+
+
 var _newspapers := {
-	"A": ["НА ЗАКРЫТОЙ СТАНЦИИ «ТИХАЯ» ПОГИБ ЕЩЁ ОДИН ОБХОДЧИК", "фото: вход в шахту № 3",
-		"Вчера ночью на законсервированной станции «Тихая» погиб обходчик — восьмой за сорок лет. "
-		+ "Последний доклад по рации поступил в 03:12: «Тоннель рушится, бегу к станции». На записи есть и ответ: «Принял. Стой у станции. Мы идём».\n\n"
-		+ "Однако пульт диспетчерской станции «Тихая» отключён от сети с 2001 года. Кто отвечал обходчику пять ночей подряд, установить не удалось.\n\n"
-		+ "Тело не найдено. У погибшего осталась дочь семи лет. Объявление о наборе нового обходчика — на странице 6."],
-	"B": ["ОБХОДЧИК СТАНЦИИ «ТИХАЯ» ВЫБРАЛСЯ ИЗ-ПОД ЗАВАЛА — И ПРОПАЛ", "фото: журнал смен",
-		"Под утро обходчик поднялся по шахте № 3 на поверхность, весь в бетонной пыли. Домой он не вернулся. "
-		+ "В журнале смен его рукой сделана последняя запись: «Смена сдана. Восьмой».\n\n"
-		+ "Соседи рассказывают, что ночью у его подъезда слышали скрежет — будто по асфальту ползло что-то тяжёлое.\n\n"
-		+ "Дочь пропавшего, Маша, каждый вечер ждёт отца у окна. Пульт диспетчерской станции отключён с 2001 года."],
-	"C": ["ТОННЕЛЬ ЗА СТАНЦИЕЙ «ТИХАЯ» ЗАМУРОВАН ИЗНУТРИ", "фото: решётка, 323-й метр",
-		"Спасатели не смогли открыть решётку в конце тоннеля: она заперта изнутри, на замок обходчика. "
-		+ "За решёткой тишина. Обвал прекратился сам.\n\n"
-		+ "Впервые за сорок лет датчики станции не фиксируют никакого движения. Набор обходчиков прекращён.\n\n"
-		+ "Семье обходчика выплачено жалованье за год вперёд. Говорят, его дочь Маша успешно перенесла операцию и уже начала бегать."],
+	"A": ["УТРОМ ОБХОДЧИК ВЕРНУЛСЯ В ОБЕ СЕМЬИ", "дом 12, окна четвёртого этажа",
+		"В 03:40 с закрытой станции «Тихая» поступил последний доклад. Под записью обходчика в журнале стоят две одинаковые подписи.\n\nВ 04:12 в доме № 12 открылись двери двух квартир. Жильцы обеих назвали пришедшего своим мужем. При опросе мужчины дали одинаковые показания, вплоть до просьбы говорить тише.\n\nВ одной из квартир спала дочь. В другой детской комнаты никогда не было."],
+	"C": ["НА «ТИХОЙ» ПРЕКРАТИЛИ НАБОР ОБХОДЧИКОВ", "внутренний засов",
+		"Решётка закрыта со стороны тупика. За ней спасатели нашли на полу девять листков бумаги. Пока их снимали через прутья, кто-то аккуратно подталкивал листки носком ботинка.\n\nОбходчик числится пропавшим.\n\nЕго дочь попросила оставить в газетной заметке одну строчку.\n\n«Папа, я теперь быстро хожу. Можешь больше не ждать»."],
 }
 
 
 func show_newspaper(variant := "A") -> void:
 	Game.play_ui(Sfx.paper(), -4.0)
+	_sealed = variant == "C"
+	_cut.queue_redraw()
 	var paper: Array = _newspapers.get(variant, _newspapers["A"])
-	_paper_head.text = paper[0]
-	_paper_cap.text = paper[1]
-	_paper_body.text = paper[2]
+	_paper_head.text = tr(paper[0])
+	_paper_cap.text = tr(paper[1])
+	_paper_body.text = tr(paper[2])
 	_paper.visible = true
 	_paper_open = true
 
@@ -908,23 +940,14 @@ func close_newspaper() -> void:
 	newspaper_closed.emit()
 
 
-func show_scream(text: String) -> void:
-	_scream.text = text
-	_scream.visible = true
-
-
-func hide_scream() -> void:
-	_scream.visible = false
-
-
 func is_reading() -> bool:
 	return _reading
 
 
 func show_note(title: String, text: String) -> void:
 	Game.play_ui(Sfx.paper(), -6.0)
-	_note_title.text = title
-	_note_text.text = text
+	_note_title.text = tr(title)
+	_note_text.text = tr(text)
 	_note_scroll.scroll_vertical = 0
 	_note_panel.visible = true
 	_reading = true
@@ -1032,7 +1055,20 @@ func hide_title() -> void:
 
 # --- Внутреннее --------------------------------------------------------------
 
+func clear_messages() -> void:
+	_queue.clear()
+	_sub_left = 0.0
+	_scribble_t = 0.0
+	_book.visible = false
+
+
 func _on_message(text: String, color: Color, duration: float) -> void:
+	# Фраза в трубке или рации должна совпасть с голосом, даже когда закрылось поручение.
+	if color == Dispatcher.COLOR or color == WallPhone.MASHA:
+		_subtitle.text = _wrap(text, 70)
+		_subtitle.add_theme_color_override("font_color", color)
+		_sub_left = duration
+		return
 	_queue.append([text, color, duration])
 	while _queue.size() > 8:
 		_queue.pop_front()
@@ -1044,7 +1080,7 @@ func _refresh_tasks() -> void:
 	for t in Game.tasks:
 		if not t["done"]:
 			open += 1
-	_slip.stamp = "СМЕНА № %d" % Game.day
+	_slip.stamp = tr("СМЕНА № %d") % Game.day
 	_slip.queue_redraw()
 	var faded := Color(HudWidgets.INK, 0.45).to_html()
 	var lines: PackedStringArray = []
@@ -1063,12 +1099,12 @@ func _refresh_tasks() -> void:
 			continue
 		lines.append("— " + text)
 		shown += 1
-	if open == 0:
-		lines.append("Всё сделано. Доложить.")
+	if open == 0 and Game.day < Game.FINAL_DAY:
+		lines.append(tr("Всё сделано. Доложить."))
 	if hidden > 0:
-		lines.append("[color=#%s]…ещё %d (Tab)[/color]" % [faded, hidden])
-	lines.append("[font_size=11][color=#%s]записки %d/%d%s[/color][/font_size]" % [faded, Game.notes_count(), Game.NOTES_TOTAL,
-		"" if _tasks_full else " · Tab — весь лист"])
+		lines.append(tr("[color=#%s]…ещё %d (Tab)[/color]") % [faded, hidden])
+	lines.append(tr("[font_size=11][color=#%s]записки %d/%d%s[/color][/font_size]") % [faded, Game.notes_count(), Game.NOTES_TOTAL,
+		"" if _tasks_full else tr(" · Tab — весь лист")])
 	_tasks.text = "\n".join(lines)
 
 
@@ -1103,7 +1139,7 @@ func _build_diary_book() -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 8)
 	_book.add_child(box)
-	var head := HudWidgets.label("ДНЕВНИК ОБХОДЧИКА", 16, HudWidgets.INK, HudWidgets.oswald(600))
+	var head := HudWidgets.label(tr("ДНЕВНИК ОБХОДЧИКА"), 16, HudWidgets.INK, HudWidgets.oswald(600))
 	head.add_theme_constant_override("outline_size", 0)
 	box.add_child(head)
 	_book_text = RichTextLabel.new()
@@ -1117,7 +1153,7 @@ func _build_diary_book() -> void:
 	_book_text.add_theme_font_size_override("bold_font_size", 14)
 	_book_text.add_theme_color_override("default_color", Color(0.1, 0.08, 0.06))
 	box.add_child(_book_text)
-	var foot := HudWidgets.label("J — закрыть", 12, Color(0.2, 0.17, 0.13), HudWidgets.oswald(500))
+	var foot := HudWidgets.label(tr("J — закрыть"), 12, Color(0.2, 0.17, 0.13), HudWidgets.oswald(500))
 	foot.add_theme_constant_override("outline_size", 0)
 	box.add_child(foot)
 
@@ -1130,13 +1166,13 @@ func _fill_book() -> void:
 		var e: Array = Game.diary[i]
 		if int(e[0]) != last_day:
 			last_day = int(e[0])
-			lines.append("[b]СМЕНА № %d[/b]" % last_day)
+			lines.append(tr("[b]СМЕНА № %d[/b]") % last_day)
 		if e.size() > 3 and bool(e[3]):
 			lines.append("[color=#6b1a10][font_size=26]%s[/font_size][/color]" % e[2])
 		else:
 			lines.append("[color=#4a3a2a]%s[/color]  %s" % [e[1], e[2]])
 	if lines.is_empty():
-		lines.append("Пусто. Пока.")
+		lines.append(tr("Пусто. Пока."))
 	_book_text.text = "\n".join(lines)
 
 

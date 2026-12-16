@@ -7,8 +7,8 @@ config_version=5
 [application]
 
 config/name="Hope Light"
-config/description="Хоррор про обходчика узкого тоннеля метро."
-config/version="2.8.0"
+config/description="Четвёртый стук. Семь ночных смен на станции «Тихая»."
+config/version="3.0.0"
 run/main_scene="res://scenes/splash.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 boot_splash/bg_color=Color(0, 0, 0, 1)
@@ -32,6 +32,11 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://locale/en.po")
+locale/fallback="ru"
 
 [rendering]
 

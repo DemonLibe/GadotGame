@@ -31,7 +31,7 @@ func _ready() -> void:
 	add_child(box)
 	var head := HBoxContainer.new()
 	box.add_child(head)
-	head.add_child(_label("СНАБЖЕНИЕ", 28, AMBER, true))
+	head.add_child(_label(tr("СНАБЖЕНИЕ"), 28, AMBER, true))
 	_money = _label("", 22, TEXT)
 	_money.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	head.add_child(_money)
@@ -39,7 +39,7 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 4)
 	box.add_child(_list)
 	# Копилка на операцию.
-	box.add_child(_label("ОПЕРАЦИЯ МАШИ", 16, AMBER))
+	box.add_child(_label(tr("ОПЕРАЦИЯ МАШИ"), 16, AMBER))
 	_bar = ProgressBar.new()
 	_bar.show_percentage = false
 	_bar.custom_minimum_size = Vector2(0, 10)
@@ -55,12 +55,12 @@ func _ready() -> void:
 	box.add_child(fund_row)
 	_fund = _label("", 15, DIM, true)
 	fund_row.add_child(_fund)
-	fund_row.add_child(_button("Отложить 100 ₽", func(): _save(100)))
-	fund_row.add_child(_button("Отложить сколько можно", func(): _save(Meta.money)))
+	fund_row.add_child(_button(tr("Отложить 100 ₽"), func(): _save(100)))
+	fund_row.add_child(_button(tr("Отложить сколько можно"), func(): _save(Meta.money)))
 	var bottom := HBoxContainer.new()
 	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(bottom)
-	bottom.add_child(_button("Закрыть (Esc)", func(): closed.emit()))
+	bottom.add_child(_button(tr("Закрыть (Esc)"), func(): closed.emit()))
 	Meta.changed.connect(_rebuild)
 	visible = false
 
@@ -86,23 +86,23 @@ func _rebuild() -> void:
 		c.queue_free()
 	_first = null
 	_money.text = "%d ₽" % Meta.money
-	_list.add_child(_label("На смену", 16, AMBER))
+	_list.add_child(_label(tr("На смену"), 16, AMBER))
 	for id in Meta.SUPPLIES:
 		var s: Array = Meta.SUPPLIES[id]
-		_row(str(s[0]), str(s[1]), "%d ₽" % int(s[2]), "Купить", int(s[2]) <= Meta.money and _room_for(id), _buy_supply.bind(id))
-	_list.add_child(_label("Снаряжение — навсегда", 16, AMBER))
+		_row(tr(s[0]), tr(s[1]), "%d ₽" % int(s[2]), tr("Купить"), int(s[2]) <= Meta.money and _room_for(id), _buy_supply.bind(id))
+	_list.add_child(_label(tr("Снаряжение — навсегда"), 16, AMBER))
 	for id in Meta.UPGRADES:
 		var u: Array = Meta.UPGRADES[id]
 		var price := Meta.upgrade_price(id)
 		var levels: int = (u[2] as Array).size()
-		var title := str(u[0]) + (" · ур. %d/%d" % [Meta.level(id), levels] if levels > 1 else "")
+		var title := tr(u[0]) + (tr(" · ур. %d/%d") % [Meta.level(id), levels] if levels > 1 else "")
 		if price < 0:
-			_row(title, str(u[1]), "куплено", "—", false, Callable())
+			_row(title, tr(u[1]), tr("куплено"), "—", false, Callable())
 		else:
-			_row(title, str(u[1]), "%d ₽" % price, "Купить", price <= Meta.money, _buy_upgrade.bind(id))
+			_row(title, tr(u[1]), "%d ₽" % price, tr("Купить"), price <= Meta.money, _buy_upgrade.bind(id))
 	_bar.value = 100.0 * Meta.savings / Meta.OPERATION_COST
-	_fund.text = "Отложено %d из %d ₽" % [Meta.savings, Meta.OPERATION_COST] + ("  ·  хватает!" if Meta.operation_paid() \
-		else "  ·  в эту смену ещё до %d ₽" % Meta.can_send())
+	_fund.text = tr("Отложено %d из %d ₽") % [Meta.savings, Meta.OPERATION_COST] + (tr("  ·  хватает!") if Meta.operation_paid() \
+		else tr("  ·  в эту смену ещё до %d ₽") % Meta.can_send())
 
 
 func _row(title: String, desc: String, price: String, action: String, enabled: bool, on_buy: Callable) -> void:

@@ -60,7 +60,7 @@ func _ready() -> void:
 func get_prompt(player) -> String:
 	if player.climbing:
 		return ""
-	return "E — взяться за лестницу"
+	return tr("E — взяться за лестницу")
 
 
 func interact(player) -> void:

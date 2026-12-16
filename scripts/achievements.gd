@@ -14,6 +14,7 @@ const LIST := {
 	"ending1": ["Доклад принят", "Концовка: доложить диспетчеру, где ты.", false, "door"],
 	"ending2": ["Последний поезд", "Концовка: подняться, не докладывая, вернуться ещё на две смены и уехать.", false, "door"],
 	"ending3": ["Изнутри", "Концовка: запереть решётку изнутри.", true, "door"],
+	"home": ["По эту сторону", "Сесть у двери и дождаться ответа.", true, "door"],
 	"archivist": ["Архивариус", "Прочитать все записки прежних обходчиков.", false, "note"],
 	"masha": ["Фонарик для папы", "Прочитать письмо Маши.", false, "note"],
 	"pyro": ["Поджигатель", "Сжечь 30 паутин (за всё время).", false, "flame"],
@@ -78,7 +79,7 @@ func unlock(id: String) -> void:
 	_got[id] = true
 	_dates[id] = int(Time.get_unix_time_from_system())
 	_save()
-	unlocked.emit(id, str(LIST[id][0]))
+	unlocked.emit(id, tr(LIST[id][0]))
 
 
 ## Накопительный счётчик; when_reaches — сколько нужно для достижения id.
@@ -105,7 +106,7 @@ func collect(id: String) -> void:
 	_finds[id] = true
 	_save()
 	found.emit(id)
-	Meta.earn(Meta.PAY_FIND, "находка")
+	Meta.earn(Meta.PAY_FIND, tr("находка"))
 	match id:
 		"lens", "cell", "duck", "sponjik":
 			unlock(id)
@@ -160,8 +161,8 @@ func entries() -> Array:
 		var secret: bool = e[2] and not got
 		out.append({
 			"id": id,
-			"title": "Скрытое достижение" if secret else str(e[0]),
-			"text": "Продолжай играть, чтобы узнать." if secret else str(e[1]),
+			"title": tr("Скрытое достижение") if secret else tr(e[0]),
+			"text": tr("Продолжай играть, чтобы узнать.") if secret else tr(e[1]),
 			"got": got,
 			"hidden": secret,
 			"icon": "hidden" if secret else str(e[3]),
@@ -177,5 +178,5 @@ func find_entries() -> Array:
 	for id in FINDS:
 		var f: Array = FINDS[id]
 		var got := _finds.has(id)
-		out.append({"id": id, "title": str(f[1]) if got else "???", "text": str(f[2]) if got else "Ещё не найдено.", "got": got})
+		out.append({"id": id, "title": tr(f[1]) if got else "???", "text": tr(f[2]) if got else tr("Ещё не найдено."), "got": got})
 	return out

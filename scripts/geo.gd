@@ -53,7 +53,7 @@ static func collider_box(body: CollisionObject3D, size: Vector3, offset := Vecto
 ## shaded = true — видна только при свете (для надписей мелом).
 static func label(parent: Node, pos: Vector3, text: String, yaw_deg: float, font_size := 32, color := Color.WHITE, shaded := false, pixel := 0.004) -> Label3D:
 	var l := Label3D.new()
-	l.text = text
+	l.text = str(TranslationServer.translate(text))
 	l.font_size = font_size
 	l.pixel_size = pixel
 	l.modulate = color

@@ -71,8 +71,8 @@ func _ready() -> void:
 			Geo.sphere(self, Vector3(0, 0.08, 0.1), 0.05, ProcTex.flat(Color(0.1, 0.1, 0.12), 0.2, 0.3))
 			_led = ProcTex.emissive(Color(1.0, 0.15, 0.1), 3.0)
 			Geo.sphere(self, Vector3(0.09, -0.12, 0.1), 0.012, _led)
-			Geo.label(self, Vector3(0, 0.25, 0.101), "ДД-3  ПИКЕТ 3", 0, 18, Color(0.2, 0.2, 0.2), true, 0.0018)
-			_screen = Geo.label(self, Vector3(-0.03, -0.1, 0.101), "ОШИБКА", 0, 18, Color(1.0, 0.3, 0.2), false, 0.0018)
+			Geo.label(self, Vector3(0, 0.25, 0.101), tr("ДД-3  ПИКЕТ 3"), 0, 18, Color(0.2, 0.2, 0.2), true, 0.0018)
+			_screen = Geo.label(self, Vector3(-0.03, -0.1, 0.101), tr("ОШИБКА"), 0, 18, Color(1.0, 0.3, 0.2), false, 0.0018)
 			Geo.collider_box(self, Vector3(0.35, 0.45, 0.15), Vector3(0, 0, 0.07))
 		"pump":
 			var green := ProcTex.flat(Color(0.2, 0.32, 0.25), 0.6, 0.4)
@@ -82,7 +82,7 @@ func _ready() -> void:
 			Geo.cylinder(self, Vector3(0.9, 0.06, 0), 0.06, 0.9, dark, Basis(Vector3.FORWARD, PI / 2))
 			_led = ProcTex.emissive(Color(1.0, 0.15, 0.1), 3.0)
 			Geo.sphere(self, Vector3(-0.15, 0.5, 0.26), 0.02, _led)
-			Geo.label(self, Vector3(0, 0.45, 0.255), "НАСОС", 0, 22, Color(0.85, 0.8, 0.6), true, 0.002)
+			Geo.label(self, Vector3(0, 0.45, 0.255), tr("НАСОС"), 0, 22, Color(0.85, 0.8, 0.6), true, 0.002)
 			_sound.stream = Sfx.pump()
 			Geo.collider_box(self, Vector3(0.65, 0.9, 0.55), Vector3(0, 0.45, 0))
 
@@ -91,7 +91,7 @@ func _ready() -> void:
 			# Серый щиток с дверцей; красный огонёк — выбит.
 			Geo.box(self, Vector3(0, 0, 0.07), Vector3(0.4, 0.55, 0.14), steel, false)
 			Geo.box(self, Vector3(0, 0, 0.142), Vector3(0.36, 0.5, 0.005), ProcTex.flat(Color(0.4, 0.42, 0.4), 0.5, 0.6), false)
-			Geo.label(self, Vector3(0, 0.18, 0.146), "ЩИТ ОСВ.", 0, 22, Color(0.9, 0.85, 0.2), true, 0.002)
+			Geo.label(self, Vector3(0, 0.18, 0.146), tr("ЩИТ ОСВ."), 0, 22, Color(0.9, 0.85, 0.2), true, 0.002)
 			Geo.box(self, Vector3(0, 0.06, 0.146), Vector3(0.3, 0.03, 0.002), ProcTex.hazard(), false)
 			_led = ProcTex.emissive(Color(1.0, 0.15, 0.1), 3.0)
 			Geo.sphere(self, Vector3(0.12, -0.18, 0.15), 0.015, _led)
@@ -108,14 +108,14 @@ func _ready() -> void:
 			var red := ProcTex.flat(Color(0.55, 0.08, 0.06), 0.6, 0.4)
 			Geo.cylinder(_wheel, Vector3.ZERO, 0.16, 0.025, red, Basis(Vector3.RIGHT, PI / 2))
 			Geo.cylinder(_wheel, Vector3.ZERO, 0.02, 0.1, steel, Basis(Vector3.RIGHT, PI / 2))
-			Geo.label(self, Vector3(0, 0.38, 0.03), "З-%d" % index, 0, 64, Color(0.9, 0.88, 0.8), true, 0.0035)
+			Geo.label(self, Vector3(0, 0.38, 0.03), tr("З-%d") % index, 0, 64, Color(0.9, 0.88, 0.8), true, 0.0035)
 			_sound.stream = Sfx.hiss()
 			Geo.collider_box(self, Vector3(0.45, 0.45, 0.35), Vector3(0, 0, 0.17))
 		"relay":
 			# Пустой кронштейн с биркой — сюда вешается ретранслятор.
 			Geo.box(self, Vector3(0, -0.1, 0.08), Vector3(0.25, 0.03, 0.16), steel, false)
 			Geo.box(self, Vector3(0, 0.05, 0.01), Vector3(0.25, 0.3, 0.02), steel, false)
-			Geo.label(self, Vector3(0, 0.25, 0.025), "РЕТР. %d" % index, 0, 22, Color(0.85, 0.85, 0.8), true, 0.002)
+			Geo.label(self, Vector3(0, 0.25, 0.025), tr("РЕТР. %d") % index, 0, 22, Color(0.85, 0.85, 0.8), true, 0.002)
 			Geo.collider_box(self, Vector3(0.35, 0.45, 0.25), Vector3(0, 0, 0.1))
 		"photo":
 			# Круг мелом на стене и номер точки осмотра.
@@ -123,7 +123,7 @@ func _ready() -> void:
 			for k in 16:
 				var a := TAU * k / 16.0
 				Geo.box(self, Vector3(cos(a) * 0.3, sin(a) * 0.3, 0.01), Vector3(0.13, 0.025, 0.004), chalk, false, Basis(Vector3.BACK, a + PI / 2))
-			Geo.label(self, Vector3(0, -0.45, 0.012), "ТО-%d" % index, 0, 56, Color(0.85, 0.83, 0.78), true, 0.003)
+			Geo.label(self, Vector3(0, -0.45, 0.012), tr("ТО-%d") % index, 0, 56, Color(0.85, 0.83, 0.78), true, 0.003)
 			Geo.collider_box(self, Vector3(0.7, 0.9, 0.1), Vector3(0, -0.1, 0.05))
 
 
@@ -155,33 +155,33 @@ func _process(delta: float) -> void:
 					_draining = false
 					_sound.stop()
 					Game.report("water")
-					Game.say("Вода ушла. Под ногами — рельсы и... кости? Нет, просто ветки. Откуда здесь ветки?", Game.THOUGHT, 4.5)
+					Game.say(tr("Вода ушла. Под ногами — рельсы и... кости? Нет, просто ветки. Откуда здесь ветки?"), Game.THOUGHT, 4.5)
 
 
 func get_prompt(_player) -> String:
 	match kind:
 		"cable":
 			if done:
-				return "Кабель заизолирован"
-			return "Удерживай E — заизолировать кабель"
+				return tr("Кабель заизолирован")
+			return tr("Удерживай E — заизолировать кабель")
 		"sensor":
-			return "Датчик движения перезагружен" if done else "Удерживай E — перезагрузить датчик движения"
+			return tr("Датчик движения перезагружен") if done else tr("Удерживай E — перезагрузить датчик движения")
 		"fuse":
 			if done:
-				return "Щиток: предохранитель на месте"
-			return "Удерживай E — вставить предохранитель" if _player_has(_player, "fuses") else "Щиток выбит — нужен запасной предохранитель"
+				return tr("Щиток: предохранитель на месте")
+			return tr("Удерживай E — вставить предохранитель") if _player_has(_player, "fuses") else tr("Щиток выбит — нужен запасной предохранитель")
 		"valve":
-			return "Задвижка З-%d перекрыта" % index if done else "Удерживай E — перекрыть задвижку З-%d" % index
+			return tr("Задвижка З-%d перекрыта") % index if done else tr("Удерживай E — перекрыть задвижку З-%d") % index
 		"relay":
 			if done:
-				return "Ретранслятор висит, огонёк мигает"
-			return "Удерживай E — повесить ретранслятор" if _player_has(_player, "relays") else "Кронштейн для ретранслятора (ящик — на станции)"
+				return tr("Ретранслятор висит, огонёк мигает")
+			return tr("Удерживай E — повесить ретранслятор") if _player_has(_player, "relays") else tr("Кронштейн для ретранслятора (ящик — на станции)")
 		"photo":
-			return "Точка осмотра ТО-%d — снята" % index if done else "Удерживай E — сфотографировать точку ТО-%d" % index
+			return tr("Точка осмотра ТО-%d — снята") % index if done else tr("Удерживай E — сфотографировать точку ТО-%d") % index
 		"pump":
 			if done:
-				return "Насос работает" if _draining else "Насос: вода откачана"
-			return "Удерживай E — запустить насос"
+				return tr("Насос работает") if _draining else tr("Насос: вода откачана")
+			return tr("Удерживай E — запустить насос")
 	return ""
 
 
@@ -201,7 +201,7 @@ func hold_interact(player, delta: float) -> float:
 		player.take_damage(15.0)
 		player.flicker(0.6)
 		Game.play_at(Sfx.sparks(), global_position, 4.0)
-		Game.say("Ударило током — сначала заглушить генератор на станции.", Game.SYSTEM, 3.5)
+		Game.say(tr("Ударило током — сначала заглушить генератор на станции."), Game.SYSTEM, 3.5)
 		return -1.0
 	_progress += delta / float(HOLD[kind])
 	if _progress < 1.0:
@@ -211,15 +211,15 @@ func hold_interact(player, delta: float) -> float:
 		"cable":
 			Game.play_at(Sfx.click(), global_position, -4.0)
 			Game.report("cable")
-			Game.say("Кабель исправлен. Генератор можно запускать снова.", Game.SYSTEM, 3.5)
+			Game.say(tr("Кабель исправлен. Генератор можно запускать снова."), Game.SYSTEM, 3.5)
 		"sensor":
 			_led.albedo_color = Color(0.2, 1.0, 0.3)
 			_led.emission = Color(0.2, 1.0, 0.3)
-			_screen.text = "ДВИЖЕНИЕ: 2"
+			_screen.text = tr("ДВИЖЕНИЕ: 2")
 			_screen.modulate = Color(0.4, 1.0, 0.5)
 			Game.play_at(Sfx.pickup(), global_position, -4.0)
 			Game.report("sensor")
-			get_tree().create_timer(1.5).timeout.connect(func(): Game.say("Датчик перезагружен. «Движение: 2». Здесь. Сейчас. Нас двое.", Game.THOUGHT, 4.5))
+			Game.say(tr("Датчик насчитал двоих. Слева от меня только кафель."))
 		"fuse":
 			player.fuses -= 1
 			_led.albedo_color = Color(0.2, 1.0, 0.3)
@@ -227,7 +227,7 @@ func hold_interact(player, delta: float) -> float:
 			_sound.play()
 			Game.play_at(Sfx.clank(), global_position, -2.0)
 			Game.report("fuse")
-			Game.say("Щёлк — и щиток загудел. Теперь отсюда — подальше.", Game.THOUGHT, 3.5)
+			Game.say(tr("Щёлк — и щиток загудел. Теперь отсюда — подальше."), Game.THOUGHT, 3.5)
 		"valve":
 			if Game.valve_order[Game.tasks_progress("valves")] != index:
 				# Не та — пар срывает все уже перекрытые задвижки.
@@ -239,7 +239,7 @@ func hold_interact(player, delta: float) -> float:
 				for n in get_tree().get_nodes_in_group("valves"):
 					(n as TaskDevice).reopen()
 				Game.reset_task("valves")
-				Game.say("Не та задвижка — пар сорвал все. Заново, по порядку из списка.", Game.SYSTEM, 4.5)
+				Game.say(tr("Не та задвижка — пар сорвал все. Заново, по порядку из списка."), Game.SYSTEM, 4.5)
 				return -1.0
 			_wheel.rotation.z += PI
 			Game.play_at(Sfx.creak(), global_position, -4.0)
@@ -262,7 +262,7 @@ func hold_interact(player, delta: float) -> float:
 			_led.albedo_color = Color(0.2, 1.0, 0.3)
 			_led.emission = Color(0.2, 1.0, 0.3)
 			Game.make_noise(global_position, 20.0)
-			Game.say("Насос загудел. Вода пошла... Громко. Слишком громко.", Game.THOUGHT, 3.5)
+			Game.say(tr("Насос загудел. Вода пошла... Громко. Слишком громко."), Game.THOUGHT, 3.5)
 	return -1.0
 
 

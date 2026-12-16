@@ -16,9 +16,9 @@ func _ready() -> void:
 		Geo.box(self, Vector3(0, float(y), 0), Vector3(w, 0.05, 0.05), steel, false)
 	var stripe := ProcTex.flat(Color(0.8, 0.65, 0.1), 0.6)
 	Geo.box(self, Vector3(0, 1.4, 0.04), Vector3(1.6, 0.4, 0.02), stripe, false)
-	Geo.label(self, Vector3(0, 1.4, 0.06), "ПРОХОД ЗАКРЫТ", 0, 30, Color(0.1, 0.1, 0.1), true)
+	Geo.label(self, Vector3(0, 1.4, 0.06), tr("ПРОХОД ЗАКРЫТ"), 0, 30, Color(0.1, 0.1, 0.1), true)
 	Geo.collider_box(self, Vector3(Level.TUN_HW * 2, 3.2, 0.2), Vector3(0, 1.6, 0))
 
 
 func get_prompt(_player) -> String:
-	return "Ограждение. Сегодня дальше не пройти"
+	return tr("Ограждение. Сегодня дальше не пройти")

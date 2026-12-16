@@ -37,7 +37,7 @@ func _ready() -> void:
 	Geo.box(_lever, Vector3.ZERO, Vector3(0.06, 0.06, 1.5), steel, false)
 	for sz in [-0.75, 0.75]:
 		Geo.box(_lever, Vector3(0, 0, sz), Vector3(0.5, 0.05, 0.05), steel, false)
-	Geo.label(self, Vector3(0.66, 0.3, 0), "ДР-2", 90, 26, Color(0.85, 0.8, 0.6), true, 0.003)
+	Geo.label(self, Vector3(0.66, 0.3, 0), tr("ДР-2"), 90, 26, Color(0.85, 0.8, 0.6), true, 0.003)
 	Geo.collider_box(self, Vector3(1.3, 0.42, 2.0), Vector3(0, 0.21, 0))
 	_roll = AudioStreamPlayer3D.new()
 	_roll.stream = Sfx.pump()
@@ -57,9 +57,9 @@ func reset() -> void:
 func get_prompt(player) -> String:
 	if player.riding == self:
 		if absf(speed) > 1.5:
-			return "W / S — качать рычаг · S против хода — тормоз"
-		return "E — сойти · W / S — качать рычаг (лязг слышно далеко)"
-	return "Дрезина — E: встать на площадку"
+			return tr("W / S — качать рычаг · S против хода — тормоз")
+		return tr("E — сойти · W / S — качать рычаг (лязг слышно далеко)")
+	return tr("Дрезина — E: встать на площадку")
 
 
 func interact(player) -> void:
@@ -74,7 +74,7 @@ func interact(player) -> void:
 		return
 	player.riding = self
 	rider = player
-	Game.say_once("trolley", "Ручная дрезина. Быстрее, чем пешком, — и слышно её, наверное, до самой решётки.", Game.THOUGHT, 4.5)
+	Game.say_once("trolley", tr("Ручная дрезина. Быстрее, чем пешком, — и слышно её, наверное, до самой решётки."), Game.THOUGHT, 4.5)
 
 
 ## Сесть на место обходчика: пока он на площадке — рычаг его руками. push: +1 — по взгляду, -1 — назад.
@@ -110,7 +110,7 @@ func _physics_process(delta: float) -> void:
 			var dz := w.global_position.z - z
 			if absf(dz) < 2.2 and signf(dz) == signf(speed):
 				z = w.global_position.z - signf(speed) * 2.2
-				_stop("Паутина поперёк пути. Дрезина в неё не пойдёт — жечь.")
+				_stop(tr("Паутина поперёк пути. Дрезина в неё не пойдёт — жечь."))
 	position.z = z
 	_phase += absf(speed) * delta * 1.6
 	_lever.rotation.x = sin(_phase) * 0.35
