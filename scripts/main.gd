@@ -450,14 +450,12 @@ func _spawn_kit_props() -> void:
 	var x1 := Level.SHAFT_X + 3.5
 	var z0 := Level.SHAFT_Z - 3.5
 	var z1 := Level.SHAFT_Z + 3.5
-	# Дежурка: схема линии на южной стене, раскладушка под ней, плитка с чайником на столе журнала,
-	# аптечка и график обхода на восточной стене.
-	k.call(level, "common/line_scheme_board", Vector3(x0 + 1.2, ry + 1.45, z0 + 0.03), 0.0)
-	k.call(level, "01_duty_room/cot", Vector3(x0 + 1.05, ry, z0 + 0.6), PI / 2)
-	k.call(level, "01_duty_room/stove_kettle", Vector3(x1 - 0.6, ry + 0.805, z0 + 1.45), -PI / 2)
+	# Чайник стоит отдельно от рации и журнала.
+	k.call(level, "05_service_room/small_table", Vector3(x1 - 0.43, ry, z0 + 0.49), -PI / 2)
+	k.call(level, "01_duty_room/stove_kettle", Vector3(x1 - 0.43, ry + 0.725, z0 + 0.49), -PI / 2)
 	k.call(level, "01_duty_room/first_aid_box", Vector3(x1 - 0.08, ry + 1.5, z0 + 0.7), -PI / 2)
 	k.call(level, "common/wall_poster_schedule", Vector3(x1 - 0.02, ry + 1.5, z1 - 1.2), -PI / 2)
-	k.call(level, "common/fire_extinguisher", Vector3(x0 + 0.25, ry, z0 + 1.6), PI / 2)
+	k.call(level, "common/fire_extinguisher", Vector3(x0 + 0.25, ry, z0 + 2.69), PI / 2)
 	# Станция: упор в конце пути, бочка и огнетушитель у генератора, щит с инструментом, плакат,
 	# светофор у портала тоннеля.
 	var fy := Level.FLOOR_Y
@@ -723,6 +721,10 @@ func _spawn_props() -> void:
 	hatch.ladder = ladder
 	hatch.position = Vector3(Level.SHAFT_X, Level.ROOM_Y, Level.SHAFT_Z - Level.SHAFT_HALF)
 	add_child(hatch)
+	var post := DutyPost.new()
+	post.name = "DutyPost"
+	level.add_child(post)
+	post.setup(level, hatch)
 
 	# Телефон на стене у журнала: линия мёртвая — но он звонит.
 	phone = WallPhone.new()
@@ -736,13 +738,12 @@ func _spawn_props() -> void:
 	add_child(locker)
 	journal = Journal.new()
 	journal.position = Vector3(Level.SHAFT_X + 2.9, Level.ROOM_Y, Level.SHAFT_Z - 1.6)
-	journal.rotation.y = deg_to_rad(90.0)
+	journal.rotation.y = deg_to_rad(-90.0)
 	add_child(journal)
 	radio = RadioSet.new()
-	radio.position = Vector3(Level.SHAFT_X + 2.9, Level.ROOM_Y + 0.805, Level.SHAFT_Z - 1.15)
+	radio.position = Vector3(Level.SHAFT_X + 2.70, Level.ROOM_Y + 0.805, Level.SHAFT_Z - 1.15)
 	radio.rotation.y = deg_to_rad(-70.0)
 	add_child(radio)
-	Geo.label(level, Vector3(Level.SHAFT_X + 3.48, Level.ROOM_Y + 1.9, Level.SHAFT_Z - 1.6), tr("ЖУРНАЛ СМЕН"), -90.0, 36, Color(0.15, 0.15, 0.15), true)
 
 	cart = Cart.new()
 	add_child(cart)
@@ -1233,7 +1234,7 @@ func _update_lower() -> void:
 	lower.visit(p)
 	if lower.cell_of(p) == lower.goal and Game.has_open_task("platform"):
 		Game.report("platform")
-		Game.say(tr("«Тихая». 1913 год. У стены наш половик. Я в воскресенье сам его пылесосил."), Game.THOUGHT, 5.0)
+		Game.say(tr("«Пролетарская». 1913 год. У стены наш половик. Я в воскресенье сам его пылесосил."), Game.THOUGHT, 5.0)
 
 
 ## Смена провалена (сорвался, страх взял верх) — начинается заново. Игра всегда сложная.
@@ -1818,7 +1819,7 @@ func _spawn_threats(d: int, retry := false) -> void:
 		var gun := Pickup.new()
 		gun.kind = "pistol"
 		gun.amount = PISTOL_ROUNDS[d]
-		gun.position = Vector3(Level.SHAFT_X + 2.75, Level.ROOM_Y + 0.81, Level.SHAFT_Z - 1.8)
+		gun.position = Vector3(Level.SHAFT_X + 2.75, Level.ROOM_Y + 0.81, Level.SHAFT_Z - 2.05)
 		gun.rotation.y = deg_to_rad(80.0)
 		add_child(gun)
 	# Расходники — равномерно по открытой сети (бюджет смены, с небольшим запасом).
@@ -2062,7 +2063,7 @@ func _location_text() -> String:
 	if level.lower.in_passage(p):
 		return tr("ПРОЛОМ")
 	if p.z > Level.TUN_Z0:
-		return tr("СТАНЦИЯ «ТИХАЯ»")
+		return tr("СТАНЦИЯ «ПРОЛЕТАРСКАЯ»")
 	var seg := level._segment_index(p)
 	if seg > 0 and seg <= Level.BRANCHES.size():
 		return str(Level.BRANCHES[seg - 1]["name"])

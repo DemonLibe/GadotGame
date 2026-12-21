@@ -448,11 +448,11 @@ def mine_cart(M):
     return root
 
 
-def station_sign(M, text="ТИХАЯ", name="StationSign"):
+def station_sign(M, text="ПРОЛЕТАРСКАЯ", name="StationSign"):
     """Табличка станции. Лицевая сторона в -Y (Godot +Z), origin — центр задней грани (к стене)."""
     root = empty(name)
     box_uv_fit(box("Plate", (1.6, 0.03, 0.42), (0, -0.015, 0), M["sign"], root, uv=(1.6, 0.42)))
-    text_mesh("Text", text, 0.26, (0, -0.032, -0.01), M["ink"], root, 0.003)
+    text_mesh("Text", text, 0.16, (0, -0.032, -0.01), M["ink"], root, 0.003)
     col_box(name, (1.6, 0.03, 0.42), (0, -0.015, 0), root)
     return root
 
@@ -883,7 +883,7 @@ ASSETS = [
     ("03_platform", "hanging_lamp", hanging_lamp),
     ("03_platform", "diesel_generator", diesel_generator),
     ("03_platform", "mine_cart", mine_cart),
-    ("03_platform", "station_sign_tikhaya", station_sign),
+    ("03_platform", "station_sign_proletarskaya", station_sign),
     ("03_platform", "bench", bench),
     ("04_cast_iron_tunnel", "tubing_ring_1m", tubing_ring_1m),
     ("04_cast_iron_tunnel", "tunnel_section_4m", tunnel_section_4m),

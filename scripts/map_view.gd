@@ -55,7 +55,7 @@ func _draw() -> void:
 	if level != null and player != null and level.lower.contains(player.global_position):
 		_draw_lower(font)
 		return
-	draw_string(font, Vector2(PAD, 30), tr("СХЕМА ЛИНИИ «ТИХАЯ»"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
+	draw_string(font, Vector2(PAD, 30), tr("СХЕМА ЛИНИИ «ПРОЛЕТАРСКАЯ»"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, INK)
 	if level == null:
 		return
 	_fit_view()

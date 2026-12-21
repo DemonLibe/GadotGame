@@ -4,21 +4,21 @@ extends StaticBody3D
 
 
 func _ready() -> void:
-	var wood := ProcTex.flat(Color(0.3, 0.22, 0.14), 0.85)
-	Geo.box(self, Vector3(0, 0.78, 0), Vector3(1.2, 0.05, 0.6), wood, false)
-	for x in [-0.55, 0.55]:
-		for z in [-0.25, 0.25]:
-			Geo.box(self, Vector3(float(x), 0.38, float(z)), Vector3(0.05, 0.76, 0.05), wood, false)
-	Geo.box(self, Vector3(-0.1, 0.825, 0), Vector3(0.34, 0.04, 0.25), ProcTex.flat(Color(0.45, 0.08, 0.06), 0.7), false)
-	Geo.box(self, Vector3(0.4, 0.95, -0.15), Vector3(0.05, 0.3, 0.05), ProcTex.flat(Color(0.1, 0.3, 0.15), 0.5, 0.5), false)
+	ExtModels.fixture(self, "ledger_desk")
+	Geo.box(self, Vector3(0.353, 1.199, -0.084), Vector3(0.303, 0.017, 0.167),
+		ProcTex.emissive(Color(1.0, 0.79, 0.41), 2.4), false)
+	var title := Geo.label(self, Vector3(0.06, 0.866, -0.018), tr("ЖУРНАЛ СМЕН"), 0, 27, Color("422519"), true, 0.0012)
+	title.font = HudWidgets.oswald(600)
+	title.rotation.x = -PI / 2
 	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(0.35, 1.15, -0.05)
+	lamp.position = Vector3(0.323, 1.144, -0.035)
 	lamp.light_color = Color(1.0, 0.85, 0.55)
 	lamp.omni_range = 2.5
-	lamp.light_energy = 0.6
+	lamp.light_energy = 0.84
+	lamp.add_to_group("cull_light")
 	lamp.add_to_group("fear_light")
 	add_child(lamp)
-	Geo.collider_box(self, Vector3(1.2, 0.85, 0.6), Vector3(0, 0.42, 0))
+	Geo.collider_box(self, Vector3(1.538, 0.809, 0.733), Vector3(0, 0.404, 0))
 
 
 func get_prompt(_player) -> String:

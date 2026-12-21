@@ -87,7 +87,7 @@ func show_main(saved_day: int) -> void:
 	visible = true
 	_bg.color.a = 0.35
 	_title.text = "HOPE LIGHT"
-	_sub.text = "ЧЕТВЁРТЫЙ СТУК   /   СТАНЦИЯ «ТИХАЯ»"
+	_sub.text = "ЧЕТВЁРТЫЙ СТУК   /   СТАНЦИЯ «ПРОЛЕТАРСКАЯ»"
 	_show_box()
 	if saved_day > 1:
 		_button(tr("Продолжить — смена %d") % saved_day, func(): continue_game.emit())

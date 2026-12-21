@@ -1,6 +1,6 @@
 class_name Level
 extends Node3D
-## Геометрия «Тихой»: комната с люком наверху → шахта с лестницей (40 м) → станция на одну вагонетку
+## Геометрия «Пролетарской»: комната с люком наверху → шахта с лестницей (40 м) → станция на одну вагонетку
 ## (это всё постоянное) → сеть тоннелей, которая каждую смену собирается заново по своему зерну:
 ## основной тоннель из чугунных тюбингов (около 2,5 км до решётки), 10–15 служебных штолен под острым углом,
 ## у части штолен — свои ответвления, служебные комнаты, генераторные с резервными дизелями и пролом в старую линию.
@@ -108,6 +108,8 @@ var m_rust: Material
 var m_wood: Material
 var m_rail: Material
 var _time := 0.0
+const WINDOW_BASE := 0.86
+var _window_glass: ShaderMaterial
 var _window_light: OmniLight3D
 var _lightning := 12.0
 
@@ -424,7 +426,9 @@ func _update_lightning(delta: float) -> void:
 	_lightning -= delta
 	var t := -_lightning
 	if _lightning <= 0.0:
-		_window_light.light_energy = 3.0 if (t < 0.08 or (t > 0.18 and t < 0.26)) else 0.0
+		var flash := 1.0 if (t < 0.08 or (t > 0.18 and t < 0.26)) else 0.0
+		_window_light.light_energy = WINDOW_BASE + 3.0 * flash
+		_window_glass.set_shader_parameter("lightning", flash)
 		if t > 0.3:
 			_lightning = randf_range(12.0, 30.0)
 			if is_inside_tree() and get_viewport().get_camera_3d() and get_viewport().get_camera_3d().global_position.y > ROOM_Y - 2.0:
@@ -708,17 +712,20 @@ func _build_room() -> void:
 	Geo.box(_into, Vector3(hx0 - 0.1, y + 0.004, SHAFT_Z), Vector3(0.2, 0.008, 1.8), hazard, false)
 	Geo.box(_into, Vector3(hx1 + 0.1, y + 0.004, SHAFT_Z), Vector3(0.2, 0.008, 1.8), hazard, false)
 	# Ограждение люка с боков (спереди — лестница, сзади — крышка на петлях).
-	var red := ProcTex.flat(Color(0.6, 0.1, 0.07), 0.6, 0.3)
+	var red := ProcTex.flat(Color(0.54, 0.205, 0.075), 0.55, 0.28)
 	for cx in [hx0 - 0.15, hx1 + 0.15]:
 		for cz in [hz0 - 0.15, hz1 + 0.15]:
 			Geo.cylinder(_into, Vector3(float(cx), y + 0.5, float(cz)), 0.03, 1.0, red)
 		for ry in [0.5, 0.95]:
 			Geo.box(_into, Vector3(float(cx), y + float(ry), SHAFT_Z), Vector3(0.04, 0.04, 2.1), red, false)
+		for cz in [hz0 - 0.15, hz1 + 0.15]:
+			Geo.cylinder(_into, Vector3(cx, y + 0.04, cz), 0.079, 0.08, m_metal)
+			Geo.cylinder(_into, Vector3(cx, y + 0.937, cz), 0.043, 0.101, m_metal)
 		Geo.solid(_into, Vector3(float(cx), y + 0.5, SHAFT_Z), Vector3(0.1, 1.0, 2.1))
 	# Стены: внизу тёмно-зелёная краска, сверху побелка, между ними — полоса.
-	var green := ProcTex.paint(Color(0.18, 0.32, 0.26), "paint_green")
-	var white := ProcTex.paint(Color(0.82, 0.8, 0.72), "paint_white")
-	var stripe := ProcTex.flat(Color(0.35, 0.1, 0.08), 0.7)
+	var green := ProcTex.paint(Color(0.17, 0.34, 0.33), "paint_green")
+	var white := ProcTex.kit("paint_wall", Color(0.82, 0.795, 0.68))
+	var stripe := ProcTex.flat(Color(0.60, 0.38, 0.16), 0.57, 0.19)
 	for w in [[Vector3(x0 - 0.15, 0, SHAFT_Z), Vector3(0.3, 0, 7.6), Vector3(0.02, 0, 0)],
 			[Vector3(x1 + 0.15, 0, SHAFT_Z), Vector3(0.3, 0, 7.6), Vector3(-0.02, 0, 0)],
 			[Vector3(SHAFT_X, 0, z0 - 0.15), Vector3(7.6, 0, 0.3), Vector3(0, 0, 0.02)],
@@ -735,8 +742,12 @@ func _build_room() -> void:
 	var along_x := Basis(Vector3.FORWARD, PI / 2)
 	Geo.cylinder(_into, Vector3(SHAFT_X, y + 2.8, z0 + 0.25), 0.06, 7.0, m_rust, along_x)
 	Geo.cylinder(_into, Vector3(SHAFT_X, y + 2.65, z0 + 0.25), 0.04, 7.0, m_metal, along_x)
+	for x in [-2.89, -1.58, 0.13, 1.64, 3.16]:
+		Geo.box(_into, Vector3(SHAFT_X + x, y + 2.78, z0 + 0.15), Vector3(0.07, 0.364, 0.095), m_metal, false)
+		for height in [2.65, 2.80]:
+			Geo.cylinder(_into, Vector3(SHAFT_X + x, y + height, z0 + 0.25), 0.071, 0.064, m_metal, along_x)
 	# Лампа под эмалированным абажуром над люком.
-	var lamp_pos := Vector3(SHAFT_X + 0.4, y + 2.3, SHAFT_Z + 1.0)
+	var lamp_pos := Vector3(SHAFT_X + 1.13, y + 2.44, SHAFT_Z + 0.47)
 	Geo.cylinder(_into, lamp_pos + Vector3(0, 0.38, 0), 0.008, 0.6, dark)
 	var shade := CylinderMesh.new()
 	shade.top_radius = 0.05
@@ -747,75 +758,58 @@ func _build_room() -> void:
 	shade_mi.material_override = ProcTex.flat(Color(0.2, 0.35, 0.28), 0.4, 0.3)
 	shade_mi.position = lamp_pos + Vector3(0, 0.05, 0)
 	_into.add_child(shade_mi)
-	_add_lamp(lamp_pos - Vector3(0, 0.03, 0), Color(1.0, 0.8, 0.55), 1.5, 9.0, "ok", false, "bulb")
-	# Окно на западной стене: ночь, дождь, иногда молния.
-	var wz := SHAFT_Z - 1.7
+	_add_lamp(lamp_pos - Vector3(0, 0.03, 0), Color(1.0, 0.77, 0.49), 1.32, 8.5, "ok", false, "bulb")
+	# Окно с жалюзи. Стекло и блики в комнате синхронизированы с раскатами грома.
+	var wz := SHAFT_Z - 1.86
+	var frame := ExtModels.fixture(_into, "shutters", Vector3(x0 + 0.006, y, wz), PI / 2)
+	var pane := MeshInstance3D.new()
+	var glass := QuadMesh.new()
+	glass.size = Vector2(2.23, 1.603)
+	_window_glass = ShaderMaterial.new()
+	_window_glass.shader = preload("res://scripts/props/post_window.gdshader")
+	pane.mesh = glass
+	pane.material_override = _window_glass
+	pane.position = Vector3(0, 1.78, 0.032)
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	frame.add_child(pane)
 	ExtModels.fixture(_into, "radiator", Vector3(x0 + 0.12, y, wz), PI / 2)
 	Geo.solid(_into, Vector3(x0 + 0.14, y + 0.38, wz), Vector3(0.28, 0.76, 1.5))
-	var glass := ProcTex.emissive(Color(0.05, 0.08, 0.14), 0.8)
-	Geo.box(_into, Vector3(x0 + 0.03, y + 1.8, wz), Vector3(0.02, 1.0, 1.4), glass, false)
-	for fz in [-0.72, 0.0, 0.72]:
-		Geo.box(_into, Vector3(x0 + 0.05, y + 1.8, wz + float(fz)), Vector3(0.05, 1.1, 0.06), wood, false)
-	for fy in [1.27, 1.8, 2.33]:
-		Geo.box(_into, Vector3(x0 + 0.05, y + float(fy), wz), Vector3(0.05, 0.06, 1.5), wood, false)
-	Geo.box(_into, Vector3(x0 + 0.12, y + 1.22, wz), Vector3(0.2, 0.04, 1.6), wood, false)
 	_window_light = OmniLight3D.new()
-	_window_light.position = Vector3(x0 + 0.6, y + 1.8, wz)
-	_window_light.light_color = Color(0.6, 0.7, 1.0)
-	_window_light.omni_range = 6.0
-	_window_light.light_energy = 0.0
+	_window_light.position = Vector3(x0 + 0.63, y + 1.82, wz)
+	_window_light.light_color = Color(0.48, 0.74, 1.0)
+	_window_light.omni_range = 5.2
+	_window_light.light_energy = WINDOW_BASE
+	_window_light.add_to_group("cull_light")
 	_into.add_child(_window_light)
 	_room_sound(Sfx.rain(), Vector3(x0 + 0.3, y + 1.8, wz), -10.0)
-	# Стол с монитором камеры у окна.
-	var tx := x0 + 0.4
-	var tz := SHAFT_Z - 0.2
-	Geo.box(_into, Vector3(tx, y + 0.72, tz), Vector3(0.6, 0.04, 0.9), wood)
-	for lx in [-0.25, 0.25]:
-		for lz in [-0.4, 0.4]:
-			Geo.box(_into, Vector3(tx + float(lx), y + 0.36, tz + float(lz)), Vector3(0.04, 0.72, 0.04), wood, false)
-	Geo.box(_into, Vector3(tx - 0.02, y + 0.95, tz), Vector3(0.42, 0.42, 0.45), ProcTex.flat(Color(0.75, 0.72, 0.62), 0.6))
-	var screen := ProcTex.emissive(Color(0.25, 0.55, 0.35), 1.2)
-	Geo.box(_into, Vector3(tx + 0.2, y + 0.97, tz), Vector3(0.01, 0.3, 0.36), screen, false)
-	Geo.label(_into, Vector3(tx + 0.21, y + 0.98, tz), tr("КАМЕРА 3 — ТОННЕЛЬ\nНЕТ СИГНАЛА"), 90, 18, Color(0.7, 1.0, 0.75), false, 0.0018)
-	var glow := OmniLight3D.new()
-	glow.position = Vector3(tx + 0.5, y + 1.0, tz)
-	glow.light_color = Color(0.4, 0.9, 0.5)
-	glow.omni_range = 2.0
-	glow.light_energy = 0.4
-	glow.add_to_group("fear_light")
-	glow.add_to_group("cull_light")
-	_into.add_child(glow)
-	# Часы, полка с папками, памятка, календарь, щиток, вешалка.
+	# Часы над пробковой доской.
 	var cx := SHAFT_X + 2.2
 	var face := Geo.cylinder(_into, Vector3(cx, y + 2.35, z0 + 0.03), 0.2, 0.04, ProcTex.flat(Color(0.9, 0.88, 0.8), 0.5), Basis(Vector3.RIGHT, PI / 2))
 	face.name = "ClockFace"
 	Geo.cylinder(_into, Vector3(cx, y + 2.35, z0 + 0.02), 0.22, 0.03, dark, Basis(Vector3.RIGHT, PI / 2))
 	var hand := Geo.box(_into, Vector3(cx + 0.05, y + 2.37, z0 + 0.06), Vector3(0.12, 0.012, 0.005), dark, false)
 	hand.rotation.z = 0.4
+	for i in 12:
+		var tick := Vector3(sin(PI * i / 6), cos(PI * i / 6), 0)
+		var mark := Geo.box(_into, face.position + tick * 0.168 + Vector3.BACK * 0.026, Vector3(0.009, 0.029, 0.006), dark, false)
+		mark.rotation.z = -PI * i / 6
 	Geo.box(_into, Vector3(cx, y + 2.42, z0 + 0.06), Vector3(0.012, 0.15, 0.005), dark, false)
 	_room_sound(Sfx.tick(), Vector3(cx, y + 2.35, z0 + 0.1), -18.0)
-	var shx := SHAFT_X - 2.6
-	for sy in [1.6, 2.1]:
-		Geo.box(_into, Vector3(shx, y + float(sy), z0 + 0.15), Vector3(1.2, 0.03, 0.3), wood, false)
-		for k in 6:
-			var col := Color(randf_range(0.2, 0.55), randf_range(0.15, 0.3), randf_range(0.1, 0.25))
-			Geo.box(_into, Vector3(shx - 0.45 + k * 0.17, y + float(sy) + 0.16, z0 + 0.16), Vector3(0.06, 0.3, 0.24), ProcTex.flat(col, 0.8), false)
 	var paper := ProcTex.flat(Color(0.86, 0.83, 0.72), 0.95)
 	Geo.box(_into, Vector3(x1 - 0.01, y + 1.9, SHAFT_Z + 1.6), Vector3(0.01, 0.7, 0.5), paper, false)
 	Geo.label(_into, Vector3(x1 - 0.02, y + 1.9, SHAFT_Z + 1.6), tr("ПАМЯТКА\nОБХОДЧИКА\n\nНе спускайся\nбез фонаря.\nСвет — твоя смена.\nДокладывай\nпо рации."), -90, 22, Color(0.15, 0.12, 0.1), true, 0.0022)
 	Geo.box(_into, Vector3(x1 - 0.01, y + 1.7, SHAFT_Z - 0.4), Vector3(0.01, 0.45, 0.32), paper, false)
 	Geo.label(_into, Vector3(x1 - 0.02, y + 1.8, SHAFT_Z - 0.4), tr("ОКТЯБРЬ"), -90, 22, Color(0.55, 0.1, 0.08), true, 0.0022)
-	var panel_x := SHAFT_X + 0.9
-	Geo.box(_into, Vector3(panel_x, y + 1.6, z1 - 0.06), Vector3(0.5, 0.6, 0.1), ProcTex.flat(Color(0.4, 0.42, 0.4), 0.5, 0.5), false)
-	for k in 3:
-		Geo.box(_into, Vector3(panel_x - 0.14 + k * 0.14, y + 1.55, z1 - 0.12), Vector3(0.05, 0.1, 0.03), dark, false)
-	Geo.sphere(_into, Vector3(panel_x + 0.15, y + 1.8, z1 - 0.11), 0.02, ProcTex.emissive(Color(1.0, 0.15, 0.1), 2.0))
-	Geo.box(_into, Vector3(SHAFT_X - 1.2, y + 1.2, z1 - 0.12), Vector3(0.45, 0.95, 0.12), ProcTex.flat(Color(0.2, 0.22, 0.18), 1.0), false)
-	Geo.box(_into, Vector3(SHAFT_X - 1.2, y + 1.72, z1 - 0.05), Vector3(0.06, 0.04, 0.1), m_metal, false)
+	var dates := Geo.label(_into, Vector3(x1 - 0.023, y + 1.649, SHAFT_Z - 0.4),
+		"       01 02 03 04 05\n06 07 08 09 10 11 12\n13 14 15 16 17 18 19\n20 21 22 23 24 25 26\n27 28 29 30 31      ",
+		-90, 18, Color("322823"), true, 0.00116)
+	dates.font = HudWidgets.mono()
 	# Дверь домой, коврик, шкафчики.
 	Geo.box(_into, Vector3(SHAFT_X - 2.0, y + 1.05, z1 - 0.03), Vector3(1.0, 2.1, 0.06), wood, false)
 	Geo.box(_into, Vector3(SHAFT_X - 1.62, y + 1.0, z1 - 0.08), Vector3(0.04, 0.12, 0.05), m_metal, false)
-	Geo.label(_into, Vector3(SHAFT_X - 2.0, y + 2.35, z1 - 0.07), tr("ВЫХОД"), 180, 40, Color(0.85, 0.25, 0.2))
+	for side in [-1, 1]:
+		Geo.box(_into, Vector3(SHAFT_X - 2.0 + side * 0.548, y + 1.085, z1 - 0.082), Vector3(0.093, 2.17, 0.127), dark, false)
+	Geo.box(_into, Vector3(SHAFT_X - 2, y + 2.134, z1 - 0.082), Vector3(1.16, 0.097, 0.127), dark, false)
 	Geo.box(_into, Vector3(SHAFT_X - 2.0, y + 0.006, z1 - 0.5), Vector3(0.9, 0.012, 0.6), ProcTex.flat(Color(0.25, 0.15, 0.1), 1.0), false)
 	for offset in [1.6, 2.25]:
 		var place := Vector3(x0 + 0.283, y, SHAFT_Z + offset)
@@ -827,15 +821,6 @@ func _build_room() -> void:
 	Geo.sphere(_into, Vector3(x0 + 0.57, y + 1.49, SHAFT_Z + 1.6), 0.025, ProcTex.flat(Color(0.85, 0.7, 0.55), 0.9))
 	Geo.label(_into, Vector3(x0 + 0.57, y + 1.385, SHAFT_Z + 1.6), tr("Маша, 7 лет"), 90, 14, Color(0.2, 0.15, 0.4), true, 0.0016)
 	Geo.box(_into, Vector3(x0 + 0.57, y + 1.54, SHAFT_Z + 1.6), Vector3(0.006, 0.015, 0.015), ProcTex.flat(Color(0.8, 0.1, 0.1), 0.6), false)
-	# Стул у стола с журналом.
-	var chx := SHAFT_X + 2.2
-	var chz := SHAFT_Z - 1.6
-	Geo.box(_into, Vector3(chx, y + 0.45, chz), Vector3(0.42, 0.04, 0.42), wood)
-	Geo.box(_into, Vector3(chx - 0.2, y + 0.75, chz), Vector3(0.04, 0.6, 0.42), wood, false)
-	for lx in [-0.18, 0.18]:
-		for lz in [-0.18, 0.18]:
-			Geo.box(_into, Vector3(chx + float(lx), y + 0.22, chz + float(lz)), Vector3(0.03, 0.45, 0.03), wood, false)
-	Geo.label(_into, Vector3(SHAFT_X, y + 2.3, z0 + 0.02), tr("ШАХТА № 3 — ГЛУБИНА 40 М\nСПУСК ТОЛЬКО ПО ЛЕСТНИЦЕ"), 0, 30, Color(0.15, 0.15, 0.15), true)
 
 
 func _room_sound(stream: AudioStream, pos: Vector3, volume_db: float) -> void:
@@ -917,8 +902,9 @@ func _build_station() -> void:
 	var signboard := ExtModels.fixture(_into, "station_board", Vector3(-0.88, y, -41.7))
 	for side in [-1, 1]:
 		var face := 0.0 if side == 1 else 180.0
-		var letters := Geo.label(signboard, Vector3(0.16, 2.92, side * 0.082), tr("ТИХАЯ"), face, 75, Color(0.87, 0.83, 0.7), false, 0.0038)
+		var letters := Geo.label(signboard, Vector3(0.16, 2.92, side * 0.082), tr("ПРОЛЕТАРСКАЯ"), face, 75, Color(0.87, 0.83, 0.7), false, 0.0038)
 		letters.font = HudWidgets.oswald(600)
+		Geo.fit_label(letters, 1.77)
 		Geo.label(signboard, Vector3(-0.942, 2.92, side * 0.082), "08", face, 44, Color(0.98, 0.67, 0.26), false, 0.0038).font = HudWidgets.mono()
 	# Светящиеся трубки на кронштейнах и тёмные кабельные каналы.
 	for at in [-37.0, -46.0]:
@@ -934,7 +920,7 @@ func _build_station() -> void:
 		ExtModels.fixture(_into, "locker", Vector3(-2.7, y, at), PI / 2)
 		Geo.solid(_into, Vector3(-2.7, y + 0.95, at), Vector3(0.5, 1.9, 0.5))
 	# Таблички.
-	Geo.label(_into, Vector3(-2.98, y + 2.9, -40), tr("СТАНЦИЯ «ТИХАЯ»"), 90, 64, Color(0.2, 0.2, 0.25), true)
+	Geo.label(_into, Vector3(-2.98, y + 2.9, -40), tr("СТАНЦИЯ «ПРОЛЕТАРСКАЯ»"), 90, 42, Color(0.2, 0.2, 0.25), true).font = HudWidgets.oswald(600)
 	Geo.box(_into, Vector3(-2.99, y + 1.6, -37.5), Vector3(0.02, 0.9, 0.8), ProcTex.flat(Color(0.75, 0.72, 0.62)), false)
 	Geo.label(_into, Vector3(-2.975, y + 1.6, -37.5),
 		tr("ПРАВИЛА ОБХОДЧИКА\n\n1. Не выключай фонарь в тоннеле.\n2. Паутину — сжигать.\n3. Фильтры менять вовремя.\n4. О посторонних звуках\n    не докладывать."),

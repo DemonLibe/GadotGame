@@ -113,7 +113,9 @@ func _relic_model() -> void:
 		Geo.box(self, Vector3(0, 0.25, 0), Vector3(0.02, 0.06, 0.02), brass, false)
 	elif title.contains("табличк"):
 		Geo.box(self, Vector3(0, 0.01, 0), Vector3(0.3, 0.012, 0.12), ProcTex.flat(Color(0.12, 0.2, 0.4), 0.6, 0.3), false)
-		var plate := Geo.label(self, Vector3(0, 0.018, 0), tr("ТИХАЯ"), 0, 24, Color(0.9, 0.88, 0.8), true, 0.002)
+		var plate := Geo.label(self, Vector3(0, 0.018, 0), tr("ПРОЛЕТАРСКАЯ"), 0, 24, Color(0.9, 0.88, 0.8), true, 0.002)
+		plate.font = HudWidgets.oswald(600)
+		Geo.fit_label(plate, 0.275)
 		plate.rotation.x = -PI / 2
 	else:
 		# Часы на цепочке.

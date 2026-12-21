@@ -207,19 +207,21 @@ def poster_schedule():
 
 
 def line_scheme():
-    """Схема линии: Тихая → ПК0..ПК2 → Старая линия."""
-    im = Image.new("RGB", (128, 64), (195, 188, 162))
+    """Схема линии: Пролетарская → ПК0..ПК2 → Старая линия."""
+    im = Image.new("RGB", (384, 192), (213, 203, 174))
     d = ImageDraw.Draw(im)
-    d.line([12, 22, 116, 22], fill=(150, 30, 25), width=4)
-    d.line([84, 22, 104, 50], fill=(110, 60, 40), width=3)
-    for x in (12, 48, 66, 84):
-        d.ellipse([x - 4, 18, x + 4, 26], fill=(240, 235, 220), outline=(40, 30, 25))
-    f = _font(8)
-    d.text((4, 30), "ТИХАЯ", font=f, fill=(30, 25, 20))
-    d.text((40, 4), "ПК0", font=f, fill=(30, 25, 20))
-    d.text((60, 30), "ПК1", font=f, fill=(30, 25, 20))
-    d.text((80, 4), "ПК2", font=f, fill=(30, 25, 20))
-    d.text((70, 52), "СТАР. ЛИНИЯ", font=_font(7), fill=(90, 40, 30))
+    ink, brass, rail = (24, 53, 49), (189, 145, 72), (151, 42, 28)
+    d.rectangle((3, 3, 380, 188), outline=ink, width=3)
+    d.rectangle((8, 8, 375, 53), fill=ink)
+    d.text((18, 15), "08", font=_font(23), fill=brass)
+    d.text((67, 15), "ПРОЛЕТАРСКАЯ", font=_font(24), fill=(240, 233, 202))
+    d.line((27, 105, 350, 105), fill=rail, width=9)
+    d.line((238, 105, 276, 148, 350, 148), fill=ink, width=6)
+    for x, label in [(33, "08"), (106, "ПК 0"), (172, "ПК 1"), (238, "ПК 2")]:
+        d.ellipse((x - 9, 96, x + 9, 114), fill=(240, 235, 220), outline=ink, width=4)
+        d.text((x, 76), label, font=_font(16), anchor="mm", fill=ink)
+    d.text((20, 148), "СТАРАЯ ЛИНИЯ", font=_font(15), fill=ink)
+    d.ellipse((342, 140, 358, 156), fill=brass, outline=ink, width=3)
     return im
 
 

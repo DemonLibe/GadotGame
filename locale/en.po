@@ -429,8 +429,8 @@ msgstr "Check the mine cart"
 msgid "Пройти в старую линию (пролом в правой стене тоннеля у ПК %d)"
 msgstr "Enter the old line (breach in the right wall at Marker %d)"
 
-msgid "Найти старую платформу «Тихая»"
-msgstr "Find the old Tikhaya platform"
+msgid "Найти старую платформу «Пролетарская»"
+msgstr "Find the old Proletarskaya platform"
 
 msgid "Откачать воду в третьей штольне"
 msgstr "Pump water out of the third branch"
@@ -642,8 +642,8 @@ msgstr "Masha, age 7"
 msgid "ШАХТА № 3 — ГЛУБИНА 40 М\nСПУСК ТОЛЬКО ПО ЛЕСТНИЦЕ"
 msgstr "SHAFT 3 — 40 M DEEP\nUSE THE LADDER"
 
-msgid "СТАНЦИЯ «ТИХАЯ»"
-msgstr "TIKHAYA STATION"
+msgid "СТАНЦИЯ «ПРОЛЕТАРСКАЯ»"
+msgstr "PROLETARSKAYA STATION"
 
 msgid "ПРАВИЛА ОБХОДЧИКА\n\n1. Не выключай фонарь в тоннеле.\n2. Паутину — сжигать.\n3. Фильтры менять вовремя.\n4. О посторонних звуках\n    не докладывать."
 msgstr "RULES FOR INSPECTORS\n\n1. Keep your headlamp on in the tunnel.\n2. Burn the webs.\n3. Change filters on schedule.\n4. Do not report unexplained noises."
@@ -660,8 +660,8 @@ msgstr "RIGHT"
 msgid "ГЕНЕРАТОРНАЯ"
 msgstr "GENERATOR ROOM"
 
-msgid "СТ. ТИХАЯ\n1913"
-msgstr "TIKHAYA STATION\n1913"
+msgid "СТ. ПРОЛЕТАРСКАЯ\n1913"
+msgstr "PROLETARSKAYA STATION\n1913"
 
 msgid "Письмо от Маши"
 msgstr "A letter from Masha"
@@ -870,8 +870,8 @@ msgstr "You ran out of air. Your vision blurred and you sank onto the rails."
 msgid "Вода по колено. Ледяная. И каждый шаг — на весь тоннель."
 msgstr "Knee-deep water. Ice cold. Every step echoes down the tunnel."
 
-msgid "СХЕМА ЛИНИИ «ТИХАЯ»"
-msgstr "TIKHAYA LINE MAP"
+msgid "СХЕМА ЛИНИИ «ПРОЛЕТАРСКАЯ»"
+msgstr "PROLETARSKAYA LINE MAP"
 
 msgid "станция"
 msgstr "station"
@@ -1269,8 +1269,8 @@ msgstr "lantern"
 msgid "табличк"
 msgstr "sign"
 
-msgid "ТИХАЯ"
-msgstr "TIKHAYA"
+msgid "ПРОЛЕТАРСКАЯ"
+msgstr "PROLETARSKAYA"
 
 msgid "E — взять: %s"
 msgstr "E — take: %s"
@@ -2040,11 +2040,11 @@ msgstr "INSPECTOR RETURNS TO BOTH FAMILIES"
 msgid "дом 12, окна четвёртого этажа"
 msgstr "Building 12, fourth floor"
 
-msgid "В 03:40 с закрытой станции «Тихая» поступил последний доклад. Под записью обходчика в журнале стоят две одинаковые подписи.\n\nВ 04:12 в доме № 12 открылись двери двух квартир. Жильцы обеих назвали пришедшего своим мужем. При опросе мужчины дали одинаковые показания, вплоть до просьбы говорить тише.\n\nВ одной из квартир спала дочь. В другой детской комнаты никогда не было."
-msgstr "The last transmission from the closed Tikhaya station came at 03:40. Two identical signatures appear beneath the inspector's entry in the log.\n\nAt 04:12 the doors of two flats in Building 12 opened. Both residents identified the man who came home as their husband. The two men gave identical statements, down to a request to keep our voices low.\n\nIn one flat a daughter was asleep. The other had never had a child's bedroom."
+msgid "В 03:40 с закрытой станции «Пролетарская» поступил последний доклад. Под записью обходчика в журнале стоят две одинаковые подписи.\n\nВ 04:12 в доме № 12 открылись двери двух квартир. Жильцы обеих назвали пришедшего своим мужем. При опросе мужчины дали одинаковые показания, вплоть до просьбы говорить тише.\n\nВ одной из квартир спала дочь. В другой детской комнаты никогда не было."
+msgstr "The last transmission from the closed Proletarskaya station came at 03:40. Two identical signatures appear beneath the inspector's entry in the log.\n\nAt 04:12 the doors of two flats in Building 12 opened. Both residents identified the man who came home as their husband. The two men gave identical statements, down to a request to keep our voices low.\n\nIn one flat a daughter was asleep. The other had never had a child's bedroom."
 
-msgid "НА «ТИХОЙ» ПРЕКРАТИЛИ НАБОР ОБХОДЧИКОВ"
-msgstr "TIKHAYA STOPS RECRUITING INSPECTORS"
+msgid "НА «ПРОЛЕТАРСКОЙ» ПРЕКРАТИЛИ НАБОР ОБХОДЧИКОВ"
+msgstr "PROLETARSKAYA STOPS RECRUITING INSPECTORS"
 
 msgid "внутренний засов"
 msgstr "The inner bolt"
@@ -2079,8 +2079,8 @@ msgstr "Shift %d"
 msgid "Пап, он всю ночь просидел у лифта. Я не открыла. Я ведь правильно сделала?"
 msgstr "Dad, he sat by the lift all night. I didn't open the door. I did the right thing, didn't I?"
 
-msgid "«Тихая». 1913 год. У стены наш половик. Я в воскресенье сам его пылесосил."
-msgstr "Tikhaya. 1913. Our doormat by the wall. I vacuumed it myself on Sunday."
+msgid "«Пролетарская». 1913 год. У стены наш половик. Я в воскресенье сам его пылесосил."
+msgstr "Proletarskaya. 1913. Our doormat by the wall. I vacuumed it myself on Sunday."
 
 msgid "К лестнице. Рация (4, ЛКМ) выдаст, где я"
 msgstr "Get to the ladder. Radio (4, LMB) gives me away"
@@ -2106,8 +2106,8 @@ msgstr "Ending 4 of 4 — On This Side"
 msgid "ДД"
 msgstr "MS"
 
-msgid "ЧЕТВЁРТЫЙ СТУК   /   СТАНЦИЯ «ТИХАЯ»"
-msgstr "THE FOURTH KNOCK   /   TIKHAYA STATION"
+msgid "ЧЕТВЁРТЫЙ СТУК   /   СТАНЦИЯ «ПРОЛЕТАРСКАЯ»"
+msgstr "THE FOURTH KNOCK   /   PROLETARSKAYA STATION"
 
 msgid "Сорок метров вниз. Досчитал до восьми. Девятая скоба тёплая."
 msgstr "Forty metres down. I counted to eight. The ninth rung is warm."
@@ -2243,3 +2243,21 @@ msgstr "Our lift indicator. How far have I walked? Three hundred metres. One flo
 
 msgid "Четвёртый этаж. От лифта налево."
 msgstr "Fourth floor. Left out of the lift."
+
+msgid "ШАХТА № 3"
+msgstr "SHAFT 3"
+
+msgid "ПОСТ ДЕЖУРНОГО"
+msgstr "DUTY POST"
+
+msgid "ЛЮК"
+msgstr "HATCH"
+
+msgid "ПИТАНИЕ"
+msgstr "POWER"
+
+msgid "СВЯЗЬ"
+msgstr "COMMS"
+
+msgid "ПРИКАЗЫ ПО СТАНЦИИ"
+msgstr "STATION ORDERS"

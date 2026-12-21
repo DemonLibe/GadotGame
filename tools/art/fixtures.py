@@ -298,7 +298,12 @@ for s in [-1,1]:
         box(k,.934,.286,.056,.031,.053,red if i==0 else rim)
 save("switchboard")
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import duty
+duty.build(box, tube, save)
+
 # Each mesh has its own origin. Lay the reusable modules out only in the working file.
 for i,o in enumerate(bpy.context.scene.objects):
     o.location=((i%4)*8,(i//4)*23,0)
-bpy.ops.wm.save_as_mainfile(filepath=str(library/'Tikhaya.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(library/'Proletarskaya.blend'),compress=True)

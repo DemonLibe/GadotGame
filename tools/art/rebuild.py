@@ -196,6 +196,15 @@ def convert(src):
             process_rig(src, target)
         bpy.ops.import_scene.gltf(filepath=str(target if animated else src),
              disable_bone_shape=True,merge_vertices=not animated,import_pack_images=True)
+    if src.stem == "line_scheme_board":
+        # The previous glTF contains the old station name baked into its atlas.
+        board = next(img for img in bpy.data.images if img.name.startswith("line_scheme"))
+        path = Path(__file__).resolve().parents[2] / "assets/hope_light_assets_extra/textures/line_scheme.png"
+        replacement = bpy.data.images.load(str(path))
+        board.user_remap(replacement)
+        bpy.data.images.remove(board)
+        replacement.name = "line_scheme"
+        replacement.pack()
     if not animated:
         done=set()
         for obj in bpy.context.scene.objects:

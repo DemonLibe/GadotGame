@@ -1,6 +1,6 @@
 class_name LowerLine
 extends Node3D
-## Старая «Тихая» — дореволюционная линия рядом с тоннелем. Вход — пролом в правой стене тоннеля у ПК 2,
+## Старая «Пролетарская» — дореволюционная линия рядом с тоннелем. Вход — пролом в правой стене тоннеля у ПК 2,
 ## за ним короткий кирпичный ход. Каждую смену она собирается заново: от входа по сетке клеток прорастают кирпичные
 ## коридоры с развилками и петлями; в тупиках — залы с колоннами, в самой дальней точке — старая платформа.
 ## Отдаёт существам навигацию (is_walkable, next_waypoint, axis_at), а карте — обойдённые клетки.
@@ -334,7 +334,9 @@ func _decorate(c: Vector2i, root: Node3D) -> void:
 			frame.origin -= center(c)
 			var arch := ExtModels.fixture(root, "old_arch", frame.origin + frame.basis.z * 0.19, frame.basis.get_euler().y)
 			Geo.box(arch, Vector3(0, 2.52, 0), Vector3(1.45, 0.48, 0.09), ProcTex.flat(Color(0.135, 0.16, 0.15)), false)
-			Geo.label(arch, Vector3(0, 2.52, 0.052), tr("СТ. ТИХАЯ\n1913"), 0, 49, Color(0.85, 0.8, 0.65), true, 0.0038).font = HudWidgets.oswald(600)
+			var old_sign := Geo.label(arch, Vector3(0, 2.52, 0.052), tr("СТ. ПРОЛЕТАРСКАЯ\n1913"), 0, 49, Color(0.85, 0.8, 0.65), true, 0.0038)
+			old_sign.font = HudWidgets.oswald(600)
+			Geo.fit_label(old_sign, 1.33)
 			Geo.box(arch, Vector3(0, 0.007, 1.0), Vector3(2.7, 0.014, 0.16), ProcTex.flat(Color(0.6, 0.5, 0.12), 0.7), false)
 
 

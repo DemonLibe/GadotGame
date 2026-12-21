@@ -43,6 +43,7 @@ func _run() -> void:
 	_clearance(main.level)
 	var player = main.player
 	player.input_locked = false
+	await _check_post(main)
 	player.global_position = Vector3(-1.05, main.level.FLOOR_Y + 0.1, -34)
 	player.rotation = Vector3.ZERO
 	player.debug_look(0.0, 0.0)
@@ -95,3 +96,50 @@ func _aim(player, at: Vector3, expected) -> void:
 		await physics_frame
 	print("Позиция ", player.global_position, ", цель ", player._target)
 	_check(player._target == expected, "Объект недоступен с прохода %s" % expected)
+
+
+func _check_post(main) -> void:
+	var player = main.player
+	var origin := Vector3(main.level.SHAFT_X, main.level.ROOM_Y, main.level.SHAFT_Z)
+	var post = main.level.get_node("DutyPost")
+	player.rotation = Vector3.ZERO
+	player.debug_look(0.0, 0.0)
+	Input.action_press("move_forward")
+	for tick in 160:
+		await physics_frame
+		if player.global_position.z < origin.z - 1.15:
+			break
+	Input.action_release("move_forward")
+	# После отпускания клавиши игрок ещё тормозит, а голова покачивается.
+	for tick in 20:
+		await physics_frame
+	_check(player.global_position.z < origin.z - 1.15, "Закрыт проход от входа к столу")
+	await _aim(player, main.radio.global_position + Vector3.UP * 0.10, main.radio)
+	await _aim(player, main.journal.global_position + Vector3.UP * 0.80, main.journal)
+	player.global_position = origin + Vector3(1.95, 0.06, 0.86)
+	await _aim(player, main.phone.global_position, main.phone)
+	var letter = null
+	for obj in get_nodes_in_group("day_objects"):
+		if obj.get("note_id") == "masha":
+			letter = obj
+			break
+	_check(letter != null, "Письмо не появилось")
+	if letter:
+		player.global_position = origin + Vector3(-1.94, 0.06, 0.34)
+		await _aim(player, letter.global_position + Vector3.UP * 0.04, letter)
+	player.global_position = origin + Vector3(0, 0.06, 1.69)
+	await _aim(player, origin + Vector3(0, 0.063, 0.47), main.hatch)
+	var closed: Color = post._lid.emission
+	var stopped: Color = post._power.emission
+	main.hatch.set_open(true)
+	main.generator.run()
+	await process_frame
+	await process_frame
+	_check(post._lid.emission != closed, "Не сработал индикатор люка")
+	_check(post._power.emission != stopped, "Не сработал индикатор питания")
+	main.hatch.set_open(false)
+	main.generator.stall()
+	await process_frame
+	await process_frame
+	_check(post._lid.emission == closed and post._power.emission == stopped, "Показания пульта не сбрасываются")
+	print("POST ", "FAIL" if failed else "OK")

@@ -65,6 +65,16 @@ static func label(parent: Node, pos: Vector3, text: String, yaw_deg: float, font
 	return l
 
 
+## Масштаб под самую длинную строку локализованной надписи. Ширина задана в метрах.
+static func fit_label(sign_text: Label3D, width: float) -> void:
+	var longest := 0.0
+	for line in sign_text.text.split("\n"):
+		var size := sign_text.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, sign_text.font_size)
+		longest = maxf(longest, size.x)
+	if longest > 0.0:
+		sign_text.pixel_size = minf(sign_text.pixel_size, width / longest)
+
+
 static func _add(parent: Node, mesh: Mesh, pos: Vector3, mat: Material, basis: Basis) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
