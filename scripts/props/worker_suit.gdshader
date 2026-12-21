@@ -17,7 +17,7 @@ void fragment() {
 	vec3 cloth = mix(suit, vec3(0.62, 0.62, 0.55), stripe);
 	vec3 skin = texture(skin_tex, UV).rgb * vec3(0.36, 0.33, 0.32);
 	bool head = h > 1.5;
-	ALBEDO = head ? skin : cloth;
+	ALBEDO = (head ? skin : cloth) * COLOR.rgb;
 	ROUGHNESS = head ? 0.75 : 0.95;
 	SPECULAR = 0.2;
 }

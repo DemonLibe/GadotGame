@@ -6,16 +6,17 @@ extends RefCounted
 const TRASH := "res://models/trash/trash.glb"
 const METRO := "res://models/metro_psx/metro.glb"
 const HUNTSMAN := "res://models/huntsman/huntsman.fbx"
-const TRASH_SCALE := 0.4  # в наборе всё вдвое-втрое крупнее жизни
-
-## Мусор по местам: что валяется в тоннеле, на станции и в старой линии.
-const TUNNEL_TRASH := ["News_1", "News_2", "News_3", "Paper_1", "Paper_2", "Can_1_Crushed", "Can_3_Crushed", "Can_5_Crushed",
-	"Flat_Can_1", "Flat_Can_2", "GlassBottle_1_Broken", "GlassBottle_3_Broken", "Glass_Shards_1", "Tin_1", "Tin_3",
-	"Wooden_Plank_1", "Wooden_Plank_2", "Sheet_Metal_1", "Brick_1", "Brick_2", "Concrete_Debris_1", "TrashBag_1", "CardboardBox_2"]
-const STATION_TRASH := ["News_Stack", "News_2", "Paper_1", "Can_2_Crushed", "Flat_Can_3", "TrashBag_2", "CardboardBox_1",
-	"CardboardBox_3", "Glass_Shards_2", "GlassBottle_2", "Tin_2"]
-const OLD_TRASH := ["Brick_1", "Brick_2", "Concrete_Debris_1", "Concrete_Debris_2", "Rebar", "Wooden_Plank_3",
-	"Sheet_Metal_2", "Glass_Shards_1", "GlassBottle_4_Broken", "Tin_4", "Cinder_Block_1", "Paper_2"]
+## Длина предмета в метрах. В исходной коллекции у газеты и мешка один масштаб.
+const TRASH_SIZE := {
+	"Can": 0.115, "Flat": 0.135, "GlassBottle": 0.235, "Glass": 0.27, "Tin": 0.125,
+	"Paper": 0.27, "News": 0.37, "News_Stack": 0.295, "Wooden": 0.78, "Brick": 0.23,
+	"Concrete": 0.32, "Cinder": 0.34, "Sheet": 0.39, "Rebar": 0.46, "TrashBag": 0.49,
+	"CardboardBox": 0.37, "Pills": 0.073,
+}
+const PAPER := ["News_1", "News_2", "Paper_1", "Paper_2"]
+const CANS := ["Can_1_Crushed", "Can_3_Crushed", "Flat_Can_2", "Tin_1", "Tin_3"]
+const RUBBLE := ["Brick_1", "Brick_2", "Concrete_Debris_1", "Concrete_Debris_2", "Glass_Shards_1"]
+const SCRAP := ["Wooden_Plank_1", "Wooden_Plank_2", "Sheet_Metal_1", "Rebar", "Cinder_Block_1"]
 
 static var _templates := {}
 
@@ -45,23 +46,43 @@ static func piece(path: String, node_name: String) -> Node3D:
 	return src.duplicate() as Node3D
 
 
-## Кусок мусора на полу: деталь набора, уменьшенная до жизненного размера.
-static func trash(parent: Node, node_name: String, pos: Vector3, yaw: float, scale := 1.0) -> Node3D:
+## Детали Blender имеют единственную сетку с началом в монтажной точке.
+## Разделяем ресурс между секциями, без дополнительного корневого узла на каждом экземпляре.
+static func fixture(parent: Node, id: String, pos := Vector3.ZERO, yaw := 0.0, distance := 48.0) -> MeshInstance3D:
+	var path := "res://models/station/%s.glb" % id
+	var src := _template(path).get_child(0) as MeshInstance3D
+	var item := MeshInstance3D.new()
+	item.name = id
+	item.mesh = src.mesh
+	item.transform = Transform3D(Basis(Vector3.UP, yaw), pos) * src.transform
+	item.visibility_range_end = distance
+	item.visibility_range_end_margin = 3.0
+	parent.add_child(item)
+	return item
+
+
+## Габариты считаются в системе исходного набора. Дно на 3 мм выше поверхности
+## защищает бумагу и осколки от мерцания на полу. Луч взаимодействия проходит насквозь.
+static func trash(parent: Node, node_name: String, pos: Vector3, yaw: float, scale := 1.0) -> MeshInstance3D:
 	if not ok(TRASH):
 		return null
-	var p := piece(TRASH, node_name)
-	if p == null:
+	var src := _template(TRASH).get_node_or_null(NodePath(node_name)) as MeshInstance3D
+	if src == null:
+		push_warning("Missing prop " + node_name)
 		return null
-	var holder := Node3D.new()
-	holder.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * TRASH_SCALE * scale), pos)
-	parent.add_child(holder)
-	var inner := Node3D.new()
-	holder.add_child(inner)
-	inner.add_child(p)
-	# Дном на пол: детали в наборе стоят кто выше, кто ниже нуля.
-	var box := Geo.mesh_bounds(holder)
-	inner.position = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z)
-	return holder
+	var box := src.transform * src.get_aabb()
+	var span := float(TRASH_SIZE.get(node_name, TRASH_SIZE.get(node_name.get_slice("_", 0), 0.21)))
+	var k := span * scale / maxf(box.get_longest_axis_size(), 0.001)
+	var pivot := Vector3(box.get_center().x, box.position.y, box.get_center().z)
+	var item := MeshInstance3D.new()
+	item.mesh = src.mesh
+	item.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * k), pos + Vector3.UP * 0.003) \
+		* Transform3D(Basis.IDENTITY, -pivot) * src.transform
+	item.visibility_range_end = clampf(span * 70.0, 12.0, 32.0)
+	item.visibility_range_end_margin = 1.5
+	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(item)
+	return item
 
 
 ## Деталь станции Metro PSX, поставленная дном на ноль и центром в ноль (для скамей, урны, схемы, плакатов).

@@ -27,7 +27,6 @@ var _body: Node3D
 
 func _ready() -> void:
 	add_to_group("generators")
-	var yellow := ProcTex.flat(Color(0.62, 0.48, 0.12), 0.6, 0.4)
 	var dark := ProcTex.flat(Color(0.08, 0.08, 0.08), 0.8)
 	var steel := ProcTex.flat(Color(0.3, 0.31, 0.3), 0.5, 0.7)
 	# Рама на полозьях.
@@ -35,8 +34,7 @@ func _ready() -> void:
 	Geo.box(self, Vector3(0.42, 0.04, 0), Vector3(0.08, 0.08, 1.1), steel, false)
 	_body = Node3D.new()
 	add_child(_body)
-	Geo.box(_body, Vector3(0, 0.42, 0.05), Vector3(0.8, 0.66, 0.9), yellow, false)
-	Geo.box(_body, Vector3(0, 0.8, -0.15), Vector3(0.6, 0.12, 0.45), yellow, false)  # бак
+	ExtModels.fixture(_body, "diesel")
 	Geo.cylinder(_body, Vector3(0.18, 0.9, -0.15), 0.05, 0.06, dark)  # крышка бака
 	Geo.cylinder(_body, Vector3(-0.3, 0.95, -0.35), 0.04, 0.5, steel)  # выхлоп
 	for i in 6:
@@ -51,7 +49,7 @@ func _ready() -> void:
 	_lamp_mat = ProcTex.emissive(Color(1.0, 0.2, 0.1), 2.0)
 	Geo.sphere(_body, Vector3(0.12, 0.62, 0.52), 0.025, _lamp_mat)
 	Geo.box(_body, Vector3(0.12, 0.48, 0.53), Vector3(0.1, 0.03, 0.03), dark, false)
-	Geo.label(_body, Vector3(0, 0.9, 0.506), tr("ДГ-4 РЕЗЕРВ") if reserve else tr("ДГ-12"), 0, 30, Color(0.1, 0.1, 0.1), true, 0.003)
+	Geo.label(_body, Vector3(0, 0.84, 0.458), tr("ДГ-4 РЕЗЕРВ") if reserve else tr("ДГ-12"), 0, 30, Color(0.87, 0.82, 0.69), true, 0.0025)
 	Geo.collider_box(self, Vector3(0.85, 1.0, 1.1), Vector3(0, 0.5, 0))
 	_engine = AudioStreamPlayer3D.new()
 	_engine.stream = Sfx.engine()

@@ -13,14 +13,11 @@ var _dust: CPUParticles3D
 
 
 func _ready() -> void:
-	Geo.box(self, Vector3(0, 0, 0.12), Vector3(0.9, 0.9, 0.24), ProcTex.flat(Color(0.28, 0.31, 0.3), 0.55, 0.6), false)
+	ExtModels.fixture(self, "vent", Vector3.ZERO, 0.0, 32.0)
 	_filter_mat = ProcTex.flat(Color.WHITE, 0.95)
 	Geo.box(self, Vector3(0, 0, 0.245), Vector3(0.76, 0.76, 0.01), _filter_mat, false)
-	var slat := ProcTex.flat(Color(0.2, 0.21, 0.21), 0.5, 0.7)
-	for i in 7:
-		Geo.box(self, Vector3(0, -0.33 + i * 0.11, 0.265), Vector3(0.8, 0.035, 0.03), slat, false)
 	_lamp_mat = ProcTex.emissive(Color.RED, 2.0)
-	Geo.sphere(self, Vector3(0.36, 0.38, 0.25), 0.025, _lamp_mat)
+	Geo.sphere(self, Vector3(0.36, 0.38, 0.282), 0.025, _lamp_mat)
 	Geo.label(self, Vector3(0, 0.56, 0.245), vent_name, 0, 36, Color(0.9, 0.85, 0.6), true)
 	Geo.collider_box(self, Vector3(0.9, 0.9, 0.3), Vector3(0, 0, 0.15))
 
@@ -51,7 +48,7 @@ func set_dirty(value: bool) -> void:
 	_progress = 0.0
 	if not is_node_ready():
 		return
-	_filter_mat.albedo_color = Color(0.2, 0.17, 0.13) if dirty else Color(0.9, 0.9, 0.85)
+	_filter_mat.albedo_color = Color(0.2, 0.17, 0.13) if dirty else Color(0.58, 0.57, 0.49)
 	var c := Color(1.0, 0.15, 0.1) if dirty else Color(0.2, 1.0, 0.3)
 	_lamp_mat.albedo_color = c
 	_lamp_mat.emission = c

@@ -480,8 +480,7 @@ func _spawn_net_kit_props() -> void:
 		k.call(level.net, "common/puddle_decal", Vector3(Level.TUN_CX - 0.9, fy + 0.012, z), randf() * TAU)
 		z -= randf_range(30.0, 60.0)
 	_kit_light_prop("04_cast_iron_tunnel/tunnel_signal", Vector3(Level.TUN_CX + 1.75, fy + 2.0, Level.GRATE_Z + 6.0), -PI / 2, level.net)
-	# Служебные комнаты: у каждой своё назначение — обстановка вдоль стен, середина свободна
-	# (там лежат кости, записка и находки). Подстилка под кости — везде.
+	# Середина комнат свободна для записок и находок.
 	for room in level.rooms:
 		_furnish_room(room)
 
@@ -498,12 +497,21 @@ func _furnish_room(room: Dictionary) -> void:
 		var m: Node3D = ProcTex.kit_model(level.net, path)
 		m.transform = Transform3D(b * Basis(Vector3.UP, yaw), c + b * local)
 	var junk := func(name: String, local: Vector3, scale := 1.0) -> void:
-		ExtModels.trash(level.net, name, c + b * local, randf() * TAU, scale)
+		ExtModels.trash(level.net, name, c + b * local, b.get_euler().y + 0.09, scale)
+	# Защитная полоса по трём стенам, без порога на входе.
+	var border := ProcTex.flat(Color(0.18, 0.21, 0.19), 0.82)
+	var enamel := ProcTex.paint(Color(0.22, 0.34, 0.29), "service_green")
+	for side in [-1, 0, 1]:
+		var width := hw * 2.0 if side == 0 else hd * 2.0
+		var basis := b * Basis(Vector3.UP, -side * PI / 2)
+		var wall := c + b * (Vector3(0, 0, -hd) if side == 0 else Vector3(hw * side, 0, 0))
+		if kind["theme"] in ["bytovka", "medpunkt", "office"]:
+			Geo.box(level.net, wall + Vector3.UP * 0.555, Vector3(width, 1.11, 0.032), enamel, false, basis)
+			Geo.box(level.net, wall + Vector3.UP * 1.11, Vector3(width, 0.045, 0.055), border, false, basis)
+		Geo.box(level.net, wall + Vector3.UP * 0.053, Vector3(width, 0.106, 0.08), border, false, basis)
 	var back := -hd + 0.3     # у задней стены
 	var left := -hw + 0.45    # у левой
 	var right := hw - 0.45    # у правой
-	if kind["theme"] != "genroom":
-		put.call("05_service_room/remains_bedding", Vector3(0.6, 0.0, -1.1), 0.0)
 	match str(kind["theme"]):
 		"genroom":  # генераторная: дизель посередине (его ставит main), бочки, канистра, кабель, табличка
 			put.call("common/fuel_barrel", Vector3(left, 0.0, back + 0.2), 0.3)
@@ -514,7 +522,7 @@ func _furnish_room(room: Dictionary) -> void:
 		"bytovka":  # бытовка: кровати, стол с плиткой, полка
 			put.call("05_service_room/iron_bed", Vector3(left, 0.0, -0.4), 0.0)
 			if hw > 2.2:
-				put.call("05_service_room/iron_bed", Vector3(left + 1.05, 0.0, back + 1.0), 0.0)
+				put.call("05_service_room/iron_bed", Vector3(left + 1.10, 0.0, back + 1.0), 0.0)
 			put.call("05_service_room/small_table", Vector3(right, 0.0, back + 0.3), -PI / 2)
 			put.call("01_duty_room/stove_kettle", Vector3(right, 0.72, back + 0.3), -PI / 2)
 			put.call("05_service_room/stool", Vector3(right - 0.6, 0.0, back + 0.5), 0.4)
@@ -528,7 +536,7 @@ func _furnish_room(room: Dictionary) -> void:
 			put.call("common/wooden_pallet", Vector3(left + 0.2, 0.0, 0.6), PI / 2)
 			junk.call("CardboardBox_1", Vector3(left + 0.2, 0.14, 0.4))
 			junk.call("CardboardBox_3", Vector3(left + 0.3, 0.14, 1.0))
-			put.call("06_old_line/wooden_barrel", Vector3(left, 0.0, back + 0.4), 0.0)
+			put.call("06_old_line/wooden_barrel", Vector3(left, 0.0, back + 0.97), 0.0)
 		"workshop":  # мастерская: верстак, щит с инструментом, кабельный барабан
 			put.call("03_platform/tool_board", Vector3(-1.2, 0.9, -hd + 0.15), 0.0)
 			put.call("05_service_room/small_table", Vector3(left, 0.0, -0.2), PI / 2)
@@ -547,9 +555,9 @@ func _furnish_room(room: Dictionary) -> void:
 			put.call("common/wall_poster_safety", Vector3(-0.8, 1.5, -hd + 0.02), 0.0)
 			junk.call("Pills_1", Vector3(right, 0.72, back + 0.2), 0.8)
 		"shield":  # щитовая: трубы, таблички «Опасно», огнетушитель, стеллаж
-			put.call("common/pipe_run_4m", Vector3(-hw + 0.02, 1.4, 1.6), 0.0)
-			put.call("common/danger_sign", Vector3(-0.6, 1.6, -hd + 0.02), 0.0)
-			put.call("common/danger_sign", Vector3(0.6, 1.6, -hd + 0.02), 0.0)
+			put.call("common/pipe_run_4m", Vector3(-hw + 0.02, 1.4, 2.0), 0.0)
+			ExtModels.fixture(level.net, "switchboard", c + b * Vector3(-0.3, 0, -hd + 0.01), b.get_euler().y)
+			put.call("common/danger_sign", Vector3(0.83, 1.6, -hd + 0.02), 0.0)
 			put.call("common/fire_extinguisher", Vector3(right, 0.0, hd - 0.5), -PI / 2)
 			put.call("01_duty_room/shelf_rack", Vector3(right - 0.1, 0.0, -0.8), -PI / 2)
 			put.call("common/cable_drum", Vector3(left + 0.3, 0.0, back + 0.6), 0.0)
@@ -565,53 +573,78 @@ func _furnish_room(room: Dictionary) -> void:
 			junk.call("News_Stack", Vector3(-1.6, 0.72, back + 0.3), 0.6)
 
 
-## Мусор (Trash and Debris) и станционное (Metro PSX) на станции: стоит всё время, как стены.
+## Первый проход от лестницы к ключу остаётся пустым. Следы людей — у урны и под скамьёй.
 func _spawn_ext_props() -> void:
-	if not ExtModels.ok(ExtModels.TRASH):
-		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1913
 	var fy := Level.FLOOR_Y
-	# Станция: мусор по платформе.
-	for i in 7:
-		var pos := Vector3(rng.randf_range(-2.6, -0.8), fy, rng.randf_range(-48.5, -31.5))
-		ExtModels.trash(level, ExtModels.STATION_TRASH[rng.randi_range(0, ExtModels.STATION_TRASH.size() - 1)], pos, rng.randf() * TAU)
-	if not ExtModels.ok(ExtModels.METRO):
-		return
-	# Станция: скамья и урна у западной стены, схема линий и плакаты — на восточной.
-	ExtModels.metro_prop(level, "Chair", Vector3(-2.65, fy, -33.6), PI / 2, 1.9)
-	ExtModels.metro_prop(level, "trash_can", Vector3(-2.65, fy, -35.4), 0.0, 0.75)
-	ExtModels.metro_prop(level, "metro_map", Vector3(2.97, fy + 1.0, -38.2), -PI / 2, 1.2)
-	ExtModels.metro_prop(level, "Poster_02", Vector3(2.97, fy + 1.2, -46.6), -PI / 2, 0.9)
-	ExtModels.metro_prop(level, "Poster_05", Vector3(-2.97, fy + 1.2, -39.6), PI / 2, 0.9)
+	ExtModels.metro_prop(level, "trash_can", Vector3(-2.61, fy, -35.55), 0.0, 0.75)
+	Geo.solid(level, Vector3(-2.61, fy + 0.37, -35.55), Vector3(0.52, 0.74, 0.52))
+	ExtModels.metro_prop(level, "metro_map", Vector3(2.94, fy + 1.0, -38.2), -PI / 2, 1.2)
+	ProcTex.kit_model(level, "common/line_scheme_board", Vector3(2.965, fy + 1.63, -46.6), -PI / 2)
+	ProcTex.kit_model(level, "common/wall_poster_schedule", Vector3(-2.965, fy + 1.61, -40.05), PI / 2)
+	for spec in [["TrashBag_2", -2.63, -34.98, 1.2], ["Paper_2", -2.25, -35.3, 0.35],
+			["Flat_Can_3", -2.18, -35.65, 1.25], ["Can_2_Crushed", -2.47, -40.26, 0.5],
+			["News_Stack", -2.66, -41.0, 0.04], ["Glass_Shards_2", -2.6, -45.65, -0.5]]:
+		ExtModels.trash(level, spec[0], Vector3(spec[1], fy, spec[2]), spec[3])
+	ExtModels.trash(level, "News_2", Vector3(-2.68, fy + 0.474, -40.86), 1.44)
 
 
-## Мусор по сети тоннелей: у стен, не на рельсах; в комнатах — газета или банка у двери.
+## В каждом месте — одна причина появления мусора. Ветхая кладка, старый ремонт или чей-то обед.
+## Координаты вдоль штольни, проверяем тот же план стен, что для ящиков и вентблоков.
 func _spawn_net_ext_props() -> void:
-	if not ExtModels.ok(ExtModels.TRASH):
-		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = level.net_seed + 1913
-	var fy := Level.FLOOR_Y
-	var parent := level.net
-	var z := Level.TUN_Z0 - 4.0
-	while z > Level.GRATE_Z + 3.0:
-		if rng.randf() < 0.6:
-			var side := -1.0 if rng.randf() < 0.5 else 1.0
-			var pos := Vector3(Level.TUN_CX + side * rng.randf_range(1.15, 1.45), fy, z + rng.randf_range(-1.5, 1.5))
-			ExtModels.trash(parent, ExtModels.TUNNEL_TRASH[rng.randi_range(0, ExtModels.TUNNEL_TRASH.size() - 1)], pos, rng.randf() * TAU)
-		z -= rng.randf_range(7.0, 14.0)
-	for i in Level.BRANCHES.size():
-		var along := Level.JUNCTION_BRANCH + 2.0
-		while along < float(Level.BRANCHES[i]["length"]) - 3.0:
-			if rng.randf() < 0.5:
-				var pos := level.floor_point(i, along, (-1.0 if rng.randf() < 0.5 else 1.0) * rng.randf_range(1.0, 1.3))
-				ExtModels.trash(parent, ExtModels.TUNNEL_TRASH[rng.randi_range(0, ExtModels.TUNNEL_TRASH.size() - 1)], pos, rng.randf() * TAU)
-			along += rng.randf_range(7.0, 12.0)
-	for room in level.rooms:
-		var c: Vector3 = room["center"]
-		var b: Basis = room["basis"]
-		ExtModels.trash(parent, ["News_1", "Paper_2", "Can_4_Crushed", "Tin_2"][rng.randi_range(0, 3)], c + b * Vector3(rng.randf_range(-0.4, 0.4), 0, 1.2), rng.randf() * TAU)
+	var occupied := {}
+	for slots in [VENT_SPOTS, HIDEOUT_SPOTS, WALL_TASK_SPOTS]:
+		for s in slots:
+			var t: int = s[0]
+			occupied[Vector2i(t, roundi(s[2]))] = true
+	for crate in CRATE_SPOTS:
+		occupied[Vector2i(crate[0], roundi(crate[1]))] = true
+	for t in range(-1, Level.BRANCHES.size()):
+		var end := level.tunnel_length(t)
+		var dist := 16.0
+		while dist < end - 6.0:
+			var along := Level.TUN_Z0 - dist if t < 0 else dist
+			var side := 1 if rng.randi() % 2 else -1
+			if level.is_plain(t, along, side, 2.8) and _clear_verge(t, along, occupied):
+				_litter_patch(t, along, side, rng)
+			dist += rng.randf_range(14.0, 27.0)
+		# Видимые опоры у входов в штольни и вдоль перегона. Отступаем от дверей и развилок.
+		var dir := Vector3.FORWARD if t < 0 else Level.branch_dir(t)
+		var yaw := atan2(-dir.x, -dir.z)
+		dist = 5.0 if t < 0 else 14.0
+		while dist < end - 4.0:
+			var along := Level.TUN_Z0 - dist if t < 0 else dist
+			if level.is_plain(t, along, 0, 2.5) and _clear_verge(t, along, occupied):
+				ExtModels.fixture(level.net, "hoop", level.floor_point(t, along), yaw, 42.0)
+			dist += 12.0
+
+
+func _clear_verge(t: int, along: float, occupied: Dictionary) -> bool:
+	for i in range(-2, 3):
+		if occupied.has(Vector2i(t, roundi(along) + i)):
+			return false
+	return t >= 0 or (absf(along - Trolley.HOME_Z) > 3.0 and absf(along - CART_DAY3_Z) > 3.0)
+
+
+func _litter_patch(t: int, along: float, side: int, rng: RandomNumberGenerator) -> void:
+	var dir := Vector3.FORWARD if t < 0 else Level.branch_dir(t)
+	var angle := atan2(-dir.x, -dir.z)
+	var pool: Array = [ExtModels.RUBBLE, ExtModels.SCRAP, ExtModels.PAPER][rng.randi_range(0, 2)]
+	for i in rng.randi_range(2, 3):
+		var id: String = pool[rng.randi_range(0, pool.size() - 1)]
+		var lateral := side * rng.randf_range(1.33, 1.41)
+		var at := level.floor_point(t, along + (i - 1) * 0.64, lateral)
+		# Верх решётки водостока на уровне пола. Настил в штольнях на 5 мм ниже.
+		if t >= 0:
+			at.y -= Level.BRANCH_DROP
+		var yaw := angle + rng.randf_range(-0.2, 0.2)
+		if id == "Rebar":
+			yaw += PI / 2
+		var debris := ExtModels.trash(level.net, id, at, yaw, rng.randf_range(0.84, 1.0))
+		if debris:
+			debris.add_to_group("tunnel_litter")
+		pool = ExtModels.CANS if pool == ExtModels.PAPER else ExtModels.RUBBLE
 
 
 ## Фото Маши на шкафчике меняется от смены к смене: лицо зацарапано, подпись не её рукой, потом фото нет.
@@ -1705,16 +1738,26 @@ func _setup_rooms(d: int) -> void:
 		var b: Basis = room["basis"]
 		var bones := Remains.new()
 		bones.pose = "sitting" if k % 2 == 0 else "lying"
-		bones.position = c + b * Vector3(0.6, 0, -1.0)
-		bones.basis = b * Basis(Vector3.UP, PI * 0.5 if bones.pose == "sitting" else 0.3)
+		# Сидящий опирается на дальнюю стену. Центр у входа оставляем для записки.
+		var back := -float(room["kind"]["d"]) * 0.5
+		var remains_at := Vector3(0.42, 0, back + 0.42) if bones.pose == "sitting" else Vector3(0.45, 0, -0.98)
+		bones.position = c + b * remains_at
+		bones.basis = b * Basis(Vector3.UP, -0.12 if bones.pose == "sitting" else 0.3)
 		add_child(bones)
-		_spawn_note(entry[1], c + b * Vector3(-0.7, 0, 0.3))
-		# Догорающий фонарь — единственный свет в комнате.
+		var mat_at := Vector3(remains_at.x, 0, maxf(back + 0.72, remains_at.z))
+		var bedding := ProcTex.kit_model(self, "05_service_room/remains_bedding", c + b * mat_at, b.get_euler().y, false)
+		bedding.add_to_group("day_objects")
+		_spawn_note(entry[1], c + b * Vector3(-0.22, 0.012, 0.35))
+		# Переноска освещает записку, не закрывая её для луча взаимодействия.
+		var lamp_at := c + b * Vector3(-0.40, 0, -0.19)
+		var cage := ExtModels.fixture(self, "lantern", lamp_at, b.get_euler().y - 0.25)
+		cage.add_to_group("day_objects")
+		Geo.cylinder(cage, Vector3(0, 0.196, 0), 0.074, 0.19, ProcTex.emissive(Color(1.0, 0.64, 0.25), 3.0))
 		var lamp := OmniLight3D.new()
-		lamp.position = c + b * Vector3(-1.2, 0.3, -1.2)
+		lamp.position = lamp_at + Vector3.UP * 0.26
 		lamp.light_color = Color(1.0, 0.6, 0.3)
 		lamp.omni_range = 5.5
-		lamp.light_energy = 0.5
+		lamp.light_energy = 0.84
 		lamp.add_to_group("fear_light")
 		lamp.add_to_group("cull_light")
 		lamp.add_to_group("day_objects")
@@ -2763,6 +2806,13 @@ func _smoke_test() -> void:
 	Game.ended = ok and Game.ended
 	print("SMOKE ", "OK" if Game.ended else "FAIL: финал не сработал")
 	# Дать аудиосерверу освободить активные потоки после выхода из сцены.
-	var tree := get_tree()
-	tree.create_timer(0.25).timeout.connect(tree.quit.bind(0 if Game.ended else 1))
+	_quit_after_audio(get_tree(), 0 if Game.ended else 1)
 	queue_free()
+
+
+static func _quit_after_audio(tree: SceneTree, result: int) -> void:
+	# С --fixed-fps таймер игры может закончиться до первого такта звукового потока.
+	for frame in 12:
+		await tree.process_frame
+		OS.delay_msec(15)
+	tree.quit(result)

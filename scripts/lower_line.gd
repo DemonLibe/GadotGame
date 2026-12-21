@@ -326,16 +326,16 @@ func _decorate(c: Vector2i, root: Node3D) -> void:
 		l.reparent(lamp_node, false)
 		bulb.reparent(lamp_node, false)
 		_portable_lamps.append(lamp_node)
-	# Осыпавшийся кирпич у стен.
-	for i in rng.randi_range(0, 3):
-		var p := Vector3(rng.randf_range(-1.1, 1.1), 0.08, rng.randf_range(-1.1, 1.1))
-		var b := Geo.box(root, p, Vector3(0.25, 0.12, 0.12), _m["brick"], false)
-		b.rotation = Vector3(rng.randf() * 0.4, rng.randf() * TAU, rng.randf() * 0.4)
 	_props(c, kind, root)
 	if kind == "platform":
-		# Старая платформа: край в жёлтых плитках и вывеска с «ятями».
-		Geo.box(root, Vector3(0, 0.005, -1.8), Vector3(CELL - 1.0, 0.01, 0.2), ProcTex.flat(Color(0.6, 0.5, 0.12), 0.7), false)
-		Geo.label(root, Vector3(0, 2.6, -CELL / 2.0 + WALL + 0.02), tr("СТ. ТИХАЯ\n1913"), 0, 72, Color(0.85, 0.8, 0.65), true, 0.004)
+		# Старая платформа. Каменная арка обрамляет дверь с той же стороны, что и на карте.
+		var frame := wall_mount(c, 0.0)
+		if frame.origin != Vector3.ZERO:
+			frame.origin -= center(c)
+			var arch := ExtModels.fixture(root, "old_arch", frame.origin + frame.basis.z * 0.19, frame.basis.get_euler().y)
+			Geo.box(arch, Vector3(0, 2.52, 0), Vector3(1.45, 0.48, 0.09), ProcTex.flat(Color(0.135, 0.16, 0.15)), false)
+			Geo.label(arch, Vector3(0, 2.52, 0.052), tr("СТ. ТИХАЯ\n1913"), 0, 49, Color(0.85, 0.8, 0.65), true, 0.0038).font = HudWidgets.oswald(600)
+			Geo.box(arch, Vector3(0, 0.007, 1.0), Vector3(2.7, 0.014, 0.16), ProcTex.flat(Color(0.6, 0.5, 0.12), 0.7), false)
 
 
 ## Модели из набора ассетов: в залах — остов дрезины и бочки, в коридорах — стрелочные рычаги, бочки, лужи.
@@ -352,22 +352,30 @@ func _props(c: Vector2i, kind: String, root: Node3D) -> void:
 		if kind == "hall" and not dead.is_empty() and rng.randf() < 0.6:
 			var w: Vector3 = dead[rng.randi_range(0, dead.size() - 1)]
 			ProcTex.kit_model(root, "06_old_line/handcar_wreck", w * 1.85, atan2(w.z, -w.x) + rng.randf_range(-0.2, 0.2))
+		var first := rng.randi_range(0, 3)
 		for i in rng.randi_range(1, 2):
-			var corner := Vector3(2.05 * (1.0 if rng.randf() < 0.5 else -1.0), 0.0, 2.05 * (1.0 if rng.randf() < 0.5 else -1.0))
+			var index := (first + i) % 4
+			var corner := Vector3(2.05 if index % 2 else -2.05, 0.0, 2.05 if index < 2 else -2.05)
+			# В торцевом зале освободить подходы к рычагу и двери.
+			if kind == "platform" and not dead.is_empty() and corner.dot(dead[0]) > 0.0:
+				continue
 			ProcTex.kit_model(root, "06_old_line/wooden_barrel", corner, rng.randf() * TAU)
 		if kind == "platform":
 			var w2: Vector3 = dead[0] if not dead.is_empty() else Vector3.RIGHT
 			var side := Vector3(w2.z, 0.0, -w2.x)
-			ProcTex.kit_model(root, "06_old_line/switch_lever", w2 * 2.1 + side * 1.0, atan2(-w2.x, -w2.z))
+			ProcTex.kit_model(root, "06_old_line/switch_lever", w2 * 1.93 + side * 1.52, atan2(-w2.x, -w2.z))
 		return
 	if dead.is_empty():
 		return
-	# Строительный мусор у стен: кирпич, обломки, арматура, битое стекло.
-	for i in rng.randi_range(0, 2):
-		var wd: Vector3 = dead[rng.randi_range(0, dead.size() - 1)]
-		var along := Vector3(wd.z, 0.0, -wd.x) * rng.randf_range(-1.0, 1.0)
-		ExtModels.trash(root, ExtModels.OLD_TRASH[rng.randi_range(0, ExtModels.OLD_TRASH.size() - 1)], wd * (W / 2.0 - 0.35) + along, rng.randf() * TAU)
 	var w: Vector3 = dead[rng.randi_range(0, dead.size() - 1)]
+	# Крошка только вдоль глухой стены, вдали от стрелочного рычага и подбираемых вещей.
+	if rng.randf() < 0.44:
+		var side := Vector3(w.z, 0.0, -w.x)
+		var sign_side := 1.0 if rng.randf() < 0.5 else -1.0
+		for i in rng.randi_range(1, 3):
+			var along := side * sign_side * (0.53 + 0.31 * i)
+			var id: String = ExtModels.RUBBLE[rng.randi_range(0, ExtModels.RUBBLE.size() - 1)]
+			ExtModels.trash(root, id, w * (W / 2.0 - 0.23) + along, rng.randf() * TAU, 0.81)
 	var roll := rng.randf()
 	if roll < 0.12:
 		ProcTex.kit_model(root, "06_old_line/switch_lever", w * (W / 2.0 - 0.3), atan2(-w.x, -w.z))

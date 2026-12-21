@@ -7,6 +7,7 @@ extends Node3D
 
 const FLOOR_Y := -15.0       # пол станции и тоннеля
 const TUN_CX := 1.2          # ось основного тоннеля (по ней идут рельсы)
+const BRANCH_DROP := 0.005   # отступ настила от уровня стыка с основным тоннелем
 const TUN_HW := 1.7          # полуширина прохода (невидимые стены)
 const TUN_H := 3.2
 const LEFT_X := -0.5         # TUN_CX - TUN_HW
@@ -27,7 +28,7 @@ const ROOM_H := 2.6
 ## Сюжетные комнаты (0–2 — сбоку от тоннеля, 3–5 — в тупиках первых штолен):
 ## назначение, ширина, глубина, высота, стены, пол. Остальные комнаты берут отделку отсюда же наугад.
 const ROOM_KINDS := [
-	{"theme": "bytovka", "w": 5.0, "d": 4.4, "h": 2.8, "wall": "plaster_peeling", "floor": "linoleum"},
+	{"theme": "bytovka", "w": 5.0, "d": 4.4, "h": 2.8, "wall": "paint_wall", "floor": "linoleum"},
 	{"theme": "sklad", "w": 4.6, "d": 5.4, "h": 3.0, "wall": "concrete_wet", "floor": "concrete_floor_cracked"},
 	{"theme": "workshop", "w": 6.0, "d": 4.4, "h": 3.0, "wall": "brick_soot", "floor": "concrete_floor_cracked"},
 	{"theme": "medpunkt", "w": 4.4, "d": 5.0, "h": 2.7, "wall": "tile_green", "floor": "tile_white_clean"},
@@ -746,9 +747,11 @@ func _build_room() -> void:
 	shade_mi.material_override = ProcTex.flat(Color(0.2, 0.35, 0.28), 0.4, 0.3)
 	shade_mi.position = lamp_pos + Vector3(0, 0.05, 0)
 	_into.add_child(shade_mi)
-	_add_lamp(lamp_pos - Vector3(0, 0.03, 0), Color(1.0, 0.8, 0.55), 1.5, 9.0, "ok", false, false)
+	_add_lamp(lamp_pos - Vector3(0, 0.03, 0), Color(1.0, 0.8, 0.55), 1.5, 9.0, "ok", false, "bulb")
 	# Окно на западной стене: ночь, дождь, иногда молния.
 	var wz := SHAFT_Z - 1.7
+	ExtModels.fixture(_into, "radiator", Vector3(x0 + 0.12, y, wz), PI / 2)
+	Geo.solid(_into, Vector3(x0 + 0.14, y + 0.38, wz), Vector3(0.28, 0.76, 1.5))
 	var glass := ProcTex.emissive(Color(0.05, 0.08, 0.14), 0.8)
 	Geo.box(_into, Vector3(x0 + 0.03, y + 1.8, wz), Vector3(0.02, 1.0, 1.4), glass, false)
 	for fz in [-0.72, 0.0, 0.72]:
@@ -814,8 +817,10 @@ func _build_room() -> void:
 	Geo.box(_into, Vector3(SHAFT_X - 1.62, y + 1.0, z1 - 0.08), Vector3(0.04, 0.12, 0.05), m_metal, false)
 	Geo.label(_into, Vector3(SHAFT_X - 2.0, y + 2.35, z1 - 0.07), tr("ВЫХОД"), 180, 40, Color(0.85, 0.25, 0.2))
 	Geo.box(_into, Vector3(SHAFT_X - 2.0, y + 0.006, z1 - 0.5), Vector3(0.9, 0.012, 0.6), ProcTex.flat(Color(0.25, 0.15, 0.1), 1.0), false)
-	Geo.box(_into, Vector3(x0 + 0.3, y + 0.95, SHAFT_Z + 1.6), Vector3(0.5, 1.9, 0.6), m_metal)
-	Geo.box(_into, Vector3(x0 + 0.3, y + 0.95, SHAFT_Z + 2.25), Vector3(0.5, 1.9, 0.6), m_metal)
+	for offset in [1.6, 2.25]:
+		var place := Vector3(x0 + 0.283, y, SHAFT_Z + offset)
+		ExtModels.fixture(_into, "locker", place, PI / 2)
+		Geo.solid(_into, place + Vector3.UP * 0.95, Vector3(0.51, 1.9, 0.5))
 	# На дверце шкафчика — фотография дочери.
 	Geo.box(_into, Vector3(x0 + 0.56, y + 1.45, SHAFT_Z + 1.6), Vector3(0.01, 0.17, 0.13), ProcTex.flat(Color(0.92, 0.9, 0.84), 0.9), false)
 	Geo.box(_into, Vector3(x0 + 0.566, y + 1.47, SHAFT_Z + 1.6), Vector3(0.004, 0.12, 0.11), ProcTex.flat(Color(0.55, 0.45, 0.35), 0.9), false)
@@ -849,6 +854,8 @@ func _room_sound(stream: AudioStream, pos: Vector3, volume_db: float) -> void:
 func _build_shaft() -> void:
 	var bottom := FLOOR_Y + 4.0  # потолок станции
 	var top := ROOM_Y - 0.3
+	for i in 9:
+		ExtModels.fixture(_into, "shaft_clamps", Vector3(SHAFT_X, bottom + 4.0 * i, SHAFT_Z))
 	var w := SHAFT_HALF * 2.0
 	var y := bottom
 	while y < top - 0.01:
@@ -897,19 +904,35 @@ func _build_station() -> void:
 	var portal := MeshInstance3D.new()
 	portal.mesh = Geo.portal_mesh(TUBE_R, Rect2(-3.0 - TUN_CX, y - TUBE_CY, 6.0, h), 48)
 	portal.material_override = m_tiles
+	# Обе стороны плоского портала совпадают. В карте теней дальнего фонаря они дают полосы.
+	portal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	portal.position = Vector3(TUN_CX, TUBE_CY, TUN_Z0)
 	_into.add_child(portal)
 	Geo.solid(_into, Vector3((-3.0 + LEFT_X) / 2, y + 2.0, TUN_Z0 - 0.15), Vector3(LEFT_X + 3.0, 4.0, 0.3))
 	Geo.solid(_into, Vector3((RIGHT_X + 3.3) / 2, y + 2.0, TUN_Z0 - 0.15), Vector3(3.3 - RIGHT_X, 4.0, 0.3))
-	# Свет.
-	_add_lamp(Vector3(0, y + h - 0.1, -37), Color(0.8, 0.9, 1.0), 1.5, 10.0, "ok", false)
-	_add_lamp(Vector3(0, y + h - 0.1, -46), Color(0.8, 0.9, 1.0), 1.5, 10.0, "flicker", false)
-	# Край платформы, упор, скамья, шкафчики.
-	Geo.box(_into, Vector3(0.3, y + 0.005, cz), Vector3(0.15, 0.01, 19.6), ProcTex.flat(Color(0.7, 0.6, 0.1)), false)
-	Geo.box(_into, Vector3(TUN_CX + 0.3, y + 0.3, -30.5), Vector3(1.3, 0.6, 0.3), m_rust)
-	Geo.box(_into, Vector3(-2.6, y + 0.225, -41), Vector3(0.5, 0.45, 1.6), m_wood)
-	Geo.box(_into, Vector3(-2.65, y + 0.95, -48.6), Vector3(0.5, 1.9, 0.5), m_metal)
-	Geo.box(_into, Vector3(-2.65, y + 0.95, -48.0), Vector3(0.5, 1.9, 0.5), m_metal)
+	# Опоры и имя станции видны со схода с лестницы. Нижний край вывески выше головы.
+	ExtModels.fixture(_into, "platform_trim", Vector3(0, y, cz))
+	for at in [-34.6, -39.4, -44.3, -48.9]:
+		ExtModels.fixture(_into, "truss", Vector3(0, y, at))
+	var signboard := ExtModels.fixture(_into, "station_board", Vector3(-0.88, y, -41.7))
+	for side in [-1, 1]:
+		var face := 0.0 if side == 1 else 180.0
+		var letters := Geo.label(signboard, Vector3(0.16, 2.92, side * 0.082), tr("ТИХАЯ"), face, 75, Color(0.87, 0.83, 0.7), false, 0.0038)
+		letters.font = HudWidgets.oswald(600)
+		Geo.label(signboard, Vector3(-0.942, 2.92, side * 0.082), "08", face, 44, Color(0.98, 0.67, 0.26), false, 0.0038).font = HudWidgets.mono()
+	# Светящиеся трубки на кронштейнах и тёмные кабельные каналы.
+	for at in [-37.0, -46.0]:
+		var mode := "flicker" if at == -46.0 else "ok"
+		var porcelain := _add_lamp(Vector3(0, y + 3.9, at), Color(0.8, 0.9, 1.0), 1.5, 10.0, mode, false, "tubes")
+		Geo.box(_into, Vector3(0, y + 3.945, at), Vector3(1.46, 0.094, 0.36), m_metal, false)
+		for dz in [-0.08, 0.08]:
+			Geo.cylinder(_into, Vector3(0, y + 3.858, at + dz), 0.024, 1.32, porcelain, Basis(Vector3.FORWARD, PI / 2))
+	# Скамья и шкафы не выступают на путь к генератору.
+	ExtModels.fixture(_into, "bench", Vector3(-2.70, y, -40.5), PI / 2)
+	Geo.solid(_into, Vector3(-2.70, y + 0.4, -40.5), Vector3(0.47, 0.8, 1.7))
+	for at in [-48.68, -48.10]:
+		ExtModels.fixture(_into, "locker", Vector3(-2.7, y, at), PI / 2)
+		Geo.solid(_into, Vector3(-2.7, y + 0.95, at), Vector3(0.5, 1.9, 0.5))
 	# Таблички.
 	Geo.label(_into, Vector3(-2.98, y + 2.9, -40), tr("СТАНЦИЯ «ТИХАЯ»"), 90, 64, Color(0.2, 0.2, 0.25), true)
 	Geo.box(_into, Vector3(-2.99, y + 1.6, -37.5), Vector3(0.02, 0.9, 0.8), ProcTex.flat(Color(0.75, 0.72, 0.62)), false)
@@ -991,7 +1014,7 @@ func _tube_piece(parent: Node3D, s0: float, s1: float, lowered := 0.0) -> void:
 	parent.add_child(tube)
 	var chord := _tube_half(FLOOR_Y) * 2.0
 	Geo.box(parent, Vector3(0, -0.15 - lowered, mid), Vector3(chord, 0.3, length), m_floor)
-	Geo.box(parent, Vector3(-1.25, 0.003 - lowered, mid), Vector3(0.28, 0.01, length), ProcTex.flat(Color(0.06, 0.06, 0.07), 0.3), false)
+	Geo.box(parent, Vector3(-1.25, -0.003 - lowered, mid), Vector3(0.28, 0.01, length), ProcTex.drain(), false)
 	Geo.solid(parent, Vector3(-TUN_HW - 0.15, 2.0, mid), Vector3(0.3, 4.0, length))
 	Geo.solid(parent, Vector3(TUN_HW + 0.15, 2.0, mid), Vector3(0.3, 4.0, length))
 	var along := Basis(Vector3.RIGHT, PI / 2)
@@ -1249,7 +1272,7 @@ func _build_end_room(index: int) -> void:
 
 
 static func _kit_or(name: String, fallback: Material) -> Material:
-	var tint := Color(0.6, 0.58, 0.55) if name == "plaster_peeling" else Color(0.78, 0.76, 0.72)
+	var tint := Color(0.73, 0.67, 0.57) if name == "paint_wall" else Color(0.78, 0.76, 0.72)
 	return ProcTex.kit(name, tint) if name != "" and ProcTex._kit_ok(name) else fallback
 
 
@@ -1259,7 +1282,8 @@ func _csg_room(csg: Node, center: Vector3, basis: Basis, kind: Dictionary) -> vo
 	var h := float(kind["h"])
 	var c := center + Vector3(0, h / 2, 0)
 	_csg_box(csg, Vector3(w + WALL_T * 2, h + WALL_T * 2, d + WALL_T * 2), Transform3D(basis, c), m_concrete, false)
-	_csg_box(csg, Vector3(w, h, d), Transform3D(basis, c), _kit_or(str(kind["wall"]), m_room), true)
+	# Грань выреза должна быть под настилом, иначе на полу проступает материал стен.
+	_csg_box(csg, Vector3(w, h + 0.04, d), Transform3D(basis, c - Vector3.UP * 0.02), _kit_or(str(kind["wall"]), m_room), true)
 	# Потолок — подвесными панелями (у мастерской и склада — голый бетон).
 	if kind["theme"] != "workshop" and kind["theme"] != "sklad":
 		Geo.box(_into, center + Vector3(0, h - 0.02, 0), Vector3(w - 0.02, 0.03, d - 0.02), _kit_or("ceiling_panels", m_concrete), false, basis)
@@ -1326,7 +1350,7 @@ func _build_branch(index: int) -> void:
 			var piece := Node3D.new()
 			piece.transform = Transform3D(Basis(Vector3.UP, yaw), origin)
 			_into.add_child(piece)
-			_tube_piece(piece, s, s2, 0.005)
+			_tube_piece(piece, s, s2, BRANCH_DROP)
 			s = s2
 		s = maxf(s, float(h[1]))
 	var end := origin + d * length
@@ -1483,14 +1507,15 @@ func _add_wall_lamp(pos: Vector3, inward: Vector3, mode: String) -> void:
 	var cage := ProcTex.flat(Color(0.15, 0.15, 0.15), 0.5, 0.8)
 	for k in 3:
 		Geo.box(_into, pos + inward * 0.06 + Vector3(0, -0.1 + k * 0.1, 0), Vector3(0.2, 0.012, 0.012), cage, false, basis)
-	_add_lamp(pos + inward * 0.04 + Vector3(0, 0.05, 0), Color(1.0, 0.74, 0.45), 1.1, 9.0, mode, true, false)
+	_add_lamp(pos + inward * 0.04 + Vector3(0, 0.05, 0), Color(1.0, 0.74, 0.45), 1.1, 9.0, mode, true, "bulb")
 
 
-func _add_lamp(pos: Vector3, color: Color, energy: float, light_range: float, mode: String, tunnel: bool, fixture := true) -> void:
-	if fixture:
+func _add_lamp(pos: Vector3, color: Color, energy: float, light_range: float, mode: String, tunnel: bool, fixture := "ceiling") -> StandardMaterial3D:
+	if fixture == "ceiling":
 		Geo.box(_into, pos + Vector3(0, 0.06, 0), Vector3(0.3, 0.08, 0.3), m_metal, false)
 	var bulb_mat := ProcTex.emissive(color, 3.0)
-	Geo.sphere(_into, pos - Vector3(0, 0.05, 0), 0.07, bulb_mat)
+	if fixture != "tubes":
+		Geo.sphere(_into, pos - Vector3(0, 0.05, 0), 0.07, bulb_mat)
 	var light := OmniLight3D.new()
 	light.position = pos - Vector3(0, 0.25, 0)
 	light.light_color = color
@@ -1503,3 +1528,4 @@ func _add_lamp(pos: Vector3, color: Color, energy: float, light_range: float, mo
 		bulb_mat.emission_enabled = false
 		bulb_mat.albedo_color = Color(0.15, 0.15, 0.15)
 	lamps.append({"light": light, "mat": bulb_mat, "energy": energy, "mode": mode, "tunnel": tunnel, "t": randf() * 10.0, "factor": -1.0})
+	return bulb_mat

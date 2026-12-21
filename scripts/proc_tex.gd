@@ -71,6 +71,7 @@ static func model_skin(path: String, tint: Color, roughness := 0.85, metallic :=
 		return _cache[key]
 	var m := flat(tint, roughness, metallic)
 	m.albedo_texture = load(path)
+	m.vertex_color_use_as_albedo = true
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	_cache[key] = m
 	return m
@@ -277,6 +278,18 @@ static func tubbing_triplanar() -> StandardMaterial3D:
 	m.uv1_scale = Vector3.ONE / 1.65
 	_cache["tubbing_tri"] = m
 	return m
+
+
+## Решётка поворачивается вместе с лотком, в том числе в наклонных штольнях.
+static func drain() -> StandardMaterial3D:
+	if not _cache.has("drain"):
+		var mat := kit("metal_grate").duplicate() as StandardMaterial3D
+		mat.uv1_world_triplanar = false
+		mat.uv1_scale = Vector3.ONE * 2.0
+		mat.albedo_color = Color(0.46, 0.43, 0.37)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+		_cache["drain"] = mat
+	return _cache["drain"]
 
 
 ## Кафельная плитка станции (кирпичная раскладка, затёртые швы, потёки).
