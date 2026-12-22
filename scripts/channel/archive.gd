@@ -1,0 +1,374 @@
+extends Node3D
+## Восьмая смена открывается с монитора. Не вызываем start_day, save_day и выдачу наград.
+enum Place { DEPOT, SHELTER, FLOOD, DUCT, OLD_STATION, HOME }
+var player := Player.new()
+var room: ChannelRoom
+var place := 0
+var ready_to_leave := false
+var busy := false
+var mask_on := false
+var roster := false
+var waiting := false
+var ending := ""
+var _clock := 0.0
+var _wait_time := 0.0
+var _pattern_time := 0.0
+var _prior_fear := 0.0
+var _env := Environment.new()
+var _menu := Menu.new()
+var _ui := CanvasLayer.new()
+var _visor := ColorRect.new()
+var _fade := ColorRect.new()
+var _header: Label
+var _goal: Label
+var _caption: Label
+var _dot: Label
+var _prompt: Label
+var _roster: Label
+var _caption_time := 0.0
+var _voice := AudioStreamPlayer.new()
+var _loop := AudioStreamPlayer.new()
+
+
+func _ready() -> void:
+	_prior_fear = Game.fear
+	_env.background_mode = Environment.BG_COLOR
+	_env.background_color = Color("05080a")
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.ambient_light_color = Color("849bad")
+	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_env.fog_enabled = true
+	_env.fog_light_color = Color("15242b")
+	_env.glow_enabled = true
+	var world := WorldEnvironment.new()
+	world.environment = _env
+	add_child(world)
+	add_child(player)
+	player.camera.current = true
+	player.reset_for_day(Vector3.ZERO, 0, 100)
+	player.has_radio = true
+	player.batteries = 2
+	player.bolts = 0
+	player.drain_mult = 0.25
+	player._crank_seconds = 2.0
+	Main.add_postfx(self)
+	add_child(_ui)
+	_ui.layer = 5
+	_cover(_visor)
+	_visor.material = ShaderMaterial.new()
+	_visor.material.shader = preload("res://scripts/channel/visor.gdshader")
+	_header = _label(0.048, 22, Color("ffc366"), true)
+	_goal = _label(0.098, 19, Color("eee3cf"), true)
+	_prompt = _label(0.603, 20, Color("ffce79"))
+	_roster = _label(0.69, 19, Color("ffe2aa"))
+	_caption = _label(0.81, 22, Color("fff1d2"))
+	_dot = _label(0.5, 23, Color("fff7de"))
+	_dot.text = "·"
+	_cover(_fade)
+	_fade.color = Color.BLACK
+	_voice.bus = "Voice"
+	add_child(_voice)
+	_loop.bus = "Ambience"
+	add_child(_loop)
+	add_child(_menu)
+	_menu.hide_all()
+	_menu.resume.connect(_resume)
+	_menu.main_menu.connect(_return)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_load_place(Place.DEPOT)
+
+
+func _exit_tree() -> void:
+	Game.fear = _prior_fear
+	ExtModels.clear_templates()
+
+
+func _cover(panel: ColorRect) -> void:
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui.add_child(panel)
+
+
+func _label(y: float, size: int, color: Color, left := false) -> Label:
+	var label := Label.new()
+	label.anchor_top = y
+	label.anchor_bottom = y
+	label.anchor_left = 0.04
+	label.anchor_right = 0.96
+	label.offset_top = -16
+	label.offset_bottom = 16
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_override("font", HudWidgets.oswald(500))
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color("130f0a"))
+	label.add_theme_constant_override("outline_size", 6)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(label)
+	return label
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_tree().paused = true
+		_ui.hide()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_menu.show_pause()
+	elif not ending.is_empty() and _clock > 3.4 and event.is_action_pressed("interact"):
+		_return()
+
+
+func _resume() -> void:
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_ui.show()
+	_menu.hide_all()
+
+
+func _return() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(Main.MENU_SCENE)
+
+
+func _load_place(index: int) -> void:
+	if room:
+		remove_child(room)
+		room.queue_free()
+	player.hands.stop(player)
+	place = index
+	_clock = 0
+	_wait_time = 0
+	waiting = false
+	ready_to_leave = false
+	busy = false
+	_caption.text = ""
+	_roster.text = ""
+	_voice.stop()
+	_prompt.text = ""
+	room = ChannelRoom.new()
+	add_child(room)
+	var start := room.build(index)
+	room.used.connect(_use)
+	player.input_locked = false
+	player.duct = place == Place.DUCT
+	var collider := player.get_child(0) as CollisionShape3D
+	collider.shape.height = 1.14 if player.duct else 1.75
+	collider.position.y = collider.shape.height / 2
+	player.head.position.y = Player.HEAD_CROUCH if player.duct else Player.HEAD_STAND
+	player.speed_mult = 0.61 if place == Place.FLOOD else 1.0
+	player.global_position = start
+	player.velocity = Vector3.ZERO
+	player.rotation = Vector3.ZERO
+	player.debug_look(-0.035, [0.0, 0.0, 0.0, 0.0, PI, 0.36][place])
+	_env.fog_density = [0.039, 0.022, 0.041, 0.05, 0.012, 0.012][index]
+	_env.ambient_light_energy = [0.19, 0.12, 0.21, 0.11, 0.29, 0.14][index]
+	Game.fear = [19.0, 24.0, 52.0, 67.0, 9.0, 34.0][index]
+	var names := [tr("ДЕПО"), tr("УБЕЖИЩЕ ГО"), tr("ЗАТОПЛЕННАЯ СТАНЦИЯ"), tr("ВЕНТИЛЯЦИЯ"), tr("ПРОЛЕТАРСКАЯ   /   1986"), tr("КВАРТИРА 48")]
+	_header.text = tr("СМЕНА 08") + "    /    " + names[place]
+	match place:
+		Place.DEPOT:
+			_goal.text = tr("Подай питание на путь 08. Щиток справа между вагонами.")
+			_sound(Sfx.drone())
+		Place.SHELTER:
+			_goal.text = tr("Сверь список эвакуации и надень противогаз.")
+			_sound(Sfx.hum())
+		Place.FLOOD:
+			_goal.text = tr("Включи насос на колонне с красной лампой.")
+			player.body.stain(0.75, false)
+			_sound(Sfx.drips())
+		Place.DUCT:
+			_goal.text = tr("Доберись до выключателя справа от вентилятора.")
+			_sound(Sfx.engine())
+		Place.OLD_STATION:
+			_goal.text = tr("Дождись поезда. Войди в вагон № 0340.")
+			mask_on = false
+			_sound(Sfx.hum())
+			_speak("d_last", tr("Поезд прибывает на первый путь. Пассажиров с детьми просим выйти через квартиру номер сорок восемь."))
+		Place.HOME:
+			_goal.text = tr("Всё как на мониторе. Постучи в дверь № 48.")
+			_sound(Sfx.wind())
+	_visor.visible = mask_on
+	_fade.color.a = 1.0
+	create_tween().tween_property(_fade, "color:a", 0.0, 0.5)
+
+
+func _effect(sound: AudioStream, volume := 0.0) -> void:
+	var source := AudioStreamPlayer.new()
+	source.stream = sound
+	source.volume_db = volume
+	add_child(source)
+	source.finished.connect(source.queue_free)
+	source.play()
+
+
+func _sound(stream: AudioStream) -> void:
+	_loop.stream = stream
+	_loop.volume_db = -15
+	_loop.play()
+
+
+func _speak(id: String, line: String) -> void:
+	_voice.stream = load("res://voice/%s.ogg" % id)
+	_voice.play()
+	_note(line, maxf(4.0, _voice.stream.get_length() + 0.65))
+
+
+func _note(line: String, seconds := 3.8) -> void:
+	_caption.text = line
+	_caption_time = seconds
+
+
+func _use(action: String) -> void:
+	if busy or not room.points.has(action):
+		return
+	if action == "door" or action == "hatch":
+		if ready_to_leave:
+			_next()
+		else:
+			_effect(Sfx.clank(), -9)
+			_note(_goal.text, 2.4)
+		return
+	if action != "knock":
+		room.consume(action)
+	match action:
+		"power":
+			_effect(Sfx.sparks(), -4)
+			Game.play_at(Sfx.door_tap(), Vector3(-2, 1.3, -7))
+			ready_to_leave = true
+			_goal.text = tr("Открой дверь в убежище в конце депо.")
+		"list":
+			roster = true
+			_effect(Sfx.paper())
+			_roster.text = tr("Кв. 48. Маша — вышла с отцом в 05:48.\nКв. 48. Отец — остался на смене до 06:00.")
+			_shelter_goal()
+		"mask":
+			room.mask.hide()
+			_visor.show()
+			mask_on = true
+			_speak("m_air", tr("Пап, не снимай маску. Даже если стекло запотеет."))
+			_shelter_goal()
+		"pump":
+			_effect(Sfx.hiss())
+			_goal.text = tr("Дождись, пока вода уйдёт.")
+			var lower := room.create_tween()
+			lower.tween_property(room.pool, "position:y", -0.16, 4.2)
+			lower.tween_callback(func():
+				ready_to_leave = true
+				player.speed_mult = 1.0
+				_goal.text = tr("Доберись до двери с надписью «Вентиляция».")
+				_effect(Sfx.unlock()))
+		"stop":
+			_sound(Sfx.wind())
+			_effect(Sfx.scrape(), -5)
+			var lift := room.create_tween()
+			lift.tween_property(room.fan, "position:y", 2.4, 1.24)
+			lift.tween_callback(func():
+				room.barrier.collision_layer = 0
+				ready_to_leave = true
+				_goal.text = tr("Ползи к люку в конце воздуховода."))
+		"knock":
+			if waiting:
+				if _wait_time >= _pattern_time:
+					_effect(Sfx.door_tap(true))
+					_finish(false)
+			else:
+				waiting = true
+				_pattern_time = Game.knock.x + Game.knock.y + 0.36
+				# На двери звучит тот же ритм, который игрок ввёл путевым ключом.
+				var knocks := room.create_tween()
+				for i in 3:
+					if i > 0:
+						knocks.tween_interval(Game.knock[i - 1])
+					knocks.tween_callback(_effect.bind(Sfx.door_tap(), -3.0))
+				_speak("m_home_wait", tr("Он научился стучать. А ждать так и не научился."))
+				_goal.text = tr("В коридоре за спиной что-то сдвинулось.")
+				room.points.knock.hint = tr("Постучать ещё раз")
+				room.flat.worker.visible = true
+				Game.fear = 94.0
+				Game.play_at(Sfx.scrape(), Vector3(0, 1, -1.02), -5)
+				# Перестраиваем только за спиной, пока обходчик ещё у входной двери.
+				room.flat.divider.position.x = 1.68
+				Geo.box(room.flat, Vector3(-2.87, 1.5, -1.02), Vector3(1.69, 3, 0.14), ProcTex.kit("paint_wall"))
+
+
+func _shelter_goal() -> void:
+	ready_to_leave = roster and mask_on
+	if ready_to_leave:
+		_goal.text = tr("Выйди через шлюз за столом.")
+	elif roster:
+		_goal.text = tr("Надень противогаз со стола.")
+	else:
+		_goal.text = tr("Прочти список на столе.")
+
+
+func _next() -> void:
+	busy = true
+	player.hands.stop(player)
+	player.input_locked = true
+	var change := create_tween()
+	if room.door:
+		_effect(Sfx.creak(), -6)
+		change.tween_property(room.door, "rotation:y", 1.33, 0.59).set_trans(Tween.TRANS_SINE)
+	else:
+		_effect(Sfx.clank(), -7)
+	change.tween_property(_fade, "color:a", 1.0, 0.48)
+	change.tween_callback(_load_place.bind(place + 1))
+
+
+func _finish(waited: bool) -> void:
+	busy = true
+	waiting = false
+	player.hands.stop(player)
+	player.input_locked = true
+	_clock = 0
+	ending = "home" if waited else "relief"
+	_ui.move_child(_fade, 1)
+	room.flat.worker.visible = not waited
+	_header.text = tr("05:48    /    ОБА ДОМА") if waited else tr("06:00    /    СМЕНА ПРИНЯТА")
+	_goal.text = ""
+	if waited:
+		_speak("m_home", tr("Папа. Я сама дошла."))
+	else:
+		_speak("p_home", tr("Принял смену. Можешь идти домой."))
+	create_tween().tween_property(_fade, "color:a", 1.0, 2.8)
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	_caption_time -= delta
+	if _caption_time <= 0:
+		_caption.text = ""
+	_dot.visible = not player.hands.inspecting and ending.is_empty()
+	if not ending.is_empty():
+		_prompt.text = tr("[E]  Вернуться в меню") if _clock > 3.4 else ""
+		return
+	_prompt.text = ""
+	_prompt.anchor_top = 0.78 if player.hands.inspecting else 0.603
+	_prompt.anchor_bottom = _prompt.anchor_top
+	if player.hands.inspecting:
+		_prompt.text = tr("Мышь — вращать   /   Q — убрать")
+	elif not busy and (not waiting or _wait_time >= _pattern_time) and is_instance_valid(player._target):
+		_prompt.text = player._target.get_prompt(player)
+	if mask_on:
+		_visor.material.set_shader_parameter("breath", 0.26 + sin(_clock * 2.7) * 0.18)
+	if place == Place.FLOOD:
+		var z := clampf(player.position.z - 3.1, -11, 11)
+		room.swimmer.position = Vector3(sin(_clock * 1.52) * 1.85, room.pool.position.y - 0.236, z + cos(_clock))
+		room.swimmer.rotation.y = sin(_clock) * 0.62
+		room.pool.material_override.set_shader_parameter("wake", Vector2(room.swimmer.position.x, room.swimmer.position.z))
+	elif place == Place.DUCT and room.points.has("stop"):
+		room.fan.rotate_z(delta * 7.7)
+	elif place == Place.OLD_STATION and not busy:
+		if room.train.phase == NightTrain.Phase.BOARDING and player.position.z > -1.24:
+			_next()
+		else:
+			room.train.tick(delta, player)
+	elif waiting:
+		_wait_time += delta
+		var elapsed := _wait_time - _pattern_time
+		if elapsed >= 8.0:
+			_finish(true)
+		elif elapsed >= 4.0 and elapsed - delta < 4.0:
+			Game.play_at(Sfx.door_tap(true), Vector3(0, 1, -4.9))

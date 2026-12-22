@@ -99,6 +99,8 @@ func _process(delta: float) -> void:
 		return  # события только в тоннелях
 	if HUNT_EVERY.has(Game.day) and not stalker.visible and not _hunt_pending:
 		# Фонарь начинает подмигивать за несколько секунд до того, как он придёт.
+		if main.haunting.ambush and _hunt_t > 4.0:
+			_hunt_t = 4.0
 		if _hunt_t < 4.0 and randf() < delta * 1.5:
 			player.flicker(randf_range(0.1, 0.3))
 		_hunt_t -= delta
@@ -556,6 +558,8 @@ func _hunt() -> bool:
 	var in_main := absf(axis.dot(Vector3.FORWARD)) > 0.99
 	if in_main:
 		var sgn := -1.0 if player.forward_flat().z < 0.0 else 1.0
+		if main.haunting.ambush:
+			sgn = main.haunting.running_direction
 		pos = Vector3(Level.TUN_CX, Level.FLOOR_Y, p.z + sgn * randf_range(30.0, 40.0))
 	else:
 		var seg := level._segment_index(p)
@@ -567,6 +571,7 @@ func _hunt() -> bool:
 		pos.z = clampf(p.z - (pos.z - p.z), maxf(main.day_limit() + 2.0, Level.GRATE_Z + 2.0), Level.TUN_Z0 - 6.0)
 		if pos.distance_to(p) < 18.0:
 			return false
+	main.haunting.ambush = false
 	_hunt_pending = true
 	# Пауки бегут оттуда: те, что рядом с ним, и стайка с самого места — прямо на обходчика и дальше.
 	var dir_z := signf(p.z - pos.z)

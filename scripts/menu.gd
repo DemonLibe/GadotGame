@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Экран меню: главное (отдельная сцена main_menu.tscn) и пауза в игре, у обоих — настройки.
 ## Работает и при остановленной игре.
 
+signal archive
 signal new_game
 signal continue_game
 signal resume
@@ -13,7 +14,7 @@ const CONTROLS := "WASD — идти        Shift — бежать        Мыш
 	+ "C / Ctrl — присесть        Space — прыжок, в шкафу — задержать дыхание\n" \
 	+ "E — действие (удерживать: люк, генератор, щиток, фильтр)\n" \
 	+ "R — крутить ручку фонаря (треск слышно)        G — бросить болт (отвлечь)\n" \
-	+ "W / S на лестнице — вверх / вниз\n" \
+	+ "W / S на лестнице — вверх / вниз        Q — осмотреть предмет\n" \
 	+ "1–7 или колесо мыши — предмет в руках (та же клавиша — убрать)\n" \
 	+ "ЛКМ — использовать предмет        F — налобный фонарь        Esc — пауза\n" \
 	+ "Пульт — A / D камеры, F свет, R вызов поезда, E выход"
@@ -26,6 +27,7 @@ var _buttons: VBoxContainer
 var _controls: Label
 var _ach: AchievementsPanel
 var _box: VBoxContainer
+var _scroll := ScrollContainer.new()
 var _settings: SettingsPanel
 var _bg_alpha := 0.6
 var _mode := ""
@@ -74,7 +76,14 @@ func _ready() -> void:
 
 	_settings = SettingsPanel.new()
 	_settings.visible = false
-	center.add_child(_settings)
+	_scroll.follow_focus = true
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.hide()
+	center.add_child(_scroll)
+	_scroll.add_child(_settings)
+	_settings.visibility_changed.connect(func(): _scroll.visible = _settings.visible)
+	get_viewport().size_changed.connect(_fit_settings)
+	_fit_settings()
 	_settings.closed.connect(_close_settings)
 	_ach = AchievementsPanel.new()
 	center.add_child(_ach)
@@ -93,6 +102,8 @@ func show_main(saved_day: int) -> void:
 	if saved_day > 1:
 		_button(tr("Продолжить — смена %d") % saved_day, func(): continue_game.emit())
 	_button("Новая игра", func(): new_game.emit())
+	if Game.tape_found:
+		_button("Смена 8  /  Пятый канал",func(): archive.emit())
 	_button("Настройки", open_settings)
 	_button("Управление", _toggle_controls)
 	_button("Достижения", open_achievements)
@@ -122,7 +133,14 @@ func show_loading() -> void:
 	_sub.text = "Спуск…"
 
 
+func _fit_settings() -> void:
+	var size := get_viewport().get_visible_rect().size
+	_scroll.custom_minimum_size = Vector2(586,clampf(size.y-36,280,680))
+
+
 func open_settings() -> void:
+	_scroll.show()
+	_scroll.scroll_vertical = 0
 	_settings_locale = TranslationServer.get_locale()
 	_box.visible = false
 	_bg_alpha = _bg.color.a

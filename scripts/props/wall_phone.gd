@@ -32,9 +32,18 @@ func _ready() -> void:
 
 ## Начать звонить; calls — очередь разговоров, по одному на каждое снятие трубки.
 func ring(calls: Array) -> void:
+	var extra := _calls.filter(func(c): return c[0] == "m_eight")
 	stop()
 	_calls = calls.duplicate()
+	_calls.append_array(extra)
 	_start()
+
+
+## Обычный сюжетный звонок всегда идёт первым и сохраняет задание.
+func channel_call() -> void:
+	_calls.append(["m_eight",tr("Пап, я выключила телевизор. Теперь он меня не видит. У тебя в журнале появилась восьмая смена?")])
+	if not _ringing and _ring_again <= 0.0:
+		_start()
 
 
 func stop() -> void:
@@ -66,7 +75,10 @@ func interact(_player) -> void:
 	_ring.stop()
 	Game.play_ui(Sfx.click(), -6.0)
 	var call: Array = _calls.pop_front()
-	Game.report("phone")
+	if call[0] != "m_eight":
+		Game.report("phone")
+	else:
+		Game.say(tr("В главном меню появилась смена 8. Запись хранится отдельно."),Game.SYSTEM,4.3)
 	var duration := play_voice(call[0], float(call[2]) if call.size() > 2 else 1.0)
 	if duration == 0.0:
 		Game.play_ui(Sfx.whisper(), -10.0)

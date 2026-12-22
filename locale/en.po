@@ -1842,8 +1842,8 @@ msgstr "Language"
 msgid "ключи "
 msgstr "keys "
 
-msgid "WASD — идти        Shift — бежать        Мышь — смотреть\nC / Ctrl — присесть        Space — прыжок, в шкафу — задержать дыхание\nE — действие (удерживать: люк, генератор, щиток, фильтр)\nR — крутить ручку фонаря (треск слышно)        G — бросить болт (отвлечь)\nW / S на лестнице — вверх / вниз\n1–7 или колесо мыши — предмет в руках (та же клавиша — убрать)\nЛКМ — использовать предмет        F — налобный фонарь        Esc — пауза\nПульт — A / D камеры, F свет, R вызов поезда, E выход"
-msgstr "WASD — move        Shift — run        Mouse — look\nC / Ctrl — crouch        Space — jump or hold your breath in a locker\nE — interact (hold at a hatch, generator, panel or filter)\nR — crank the headlamp (noisy)        G — throw a bolt to distract\nW / S on the ladder — up / down\n1–7 or mouse wheel — select item (press same key to put it away)\nLeft-click — use item        F — headlamp        Esc — pause\nPanel — A / D cameras, F lights, R call train, E exit"
+msgid "WASD — идти        Shift — бежать        Мышь — смотреть\nC / Ctrl — присесть        Space — прыжок, в шкафу — задержать дыхание\nE — действие (удерживать: люк, генератор, щиток, фильтр)\nR — крутить ручку фонаря (треск слышно)        G — бросить болт (отвлечь)\nW / S на лестнице — вверх / вниз        Q — осмотреть предмет\n1–7 или колесо мыши — предмет в руках (та же клавиша — убрать)\nЛКМ — использовать предмет        F — налобный фонарь        Esc — пауза\nПульт — A / D камеры, F свет, R вызов поезда, E выход"
+msgstr "WASD — move        Shift — run        Mouse — look\nC / Ctrl — crouch        Space — jump or hold your breath in a locker\nE — interact (hold at a hatch, generator, panel or filter)\nR — crank the headlamp (noisy)        G — throw a bolt to distract\nW / S on the ladder — up / down        Q — inspect item\n1–7 or mouse wheel — select item (press same key to put it away)\nLeft-click — use item        F — headlamp        Esc — pause\nPanel — A / D cameras, F lights, R call train, E exit"
 
 msgid "Пап, я не спала. Слышала, как ты уходил.\n\nЗвонок не починили. Ты стучи как всегда, три раза. Я один раз изнутри. Только не сразу открывай, дай мне до двери дойти. Я пока медленно.\n\nА когда мне сделают операцию, давай наперегонки от лифта. Я тебе дам фору.\n\nМаша\n\nP.S. Фонарик на обороте. Это тебе."
 msgstr "Dad, I was awake. I heard you leave.\n\nThey still haven't fixed the doorbell. Knock three times like you always do. I'll knock once from inside. Just wait a bit before you open it. I'm still slow.\n\nAfter the operation let's race from the lift. I'll give you a head start.\n\nMasha\n\nP.S. There's a torch on the back. It's for you."
@@ -2339,3 +2339,207 @@ msgstr "The signal on track two just came on. The concourse is behind the ladder
 
 msgid "Пульт у люка — камеры и свет. Путь 02 находится за турникетами."
 msgstr "Use the panel by the hatch for cameras and lighting. Track 02 is past the turnstiles."
+
+msgid "Смена 8  /  Пятый канал"
+msgstr "Shift 8  /  Channel Five"
+
+msgid "Качество графики"
+msgstr "Graphics quality"
+
+msgid "Низкое"
+msgstr "Low"
+
+msgid "Среднее"
+msgstr "Medium"
+
+msgid "Высокое"
+msgstr "High"
+
+msgid "Ультра"
+msgstr "Ultra"
+
+msgid "МАМА"
+msgstr "MOM"
+
+msgid "ПАПА"
+msgstr "DAD"
+
+msgid "ДЕПО"
+msgstr "DEPOT"
+
+msgid "УБЕЖИЩЕ ГО"
+msgstr "CIVIL DEFENCE SHELTER"
+
+msgid "ЗАТОПЛЕННАЯ СТАНЦИЯ"
+msgstr "FLOODED STATION"
+
+msgid "ВЕНТИЛЯЦИЯ"
+msgstr "VENTILATION"
+
+msgid "ПРОЛЕТАРСКАЯ   /   1986"
+msgstr "PROLETARSKAYA   /   1986"
+
+msgid "КВАРТИРА 48"
+msgstr "APARTMENT 48"
+
+msgid "СМЕНА 08"
+msgstr "SHIFT 08"
+
+msgid "Подай питание на путь 08. Щиток справа между вагонами."
+msgstr "Restore power to track 08. Look for a panel on the right between the cars."
+
+msgid "Сверь список эвакуации и надень противогаз."
+msgstr "Check the evacuation list and put on the gas mask."
+
+msgid "Включи насос на колонне с красной лампой."
+msgstr "Start the pump on the column with the red light."
+
+msgid "Доберись до выключателя справа от вентилятора."
+msgstr "Reach the switch to the right of the fan."
+
+msgid "Дождись поезда. Войди в вагон № 0340."
+msgstr "Wait for the train. Board car 0340."
+
+msgid "Поезд прибывает на первый путь. Пассажиров с детьми просим выйти через квартиру номер сорок восемь."
+msgstr "The train is arriving on track one. Passengers with children, please exit through apartment forty-eight."
+
+msgid "Всё как на мониторе. Постучи в дверь № 48."
+msgstr "Just like on the monitor. Knock on door 48."
+
+msgid "Открой дверь в убежище в конце депо."
+msgstr "Open the shelter door at the far end of the depot."
+
+msgid "Кв. 48. Маша — вышла с отцом в 05:48.\nКв. 48. Отец — остался на смене до 06:00."
+msgstr "Apt. 48. Masha left with her father at 05:48.\nApt. 48. Her father was on duty until 06:00."
+
+msgid "Пап, не снимай маску. Даже если стекло запотеет."
+msgstr "Dad, keep the mask on. Even if the lenses fog up."
+
+msgid "Дождись, пока вода уйдёт."
+msgstr "Wait for the water to drain."
+
+msgid "Доберись до двери с надписью «Вентиляция»."
+msgstr "Reach the door marked Ventilation."
+
+msgid "Ползи к люку в конце воздуховода."
+msgstr "Crawl to the hatch at the end of the duct."
+
+msgid "Он научился стучать. А ждать так и не научился."
+msgstr "He learned how to knock. He never learned how to wait."
+
+msgid "В коридоре за спиной что-то сдвинулось."
+msgstr "Something shifted in the hallway behind you."
+
+msgid "Постучать ещё раз"
+msgstr "Knock again"
+
+msgid "Выйди через шлюз за столом."
+msgstr "Leave through the airlock behind the desk."
+
+msgid "Надень противогаз со стола."
+msgstr "Put on the gas mask on the desk."
+
+msgid "Прочти список на столе."
+msgstr "Read the list on the desk."
+
+msgid "05:48    /    ОБА ДОМА"
+msgstr "05:48    /    BOTH HOME"
+
+msgid "06:00    /    СМЕНА ПРИНЯТА"
+msgstr "06:00    /    SHIFT ACCEPTED"
+
+msgid "Папа. Я сама дошла."
+msgstr "Dad. I made it here on my own."
+
+msgid "Принял смену. Можешь идти домой."
+msgstr "I’ve taken over. You can go home."
+
+msgid "[E]  Вернуться в меню"
+msgstr "[E]  Return to menu"
+
+msgid "Мышь — вращать   /   Q — убрать"
+msgstr "Mouse to rotate   /   Q to put away"
+
+msgid "Он уже бежит впереди. Он знает, где я побегу."
+msgstr "He’s already up ahead. He knows which way I’ll run."
+
+msgid "Диспетчер, я вернулся. Кто там остался за меня?"
+msgstr "Dispatch, I’m back. Who stayed behind in my place?"
+
+msgid "Извините, который час? Я всё боюсь пропустить свою остановку."
+msgstr "Excuse me, what time is it? I’m afraid I’ll miss my stop."
+
+msgid "Постучать в дверь № 48"
+msgstr "Knock on door 48"
+
+msgid "Потянуть за ручку"
+msgstr "Pull the handle"
+
+msgid "08   /   ПИТАНИЕ"
+msgstr "08   /   POWER"
+
+msgid "Подать питание на путь 08"
+msgstr "Restore power to track 08"
+
+msgid "УБЕЖИЩЕ   48"
+msgstr "SHELTER   48"
+
+msgid "ГОТОВ К ОБОРОНЕ"
+msgstr "READY FOR DEFENCE"
+
+msgid "БЕРЕГИ МЕТРО"
+msgstr "PROTECT THE METRO"
+
+msgid "ЭВАКУАЦИЯ\n№ 48"
+msgstr "EVACUATION\nNo. 48"
+
+msgid "Прочесть список эвакуированных"
+msgstr "Read the evacuation list"
+
+msgid "Надеть противогаз"
+msgstr "Put on the gas mask"
+
+msgid "ВЫХОД   /   ШЛЮЗ"
+msgstr "EXIT   /   AIRLOCK"
+
+msgid "←   НАСОСНАЯ   02"
+msgstr "←   PUMP ROOM   02"
+
+msgid "Включить откачку"
+msgstr "Start the pump"
+
+msgid "Отключить и поднять решётку"
+msgstr "Stop the fan and lift the grille"
+
+msgid "ПУТЬ   01"
+msgstr "TRACK   01"
+
+msgid "Спуститься на платформу"
+msgstr "Climb down to the platform"
+
+msgid "СЛАВА ТРУДУ"
+msgstr "GLORY TO LABOUR"
+
+msgid "МИР — ДЕТЯМ"
+msgstr "PEACE FOR CHILDREN"
+
+msgid "П Р О Л Е Т А Р С К А Я"
+msgstr "P R O L E T A R S K A Y A"
+
+msgid "●  05  /  КВАРТИРА 48"
+msgstr "●  05  /  APARTMENT 48"
+
+msgid "Папа, а почему ты стоишь в коридоре, если ты сейчас на работе?"
+msgstr "Dad, why are you standing in the hallway if you’re at work right now?"
+
+msgid "ЧУЖАЯ ЧАСТОТА     /     НЕТ УПРАВЛЕНИЯ"
+msgstr "UNKNOWN FREQUENCY     /     NO CONTROL"
+
+msgid "Пап, я выключила телевизор. Теперь он меня не видит. У тебя в журнале появилась восьмая смена?"
+msgstr "Dad, I turned the TV off. He can’t see me now. Is there an eighth shift in your log?"
+
+msgid "В главном меню появилась смена 8. Запись хранится отдельно."
+msgstr "Shift 8 is now on the main menu. It uses a separate record."
+
+msgid "Пульт у люка. Нажми E, затем A, чтобы проверить пятую камеру."
+msgstr "Use the panel by the hatch. Press E, then A to check camera five."

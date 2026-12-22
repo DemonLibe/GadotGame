@@ -76,7 +76,15 @@ var flashlight_on := true
 var filters := 0
 var batteries := 0
 var selected := -1  # -1 — руки пусты
-var input_locked := false
+# Выход из осмотра не должен снимать блокировку сюжетной сцены.
+var input_locked := false:
+	get:
+		return input_locked or hands.inspecting
+	set(value):
+		input_locked = value
+		if value and hands and hands.inspecting:
+			hands.stop(self)
+
 var drain_mult := 1.0
 var upgrade_drain := 1.0      # находка «аккумулятор»
 var ran_today := false        # для достижения «Тихоня»
@@ -124,6 +132,8 @@ var camera: Camera3D
 var flashlight: SpotLight3D
 
 var _ray: RayCast3D
+var hands := WorkHands.new()
+var duct := false
 var _hand: Node3D
 var _models := {}
 var _flame: CPUParticles3D
@@ -163,8 +173,6 @@ func _ready() -> void:
 	body = PlayerBody.new()
 	add_child(body)
 	camera = Camera3D.new()
-	_apply_settings()
-	Settings.changed.connect(_apply_settings)
 	camera.near = 0.03
 	camera.current = true
 	head.add_child(camera)
@@ -177,13 +185,12 @@ func _ready() -> void:
 	flashlight.spot_range = 26.0
 	flashlight.spot_angle = 24.0
 	flashlight.spot_attenuation = 0.9
-	flashlight.shadow_enabled = true
+	_apply_settings()
+	Settings.changed.connect(_apply_settings)
 	flashlight.light_volumetric_fog_energy = 1.5
 	add_child(flashlight)
 	if Main.is_web_renderer() and not Main.debug_flag("nobeam"):
 		flashlight.add_child(_make_beam())
-	if Main.debug_flag("noshadow"):
-		flashlight.shadow_enabled = false
 	apply_upgrades()
 
 	_ray = RayCast3D.new()
@@ -196,6 +203,8 @@ func _ready() -> void:
 	_hand.position = HAND_POS
 	camera.add_child(_hand)
 	_build_models()
+	camera.add_child(hands)
+	AirEffects.emit(flashlight,Vector3(0,0,-2.5),AirEffects.Mode.DUST)
 
 	_flame_sound = _sound(Sfx.flame(), -10.0)
 	_step_sound = _sound(Sfx.step(), -14.0)
@@ -319,6 +328,7 @@ func _make_beam() -> MeshInstance3D:
 
 func _apply_settings() -> void:
 	camera.fov = float(Settings.get_value("fov"))
+	flashlight.shadow_enabled = int(Settings.get_value("quality")) > 0 and not Main.debug_flag("noshadow")
 
 
 func _sound(stream: AudioStream, volume_db: float) -> AudioStreamPlayer:
@@ -377,8 +387,6 @@ func select(index: int) -> void:
 	if index == selected:
 		index = -1
 	selected = index
-	_hand.position = HAND_POS + Vector3(0, -0.35, 0)
-	create_tween().tween_property(_hand, "position", HAND_POS, 0.22).set_ease(Tween.EASE_OUT)
 	_click_sound.play()
 	_show_selected()
 
@@ -436,6 +444,8 @@ func _show_selected() -> void:
 
 ## Сброс в начале смены.
 func reset_for_day(pos: Vector3, yaw: float, start_battery: float) -> void:
+	hands.stop(self)
+	body.reset_stains()
 	rail_shake = 0.0
 	climbing = false
 	_ladder = null
@@ -493,6 +503,13 @@ func set_loot(amount: int) -> void:
 # --- Ввод --------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("inspect") or (hands.inspecting and event.is_action_pressed("ui_cancel")):
+		hands.inspect(self)
+		get_viewport().set_input_as_handled()
+		return
+	if hands.inspecting and event is InputEventMouseMotion:
+		hands.turn(event.relative)
+		return
 	if input_locked:
 		return
 	var motion := event as InputEventMouseMotion
@@ -500,6 +517,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var sens := MOUSE_SENS * float(Settings.get_value("mouse_sens"))
 		var dy := -motion.relative.y if Settings.get_value("invert_y") else motion.relative.y
 		rotate_y(-motion.relative.x * sens)
+		if duct:
+			rotation.y = clampf(rotation.y,-0.86,0.86)
 		_pitch = clampf(_pitch - dy * sens, -1.45, 1.45)
 		head.rotation.x = _pitch
 		return
@@ -528,7 +547,7 @@ func _physics_process(delta: float) -> void:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
 	# Бег тратит выносливость; выдохся — бежать нельзя, пока не отдышишься.
-	crouching = Input.is_action_pressed("crouch") and not input_locked
+	crouching = duct or (Input.is_action_pressed("crouch") and not input_locked)
 	head.position.y = move_toward(head.position.y, HEAD_CROUCH if crouching else HEAD_STAND, delta * 4.0)
 	var running := Input.is_action_pressed("run") and input.length() > 0.1 and not _exhausted and not input_locked and not crouching and not cranking
 	if running:
@@ -544,7 +563,7 @@ func _physics_process(delta: float) -> void:
 			stamina = minf(STAMINA_MAX, stamina + STAMINA_REGEN * air_regen() * delta)
 	if _exhausted and stamina >= 30.0:
 		_exhausted = false
-	if Input.is_action_just_pressed("jump") and not input_locked and not crouching and is_on_floor() and stamina >= STAMINA_JUMP:
+	if not duct and Input.is_action_just_pressed("jump") and not input_locked and not crouching and is_on_floor() and stamina >= STAMINA_JUMP:
 		velocity.y = JUMP_VELOCITY
 		stamina -= STAMINA_JUMP
 		_stamina_wait = STAMINA_DELAY
@@ -739,6 +758,9 @@ func _process(delta: float) -> void:
 	_sync_flashlight(delta)
 	_update_burner(delta)
 	_update_interaction(delta)
+	hands.pose(self,delta)
+	if speed_mult < 0.94:
+		body.stain(delta*0.095,false)
 	if hud:
 		hud.set_battery(battery, flashlight_on)
 		hud.set_hotbar(selected, counts(), ammo)
@@ -867,6 +889,7 @@ func _update_interaction(delta: float) -> void:
 	if _target != null and not input_locked:
 		prompt = _target.get_prompt(self)
 		if Input.is_action_just_pressed("interact") and _target.has_method("interact"):
+			hands.reach()
 			_target.interact(self)
 		if _target != null and is_instance_valid(_target) and _target.has_method("hold_interact"):
 			if Input.is_action_pressed("interact"):
@@ -876,7 +899,7 @@ func _update_interaction(delta: float) -> void:
 		if _target is Spider:
 			Game.say_once("spider_first", tr("Паук... Говорили, они тут безобидные. Только паутину плетут без конца."))
 	if hud:
-		hud.set_prompt(prompt)
+		hud.set_prompt(tr("Мышь — вращать   /   Q — убрать") if hands.inspecting else prompt)
 		hud.set_hold(hold)
 
 
@@ -897,6 +920,7 @@ func _shoot() -> void:
 		_click_sound.play()
 		Game.say_once("no_ammo", tr("Патронов нет — коробки лежат по тоннелю."), Game.SYSTEM, 3.0)
 		return
+	hands.kick()
 	ammo -= 1
 	Game.play_ui(Sfx.gunshot(), -2.0)
 	Game.make_noise(global_position, NOISE_SHOT)
@@ -932,6 +956,7 @@ func air_regen() -> float:
 
 
 func take_damage(amount: float) -> void:
+	body.stain(amount*0.025,true)
 	health = maxf(0.0, health - amount)
 	_hurt_wait = 6.0
 	flicker(0.4)

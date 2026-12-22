@@ -12,10 +12,11 @@ var _rows: Dictionary = {}  # ключ настройки → элемент у�
 var _back: Button
 var _language_row: HBoxContainer
 var _language: OptionButton
+var _quality := OptionButton.new()
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 6)
+	add_theme_constant_override("separation", 3)
 	custom_minimum_size = Vector2(560, 0)
 	_language_row = HBoxContainer.new()
 	add_child(_language_row)
@@ -34,6 +35,13 @@ func _ready() -> void:
 	_slider("ambience", "Гул подземелья", 0.0, 1.0, 0.05, _percent)
 	_slider("music", "Музыка в меню", 0.0, 1.0, 0.05, _percent)
 	_heading("Изображение")
+	var row := HBoxContainer.new()
+	add_child(row)
+	row.add_child(_row_label("Качество графики"))
+	for option in ["Низкое","Среднее","Высокое","Ультра"]:
+		_quality.add_item(option)
+	_quality.item_selected.connect(func(index: int): Settings.set_value("quality",index))
+	row.add_child(_quality)
 	_slider("fov", "Поле зрения", 55.0, 100.0, 1.0, func(v): return "%d°" % int(v))
 	_slider("brightness", "Яркость", 0.6, 1.6, 0.05, _percent)
 	_slider("ui_scale", "Масштаб интерфейса", 0.8, 1.25, 0.05, _percent, true)
@@ -44,7 +52,7 @@ func _ready() -> void:
 	var bar := HBoxContainer.new()
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.add_theme_constant_override("separation", 24)
-	add_child(_spacer(10))
+	add_child(_spacer(4))
 	add_child(bar)
 	bar.add_child(_button("Сбросить", _on_reset))
 	_back = _button("Назад", func(): closed.emit())
@@ -73,6 +81,7 @@ func _on_reset() -> void:
 
 
 func _refresh() -> void:
+	_quality.select(int(Settings.get_value("quality")))
 	_language.select(1 if Settings.get_value("language") == "en" else 0)
 	for key in _rows:
 		var c: Control = _rows[key]

@@ -9,6 +9,11 @@ const EYES := [
 	[Vector3(8.42, -17.01, -7.31), Vector3(-1.92, -19.58, -1.27)],
 	[Vector3(0.84, 27.22, -32.86), Vector3(-3.12, 26.06, -34.0)]
 ]
+var apartment: Apartment
+var _watched := false
+var _cut := 0.0
+var _daughter := AudioStreamPlayer.new()
+var _caption_line: Label
 var active := false
 var channel := 0
 var _camera := Camera3D.new()
@@ -48,6 +53,12 @@ func setup(main: Main, hall: Concourse) -> void:
 	_status = _label(image, Control.PRESET_BOTTOM_LEFT, Vector2(45, -77), AMBER, 19)
 	var keys := _label(image, Control.PRESET_BOTTOM_LEFT, Vector2(45, -37), GREEN, 18)
 	keys.text = tr("A / D  КАМЕРЫ      F  СВЕТ      R  ВЫЗОВ ПОЕЗДА      E / ESC  ВЫХОД")
+	_caption_line = _label(image, Control.PRESET_CENTER_BOTTOM, Vector2(0, -138), Color("ffdfbe"), 19)
+	_caption_line.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_caption_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_daughter.stream = load("res://voice/m_fifth.ogg")
+	_daughter.bus = "Voice"
+	add_child(_daughter)
 	main.level.get_node("DutyPost").selected.connect(open)
 	set_process(false)
 	set_process_input(false)
@@ -69,6 +80,9 @@ func reset() -> void:
 	if active:
 		close()
 	_recorded = false
+	_watched = false
+	_cut = 0.0
+	_daughter.stop()
 	_main.level.station_lights = true
 	_main.level.post_lights = true
 
@@ -92,6 +106,10 @@ func open(first: int) -> void:
 
 
 func close() -> void:
+	if apartment:
+		apartment.hide()
+	_daughter.stop()
+	_cut = 0
 	active = false
 	visible = false
 	_ghost.hide()
@@ -106,13 +124,22 @@ func close() -> void:
 
 
 func select(index: int) -> void:
-	channel = wrapi(index, 0, EYES.size())
+	if _cut > 0.0:
+		_daughter.stop()
+		_cut = 0.0
+	channel = wrapi(index, 0, EYES.size() + 1)
+	_caption_line.text = ""
+	_ghost.visible = channel == 3
+	if apartment:
+		apartment.visible = channel == 4
+	if channel == 4:
+		_show_flat()
+		return
 	var names := [tr("СТАНЦИЯ «ПРОЛЕТАРСКАЯ»"), tr("ВЕСТИБЮЛЬ"), tr("ПУТЬ 02"), tr("ПОСТ ДЕЖУРНОГО")]
 	_camera.global_position = EYES[channel][0]
 	_camera.look_at(EYES[channel][1])
 	_camera.fov = [67.0, 68.0, 60.0, 55.0][channel]
 	_caption.text = "●  0%d  /  %s" % [channel + 1, names[channel]]
-	_ghost.visible = channel == 3
 	if channel == 3 and not _recorded:
 		_recorded = true
 		Game.say(tr("На четвёртой камере я всё ещё сижу у пульта. Видно даже зашитый рукав."))
@@ -120,7 +147,26 @@ func select(index: int) -> void:
 	Game.play_ui(Sfx.click(), -9.0)
 
 
+func _show_flat() -> void:
+	if not apartment:
+		apartment = Apartment.new()
+		apartment.position = Vector3(0, 128, 0)
+		_main.level.add_child(apartment)
+	_camera.global_position = apartment.to_global(Apartment.EYE)
+	_camera.look_at(apartment.to_global(Apartment.AIM))
+	_camera.fov = 66
+	_caption.text = tr("●  05  /  КВАРТИРА 48")
+	_interference = 1.0
+	if not _watched:
+		_cut = _daughter.stream.get_length() + 1.0
+		_daughter.play()
+		_caption_line.text = tr("Папа, а почему ты стоишь в коридоре, если ты сейчас на работе?")
+		Game.trace_channel()
+
+
 func _light_on() -> bool:
+	if channel == 4:
+		return false
 	if channel == 0:
 		return _main.level.station_lights
 	if channel == 3:
@@ -129,6 +175,9 @@ func _light_on() -> bool:
 
 
 func toggle_lights() -> void:
+	if channel == 4:
+		Game.play_ui(Sfx.radio(), -14.0)
+		return
 	var enabled := not _light_on()
 	match channel:
 		0: _main.level.station_lights = enabled
@@ -165,6 +214,18 @@ func _process(delta: float) -> void:
 	if elapsed != _second:
 		_second = elapsed
 		_clock.text = "REC   %02d:%02d:%02d" % [elapsed / 3600, (elapsed / 60) % 60, elapsed % 60]
+	if channel == 4:
+		_status.text = tr("ЧУЖАЯ ЧАСТОТА     /     НЕТ УПРАВЛЕНИЯ")
+		_last_status = ""
+		if _cut > 0:
+			_cut -= delta
+			if _cut < 0.44:
+				_interference = 1.0
+			if _cut <= 0:
+				_watched = true
+				close()
+				_main.phone.channel_call()
+		return
 	var state := tr("СВЕТ ВКЛ") if _light_on() and not _main.level.blackout else tr("СВЕТ ВЫКЛ")
 	match _hall.train.phase:
 		NightTrain.Phase.WAITING: state += tr("     /     02   НЕТ ДВИЖЕНИЯ")

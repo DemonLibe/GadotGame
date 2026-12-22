@@ -43,3 +43,17 @@ jobs:
             exit 1
           fi
           grep -Fxq "SMOKE OK" smoke.log || { echo "::error::Smoke test did not finish"; exit 1; }
+
+      - name: Check cameras, transit and both endings of shift eight
+        run: |
+          set -eo pipefail
+          for test in transit channel; do
+            XDG_DATA_HOME="$(mktemp -d)" timeout 180 godot --headless --fixed-fps 30 --script "tools/art/check_${test}.gd" 2>&1 |
+              sed -e '/^ERROR: Parameter "m" is null\.$/d' \
+                  -e '/mesh_get_surface_count (servers\/rendering\/dummy\/storage\/mesh_storage\.h:/d' |
+              tee "$test.log"
+            if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" "$test.log"; then
+              exit 1
+            fi
+            grep -Fxq "${test^^} OK" "$test.log"
+          done

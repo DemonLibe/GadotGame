@@ -23,6 +23,9 @@ const POOL_PER_DAY := [0, 0, 1, 1, 0, 0]
 const THOUGHT := Color(0.93, 0.91, 0.84)
 const WHISPER := Color(0.62, 0.64, 0.75)
 const SYSTEM := Color(0.6, 0.86, 0.6)
+const CHANNEL_PATH := "user://channel_05.cfg"
+var tape_found := false
+var lost_shifts := 0
 const SAVE_PATH := "user://hope_light.cfg"
 
 # Два интервала между тремя ударами. Старые сохранения получают ритм по умолчанию.
@@ -49,6 +52,22 @@ var paid := {}  # какие поручения уже оплачены в эт�
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
+	var tape := ConfigFile.new()
+	if tape.load(CHANNEL_PATH) == OK:
+		tape_found = bool(tape.get_value("archive","found",false))
+		lost_shifts = maxi(0,int(tape.get_value("archive","losses",0)))
+
+
+## Запись камеры живёт отдельно от текущей смены, в том числе при повторном просмотре.
+func trace_channel(loss := false) -> void:
+	if tape_found and not loss:
+		return
+	tape_found = tape_found or not loss
+	lost_shifts += int(loss)
+	var tape := ConfigFile.new()
+	tape.set_value("archive","found",tape_found)
+	tape.set_value("archive","losses",lost_shifts)
+	tape.save(CHANNEL_PATH)
 
 
 # --- Поручения -------------------------------------------------------------
@@ -343,6 +362,7 @@ func _setup_input() -> void:
 	_bind("move_right", [KEY_D, KEY_RIGHT])
 	_bind("run", [KEY_SHIFT])
 	_bind("interact", [KEY_E])
+	_bind("inspect", [KEY_Q])
 	_bind("flashlight", [KEY_F])
 	_bind("restart", [KEY_R])
 	_bind("crank", [KEY_R])

@@ -38,7 +38,11 @@ func _ready() -> void:
 	add_child(menu)
 	menu.new_game.connect(_on_new_game)
 	menu.continue_game.connect(func(): _start(Game.load_day()))
-	menu.quit.connect(func(): get_tree().quit())
+	menu.quit.connect(_leave)
+	menu.archive.connect(func():
+		menu.show_loading()
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_tree().change_scene_to_file("res://scenes/archive.tscn"))
 	Settings.changed.connect(_apply_settings)
 	_apply_settings()
 
@@ -46,6 +50,22 @@ func _ready() -> void:
 	menu.show_main(Game.load_day())
 	if OS.get_cmdline_user_args().has("--smoke"):
 		_smoke_test()
+
+
+var _leaving := false
+
+
+func _leave() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	if Game.tape_found or randf() < 0.28:
+		menu.hide_all()
+		Game.play_ui(Sfx.door_tap(),-3.0)
+		await get_tree().create_timer(0.37).timeout
+		Game.play_ui(Sfx.door_tap(true),-3.0)
+		await get_tree().create_timer(0.45).timeout
+	get_tree().quit()
 
 
 func _on_new_game() -> void:

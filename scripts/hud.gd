@@ -28,6 +28,7 @@ var _root: Control
 var _ingame: Control
 var _vignette_mat: ShaderMaterial
 var _prompt: Label
+var _prompt_row := CenterContainer.new()
 var _prompt_key: PanelContainer
 var _prompt_key_label: Label
 var _hold: ProgressBar
@@ -125,7 +126,7 @@ func _ready() -> void:
 	_ingame.add_child(dot)
 
 	# Подсказка под прицелом: клавиша — «клавишей», текст — рядом.
-	var prompt_row := CenterContainer.new()
+	var prompt_row := _prompt_row
 	prompt_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(prompt_row, 0, 0.5, 1, 0.5, 0, 30, 0, 66)
 	_ingame.add_child(prompt_row)
@@ -516,6 +517,9 @@ func set_prompt(text: String) -> void:
 			key = "E"
 			rest = (tr("держать: ") if pre != "E — " else "") + text.substr(pre.length())
 			break
+	var y := 0.77 if player and player.hands.inspecting else 0.5
+	if _prompt_row.anchor_top != y:
+		_place(_prompt_row, 0, y, 1, y, 0, 30, 0, 66)
 	_prompt_key.visible = key != ""
 	_prompt.text = rest
 

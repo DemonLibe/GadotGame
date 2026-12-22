@@ -20,6 +20,7 @@ const IVORY := Color("f6e1aa")
 const AMBER := Color("ffbf52")
 const LAMP_BLUE := Color("92dce2")
 
+var chair := Node3D.new()
 var _level: Level
 var _hatch: Hatch
 var _power := ProcTex.emissive(Color.WHITE)
@@ -86,8 +87,10 @@ func _console() -> void:
 	Geo.cylinder(diagram, Vector3(0, 2.61, 0.40), 0.025, 2.43, ProcTex.emissive(LAMP_BLUE, 2.0), Basis(Vector3.FORWARD, PI / 2))
 	_accent(base + Vector3(0, 1.78, 1.34), Color("aae4e5"), 1.99, 4.12)
 	# Стул выдвинут к краю, вдоль ограждения можно пройти.
-	ExtModels.fixture(self, "operator_chair", Vector3(-1.85, 0, -2.132), -2.51)
-	Geo.solid(self, Vector3(-1.85, 0.41, -2.132), Vector3(0.51, 0.82, 0.5), Basis(Vector3.UP, -2.51))
+	add_child(chair)
+	chair.position = Vector3(-1.85, 0, -2.132)
+	ExtModels.fixture(chair, "operator_chair", Vector3.ZERO, -2.51)
+	Geo.solid(chair, Vector3.UP * 0.41, Vector3(0.51, 0.82, 0.5), Basis(Vector3.UP, -2.51))
 
 
 func _orders() -> void:

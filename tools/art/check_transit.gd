@@ -63,14 +63,24 @@ func _run() -> void:
 	_check(player._target != null and player._target.get("channel") != null, "Пульт недоступен")
 	await _key("interact")
 	_check(panel.active and player.input_locked, "Пульт не открыт")
-	for channel in 4:
+	for channel in 5:
 		_check(panel.channel == channel and root.get_camera_3d() == panel._camera, "Камера %d" % channel)
+		if channel == 4:
+			_check(panel.apartment.visible and panel._cut > 0, "Квартира на канале 05")
+			await _key("move_right")
+			continue
 		await _key("flashlight")
 		_check(not panel._light_on(), "Выключатель")
 		await _key("flashlight")
 		_check(panel._light_on(), "Повторное включение")
 		_check(panel._ghost.visible == (channel == 3), "Силуэт на неверном канале")
 		await _key("move_right")
+	await _key("move_left")
+	await create_timer(7.5).timeout
+	_check(not panel.active and main.phone.is_ringing() and root.get_node("Game").tape_found, "Звонок после отключения камеры 05")
+	_check(main.phone._calls.back()[0] == "m_eight", "Потерян звонок Маши")
+	main.phone.stop()
+	panel.open(0)
 	await _key("crank")
 	_check(panel.channel == 2 and train.phase == train.Phase.BRAKING, "Вызов")
 	await _key("interact")
@@ -104,6 +114,12 @@ func _run() -> void:
 	player.global_position = Vector3(-2.6, -19.91, -8.56)
 	await create_timer(2).timeout
 	print("BELT ", player.global_position)
+	var original: Vector3 = hall._belts[0].constant_linear_velocity
+	hall.reverse_left = 0.26
+	await create_timer(0.1).timeout
+	_check(original.dot(hall._belts[0].constant_linear_velocity)<0, "Реверс эскалатора")
+	await create_timer(0.33).timeout
+	_check(original.is_equal_approx(hall._belts[0].constant_linear_velocity), "Возврат эскалатора")
 	_check(player.global_position.z < -9.56, "Лента не везёт вверх")
 	await _walk(player.global_position, 0, -21.47, 440)
 	_check(player.global_position.z < -21 and absf(player.global_position.y + 15)<0.13, "Подъём")
@@ -116,6 +132,18 @@ func _run() -> void:
 	player.global_position=Vector3(-1, -20.56, -4)
 	train.tick(0.1, player)
 	_check(train.phase == train.Phase.BRAKING, "Автоматический рейс")
+	var events = main.haunting
+	events._ask_time()
+	events._spin_chair()
+	events._parallel(player.global_position)
+	await create_timer(1.7).timeout
+	_check(main.post.chair.rotation.y > 1.0, "Кресло не сдвинулось")
+	main.stalker.hide_now()
+	for z in [-84, -99, -84]:
+		events._remember(Vector3(1.2, -15, z), -4.1)
+	_check(events.ambush and events.running_direction < 0, "Повтор маршрута")
+	events.reset(false)
+	_check(not events.ambush and events._runs.is_empty(), "Сброс маршрута")
 	main.queue_free()
 	for tick in 24:
 		await process_frame

@@ -141,6 +141,8 @@ const DAY_THOUGHTS := ["",
 	"Дверь за решёткой выходит к нам на площадку. Дальше слышен поезд. Если машина всё ещё стоит у подъезда, мы успеем в больницу."]
 
 var level: Level
+var haunting := Haunting.new()
+var post: DutyPost
 var concourse: Concourse
 var surveillance: Surveillance
 var player: Player
@@ -273,6 +275,8 @@ func _ready() -> void:
 	menu.resume.connect(_on_resume)
 	menu.main_menu.connect(_on_main_menu)
 
+	add_child(haunting)
+	haunting.setup(self)
 	Game.end_day_requested.connect(end_day)
 	if OS.get_cmdline_user_args().has("--smoke"):
 		_smoke = true
@@ -662,6 +666,20 @@ const PHOTO := Vector3(Level.SHAFT_X - 3.5 + 0.575, Level.ROOM_Y + 1.49, Level.S
 
 
 func _photo_changes(d: int) -> void:
+	var photo := Node3D.new()
+	photo.add_to_group("day_objects")
+	level.add_child(photo)
+	photo.position = Vector3(1.598,Level.ROOM_Y+0.808,Level.SHAFT_Z-1.06)
+	photo.rotation.y = PI/2
+	Geo.box(photo,Vector3(0,0.114,0),Vector3(0.189,0.234,0.026),level.m_wood,false)
+	Geo.box(photo,Vector3(0,0.115,0.016),Vector3(0.154,0.195,0.012),ProcTex.flat(Color("ccb68e")),false)
+	for i in 1+mini(Game.lost_shifts,2):
+		var x := [0.0,-0.049,0.049]
+		var ink := ProcTex.flat(Color("291b1c") if i else Color("754434"))
+		Geo.sphere(photo,Vector3(x[i],0.133+0.018*int(i>0),0.024),0.021,ink)
+		Geo.box(photo,Vector3(x[i],0.082,0.025),Vector3(0.042,0.075,0.006),ink,false)
+	if Game.lost_shifts > 0:
+		Geo.label(photo,Vector3(0,0.028,0.034),"%02d" % Game.lost_shifts,0,22,Color("e2d2a3"),false,0.0013)
 	if d < 4:
 		return
 	var holder := Node3D.new()
@@ -733,7 +751,7 @@ func _spawn_props() -> void:
 	hatch.ladder = ladder
 	hatch.position = Vector3(Level.SHAFT_X, Level.ROOM_Y, Level.SHAFT_Z - Level.SHAFT_HALF)
 	add_child(hatch)
-	var post := DutyPost.new()
+	post = DutyPost.new()
 	post.name = "DutyPost"
 	level.add_child(post)
 	post.setup(level, hatch)
@@ -919,6 +937,7 @@ func start_day(d: int, retry := false) -> void:
 	collapsing = false
 	surveillance.reset()
 	concourse.reset()
+	haunting.reset(retry)
 	hud.clear_messages()
 	ambience.silence(0.0)
 	Game.shift_started_msec = Time.get_ticks_msec()
@@ -1060,7 +1079,7 @@ func start_day(d: int, retry := false) -> void:
 		if d == 5:
 			Game.say(tr("На втором пути загорелся сигнал. Вход в вестибюль за лестницей."), Game.SYSTEM, 5.0)
 		if d == 1:
-			Game.say(tr("Пульт у люка — камеры и свет. Путь 02 находится за турникетами."), Game.SYSTEM, 4.5)
+			Game.say(tr("Пульт у люка. Нажми E, затем A, чтобы проверить пятую камеру."), Game.SYSTEM, 4.5)
 			Game.say(tr("Рация в руке (4) и ЛКМ — спросить диспетчера, куда идти. Шуметь внизу не стоит: приседай (C)."), Game.SYSTEM, 6.0)
 			Game.say(tr("Ключ «08» на станции у входа в тоннель. Нужно три отдельных нажатия E."), Game.SYSTEM, 5.0)
 
@@ -1259,6 +1278,7 @@ func fail_day(reason: String, top := false) -> void:
 	if busy:
 		return
 	busy = true
+	Game.trace_channel(true)
 	var failed_shift := _shift_id
 	_retry_top = top or Game.day == Game.LAST_DAY - 1
 	player.input_locked = true

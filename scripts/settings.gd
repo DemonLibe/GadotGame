@@ -7,6 +7,7 @@ signal changed
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"language": "ru",
+	"quality": 2,
 	"mouse_sens": 1.0,    # множитель чувствительности мыши
 	"invert_y": false,
 	"fov": 72.0,
@@ -44,6 +45,8 @@ func get_value(key: String) -> Variant:
 
 
 func set_value(key: String, value: Variant) -> void:
+	if key == "quality":
+		value = clampi(int(value),0,3)
 	if key == "language" and value not in ["ru", "en"]:
 		return
 	if _values.get(key) == value:
@@ -83,6 +86,13 @@ func _apply(window: bool) -> void:
 	_set_volume("Ambience", float(_values["ambience"]))
 	_set_volume("Music", float(_values["music"]))
 	# Интерфейс растягивается вместе с окном (display/window/stretch), а это — добавочный множитель.
+	var quality := int(_values["quality"])
+	get_tree().root.scaling_3d_scale = [0.68,0.84,1.0,1.0][quality]
+	get_tree().root.msaa_3d = Viewport.MSAA_2X if quality == 3 else Viewport.MSAA_DISABLED
+	for particle in get_tree().get_nodes_in_group("air_effect"):
+		AirEffects.quality(particle)
+	for source in get_tree().get_nodes_in_group("detail_shadow"):
+		source.shadow_enabled = quality >= 2
 	get_tree().root.content_scale_factor = float(_values["ui_scale"])
 	if window and DisplayServer.get_name() != "headless":
 		var full: bool = _values["fullscreen"]
@@ -105,6 +115,7 @@ func _load() -> void:
 		var v: Variant = cf.get_value("settings", k, DEFAULTS[k])
 		if typeof(v) == typeof(DEFAULTS[k]) or (v is int and DEFAULTS[k] is float):
 			_values[k] = type_convert(v, typeof(DEFAULTS[k]))
+	_values["quality"] = clampi(int(_values["quality"]),0,3)
 	if _values["language"] not in ["ru", "en"]:
 		_values["language"] = DEFAULTS["language"]
 	# В браузере полноэкранный режим включается только по нажатию, при запуске — всегда окно.

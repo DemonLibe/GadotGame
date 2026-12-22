@@ -63,6 +63,26 @@ func _turn(bone: String, axis: Vector3, angle: float) -> void:
 
 
 ## phase — фаза шага (та же, что качает камеру), amp — 0..1 (стоит / идёт), crouch — 0..1.
+var mud := 0.0
+var blood := 0.0
+
+
+func stain(amount: float, wound: bool) -> void:
+	if wound:
+		blood = minf(1,blood+amount)
+	else:
+		mud = minf(1,mud+amount)
+	if _suit:
+		_suit.set_shader_parameter("mud",mud)
+		_suit.set_shader_parameter("blood",blood)
+
+
+func reset_stains() -> void:
+	mud = 0
+	blood = 0
+	stain(0,false)
+
+
 func animate(phase: float, amp: float, crouch: float) -> void:
 	if _skel == null:
 		return

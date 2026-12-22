@@ -16,6 +16,8 @@ var _bulbs := [ProcTex.emissive(WHITE), ProcTex.emissive(MINT)]
 var _steps: Array[MultiMesh] = []
 var _belts: Array[StaticBody3D] = []
 var _phase := 0.0
+var reverse_left := 0.0
+var _direction := 1.0
 var _moving := false
 var _level: Level
 var _blackout := false
@@ -55,6 +57,7 @@ func setup(level: Level) -> void:
 
 
 func reset() -> void:
+	reverse_left = 0.0
 	train.reset()
 	set_lights(0, true)
 	set_lights(1, true)
@@ -205,6 +208,8 @@ func _move_steps() -> void:
 
 func _platform() -> void:
 	var y := -DROP
+	AirEffects.emit(self, Vector3(-4.3, y + 3.69, -4.4), AirEffects.Mode.WATER)
+	AirEffects.emit(self, Vector3(7.5, y + 0.13, -1.28), AirEffects.Mode.STEAM)
 	var tile := _level.m_tiles
 	Geo.box(self, Vector3(0, y - 0.16, -4.65), Vector3(25, 0.32, 6.3), _stone)
 	Geo.box(self, Vector3(0, y + 4.48, -2.36), Vector3(25, 0.26, 10.87), _level.m_concrete)
@@ -265,11 +270,14 @@ func _physics_process(delta: float) -> void:
 		for i in 2:
 			set_lights(i, circuits[i])
 	var active := _level.power_on and not _blackout
-	if _moving != active:
+	reverse_left = maxf(0.0, reverse_left - delta)
+	var direction := -1.0 if reverse_left > 0 else 1.0
+	if _moving != active or direction != _direction:
+		_direction = direction
 		_moving = active
 		for i in 2:
-			_belts[i].constant_linear_velocity = Vector3(0, -0.5, 1) * (i * 2 - 1) * SPEED if active else Vector3.ZERO
+			_belts[i].constant_linear_velocity = Vector3(0, -0.5, 1) * (i * 2 - 1) * SPEED * _direction if active else Vector3.ZERO
 	if _moving:
-		_phase = fposmod(_phase + SPEED * delta, TREAD)
+		_phase = fposmod(_phase + SPEED * delta * _direction, TREAD)
 		if _level._near_camera(to_global(Vector3(0, -DROP / 2, -13.4))):
 			_move_steps()

@@ -5,6 +5,7 @@ extends Node3D
 
 var is_open := false
 var jammed := false  # сегодня была открыта, но её захлопнули — можно открыть снова
+var _swing: Tween
 var _leaf: StaticBody3D
 
 
@@ -24,14 +25,21 @@ func _ready() -> void:
 	Geo.collider_box(_leaf, Vector3(1.22, 2.12, 0.08), Vector3(0.62, 1.07, 0))
 
 
-func set_open(value: bool) -> void:
+func set_open(value: bool, animate := false) -> void:
 	is_open = value
 	if value:
 		jammed = false
 	if not is_node_ready():
 		await ready
 	# Открытая створка уходит внутрь комнаты (в сторону -Z).
-	_leaf.rotation.y = deg_to_rad(100.0) if value else 0.0
+	if _swing and _swing.is_valid():
+		_swing.kill()
+	var angle := deg_to_rad(100.0) if value else 0.0
+	if animate:
+		_swing = create_tween()
+		_swing.tween_property(_leaf, "rotation:y", angle, 0.44 if value else 0.19).set_trans(Tween.TRANS_SINE)
+	else:
+		_leaf.rotation.y = angle
 	_leaf.collision_layer = 0 if value else 1
 
 
@@ -39,7 +47,7 @@ func set_open(value: bool) -> void:
 func slam() -> void:
 	if not is_open:
 		return
-	set_open(false)
+	set_open(false, true)
 	jammed = true
 	Game.play_at(Sfx.clank(), global_position + Vector3(0, 1.1, 0), 2.0)
 
@@ -54,7 +62,7 @@ func interact(_player) -> void:
 	if is_open:
 		return
 	if jammed:
-		set_open(true)
+		set_open(true, true)
 		Game.play_at(Sfx.creak(), global_position + Vector3(0, 1.1, 0), -6.0)
 		return
 	Game.play_at(Sfx.clank(), global_position + Vector3(0, 1.1, 0), -8.0)
