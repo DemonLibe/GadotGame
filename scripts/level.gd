@@ -1158,7 +1158,7 @@ func flicker_lamp_near(at: Vector3, seconds: float, max_dist := 12.0) -> bool:
 	best["off"] = true
 	Game.play_at(Sfx.click(), (best["light"] as OmniLight3D).global_position, -6.0)
 	var lamp := best
-	get_tree().create_timer(seconds).timeout.connect(func():
+	get_tree().create_timer(seconds, false).timeout.connect(func():
 		if is_instance_valid(lamp["light"]):
 			lamp["off"] = false)
 	return true
@@ -1482,13 +1482,13 @@ func dark_wave(from: Vector3, dir_z: float) -> Vector3:
 	picked.sort_custom(func(a, b): return absf((a["light"] as OmniLight3D).global_position.z - from.z) > absf((b["light"] as OmniLight3D).global_position.z - from.z))
 	for i in picked.size():
 		var l: Dictionary = picked[i]
-		get_tree().create_timer(0.45 * i).timeout.connect(func():
+		get_tree().create_timer(0.45 * i, false).timeout.connect(func():
 			if not is_instance_valid(l["light"]):
 				return  # сеть уже пересобрана (новая смена)
 			l["off"] = true
 			Game.play_at(Sfx.click(), (l["light"] as OmniLight3D).global_position, -2.0))
 	var last: Vector3 = (picked[-1]["light"] as OmniLight3D).global_position
-	get_tree().create_timer(0.45 * picked.size() + 9.0).timeout.connect(func():
+	get_tree().create_timer(0.45 * picked.size() + 9.0, false).timeout.connect(func():
 		for l in picked:
 			l["off"] = false)
 	return Vector3(TUN_CX, FLOOR_Y, last.z)

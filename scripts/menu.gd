@@ -99,9 +99,9 @@ func show_main(saved_day: int) -> void:
 	_title.text = "HOPE LIGHT"
 	_sub.text = "ЧЕТВЁРТЫЙ СТУК   /   СТАНЦИЯ «ПРОЛЕТАРСКАЯ»"
 	_show_box()
-	if saved_day > 1:
+	if Game.active_run or saved_day > 1:
 		_button(tr("Продолжить — смена %d") % saved_day, func(): continue_game.emit())
-	_button("Новая игра", func(): new_game.emit())
+	_button("Новая игра", _start_over)
 	if Game.tape_found:
 		_button("Смена 8  /  Пятый канал",func(): archive.emit())
 	_button("Настройки", open_settings)
@@ -109,6 +109,19 @@ func show_main(saved_day: int) -> void:
 	_button("Достижения", open_achievements)
 	if not OS.has_feature("web"):
 		_button("Выход", func(): quit.emit())
+	_focus_first()
+
+
+func _start_over() -> void:
+	if not Game.active_run:
+		new_game.emit()
+		return
+	_mode = "confirm"
+	_show_box()
+	_title.text = tr("НОВАЯ ИГРА?")
+	_sub.text = tr("Смена %d и взносы на операцию будут сброшены.") % _saved_day
+	_button("Назад", func(): show_main(_saved_day))
+	_button(tr("Начать заново"), func(): new_game.emit())
 	_focus_first()
 
 
@@ -172,6 +185,10 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if visible and _mode == "confirm" and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		show_main(_saved_day)
+		return
 	if visible and _mode == "pause" and not _settings.visible and not _ach.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		resume.emit()

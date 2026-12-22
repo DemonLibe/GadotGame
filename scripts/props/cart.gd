@@ -14,14 +14,14 @@ func _ready() -> void:
 ## Поручение «докатить до ПК 2»: откуда и докуда (z), скорость толкания.
 const PUSH_FROM := -40.0
 const PUSH_TO := Level.TUN_Z0 - Level.PICKET_STEP * 2.0
-const PUSH_SPEED := 0.7
+const PUSH_SPEED := 1.65
 
 var _creak := 0.0
 
 
 func get_prompt(_player) -> String:
 	if Game.has_open_task("cartpush"):
-		return tr("Удерживай E — толкать вагонетку к ПК 2 (громко)")
+		return tr("Иди за вагонеткой и держи E — толкать к ПК 2 (громко)")
 	return tr("Вагонетка — E: осмотреть")
 
 

@@ -67,6 +67,7 @@ func interact(_player) -> void:
 	Game.play_at(Sfx.door_tap(), global_position, -3.0)
 	if _count == 3:
 		Game.knock = _intervals
+		Game.save_day(Game.day)
 		_face.text = "03:40"
 		recorded.emit()
 	Game.report("knock")

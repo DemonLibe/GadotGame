@@ -22,6 +22,7 @@ var fan: MeshInstance3D
 var barrier: StaticBody3D
 var pool: MeshInstance3D
 var swimmer: MeshInstance3D
+var _switches := {}
 var train: NightTrain
 var flat: Apartment
 var _iron := ProcTex.kit("metal_dark")
@@ -52,6 +53,7 @@ func build(index: int) -> Vector3:
 			flat = Apartment.new()
 			add_child(flat)
 			flat.worker.visible = false
+			flat.set_home(false)
 			_point("knock", tr("Постучать в дверь № 48"), Vector3(0, 1.08, -4.77), Vector3(1.09, 2.16, 0.1))
 			return Vector3(1.52, 0.02, 3.8)
 
@@ -69,6 +71,10 @@ func _point(id: String, hint: String, pos: Vector3, size: Vector3) -> void:
 
 
 func consume(id: String) -> void:
+	if _switches.has(id):
+		var lever: Array = _switches[id]
+		lever[0].material_override = ProcTex.emissive(Color("58ffd2"), 2.4)
+		create_tween().tween_property(lever[1], "position:y", lever[1].position.y - 0.133, 0.18)
 	points[id].collision_layer = 0
 	points[id].queue_free()
 	points.erase(id)
@@ -138,9 +144,10 @@ func _exit_door(back: float, title: String) -> void:
 
 func _lever(id: String, prompt: String, at: Vector3) -> void:
 	Geo.box(self, at, Vector3(0.416, 0.578, 0.178), _iron, false)
-	Geo.box(self, at + Vector3.UP * 0.19 + Vector3.BACK * 0.096, Vector3(0.24, 0.064, 0.018), ProcTex.emissive(Color("ff5927"), 3), false)
+	var light := Geo.box(self, at + Vector3.UP * 0.19 + Vector3.BACK * 0.096, Vector3(0.24, 0.064, 0.018), ProcTex.emissive(Color("ff5927"), 3), false)
 	Geo.box(self, at + Vector3.BACK * 0.149, Vector3(0.086, 0.24, 0.111), _gold, false)
-	Geo.box(self, at + Vector3.BACK * 0.224, Vector3(0.322, 0.084, 0.077), _red, false)
+	var handle := Geo.box(self, at + Vector3.BACK * 0.224 + Vector3.UP * 0.07, Vector3(0.322, 0.084, 0.077), _red, false)
+	_switches[id] = [light, handle]
 	_point(id, prompt, at + Vector3.BACK * 0.163, Vector3(0.56, 0.76, 0.351))
 
 
@@ -247,7 +254,24 @@ func _duct() -> void:
 
 
 func _station() -> void:
-	_hall(13, 10, 5.18, "tile_white_clean", "tile_white")
+	# Пол платформы доходит до края, колея уходит за порталы с обеих сторон.
+	var tile := ProcTex.kit("tile_white")
+	var stone := ProcTex.kit("concrete_wet")
+	Geo.box(self, Vector3(0, -0.48, -5.79), Vector3(26, 0.96, 8.42), ProcTex.kit("tile_white_clean"))
+	Geo.box(self, Vector3(0, 5.28, -3.64), Vector3(26, 0.2, 12.72), ProcTex.kit("ceiling_panels"))
+	Geo.box(self, Vector3(0, 2.59, -10.1), Vector3(26.4, 5.18, 0.2), tile)
+	Geo.box(self, Vector3(0, 2.13, 2.72), Vector3(76, 6.1, 0.2), tile)
+	Geo.box(self, Vector3(0, -1.02, 0), Vector3(76, 0.2, 5.4), stone)
+	# До открытия створок проём держат коллайдеры поезда.
+	Geo.solid(self, Vector3(0, -0.12, 0), Vector3(26, 0.24, 3.2))
+	for s in [-1, 1]:
+		Geo.box(self, Vector3(s * 13.1, 2.59, -6.17), Vector3(0.2, 5.18, 7.86), tile)
+		Geo.box(self, Vector3(s * 13.1, 4.29, 0.19), Vector3(0.2, 1.78, 4.86), stone)
+		Geo.box(self, Vector3(25.5 * s, 1.2, -2.34), Vector3(25, 4.4, 0.2), stone, false)
+		Geo.box(self, Vector3(25.5 * s, 3.5, 0), Vector3(25, 0.2, 5.4), stone, false)
+		Geo.box(self, Vector3(0, -0.69, s * 0.76), Vector3(76, 0.14, 0.093), _steel, false)
+	for x in range(-23, 24):
+		Geo.box(self, Vector3(0.8 * x, -0.84, 0), Vector3(0.22, 0.16, 2.7), _iron, false)
 	Geo.solid(self, Vector3(0, 1.55, 1.69), Vector3(26, 3.14, 0.18))
 	for s in [-1, 1]:
 		Geo.solid(self, Vector3(s * 10.15, 1.53, 0), Vector3(5.96, 3.1, 3.11))

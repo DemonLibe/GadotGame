@@ -60,6 +60,8 @@ jobs:
           test -f build/windows/HopeLight.exe
           test -f build/linux/HopeLight.x86_64
           test -f build/macos/HopeLight.zip
+          python3 tools/installer/credits.py build/linux/CREDITS.txt
+          zip -j build/macos/HopeLight.zip build/linux/CREDITS.txt
           (cd build/linux && chmod +x HopeLight.x86_64 && tar -czf ../../dist/HopeLight-linux.tar.gz .)
           cp build/macos/HopeLight.zip dist/HopeLight-macos.zip
 

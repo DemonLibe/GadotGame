@@ -8,6 +8,7 @@ extends StaticBody3D
 const HOLD := {"cable": 3.0, "sensor": 2.0, "pump": 2.0, "fuse": 2.5, "valve": 1.5, "relay": 2.0, "photo": 1.0}
 const DRAIN_TIME := 30.0
 
+var _shocked := false
 var kind := "cable"
 var index := 1  # номер задвижки или точки осмотра
 var main  # Main — для снимка
@@ -163,6 +164,8 @@ func get_prompt(_player) -> String:
 		"cable":
 			if done:
 				return tr("Кабель заизолирован")
+			if generator != null and generator.running:
+				return tr("Под напряжением! Заглуши генератор на станции")
 			return tr("Удерживай E — заизолировать кабель")
 		"sensor":
 			return tr("Датчик движения перезагружен") if done else tr("Удерживай E — перезагрузить датчик движения")
@@ -198,6 +201,9 @@ func hold_interact(player, delta: float) -> float:
 		return -1.0
 	if kind == "cable" and generator != null and generator.running:
 		_progress = 0.0
+		if _shocked:
+			return -1.0
+		_shocked = true
 		player.take_damage(15.0)
 		player.flicker(0.6)
 		Game.play_at(Sfx.sparks(), global_position, 4.0)
@@ -267,6 +273,7 @@ func hold_interact(player, delta: float) -> float:
 
 
 func hold_cancel() -> void:
+	_shocked = false
 	_progress = 0.0
 
 

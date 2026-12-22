@@ -6,28 +6,31 @@ def build(box, tube, oval, save):
     ink, steel, brass, olive = '202427', '748087', 'b5985d', '565b3b'
     cream, wood, rust, moss = 'dccba2', '81513a', '9c4630', '2b5549'
     # Children's bed seen from the corridor and on tape.
-    for s in (-1, 1):
-        for x in (-.473,.473):
-            tube((x,0,s*.947),(x,.913,s*.947),.026,cream)
-            oval(x,.923,s*.947,.04,.04,.04,brass)
-        for h in (.28,.84):
-            tube((-.47,h,s*.947),(.47,h,s*.947),.024,cream)
-        for j in range(-3,4):
-            tube((j*.111,.28,s*.947),(j*.111,.844,s*.947),.012,cream)
-        tube((s*.473,.31,-.954),(s*.473,.31,.954),.032,steel)
-    box(0,.381,0,.941,.167,1.825,'efe1ca',.05)
-    box(0,.495,-.656,.668,.143,.402,'f6ecda',.059)
-    oval(0,.606,-.595,.151,.137,.14,'b77f63')
-    oval(-.033,.642,-.647,.163,.134,.147,'633523')
-    box(0,.5,.246,.96,.164,1.33,'365879',.061)
-    oval(-.034,.519,.1,.326,.219,.664,'446585')
-    for s in [-1,1]:
-        box(s*.473,.396,.251,.046,.342,1.36,'385778',.018)
-        for k in range(7):
-            box(s*.498,.388,k*.19-.324,.008,.319,.018,'789796')
-    for k in range(-2,3):
-        box(k*.166,.578,.766,.085,.016,.047,'ffdb8d')
-    save('blue_bed')
+    for occupied in (True, False):
+        for s in (-1, 1):
+            for x in (-.473,.473):
+                tube((x,0,s*.947),(x,.913,s*.947),.026,cream)
+                oval(x,.923,s*.947,.04,.04,.04,brass)
+            for h in (.28,.84):
+                tube((-.47,h,s*.947),(.47,h,s*.947),.024,cream)
+            for j in range(-3,4):
+                tube((j*.111,.28,s*.947),(j*.111,.844,s*.947),.012,cream)
+            tube((s*.473,.31,-.954),(s*.473,.31,.954),.032,steel)
+        box(0,.381,0,.941,.167,1.825,'efe1ca',.05)
+        box(0,.495,-.656,.668,.143,.402,'f6ecda',.059)
+        if occupied:
+            oval(0,.606,-.595,.151,.137,.14,'b77f63')
+            oval(-.033,.642,-.647,.163,.134,.147,'633523')
+        box(0,.5,.246,.96,.164,1.33,'365879',.061)
+        if occupied:
+            oval(-.034,.519,.1,.326,.219,.664,'446585')
+        for s in [-1,1]:
+            box(s*.473,.396,.251,.046,.342,1.36,'385778',.018)
+            for k in range(7):
+                box(s*.498,.388,k*.19-.324,.008,.319,.018,'789796')
+        for k in range(-2,3):
+            box(k*.166,.578,.766,.085,.016,.047,'ffdb8d')
+        save('blue_bed' if occupied else 'empty_bed')
     # Luggage shelves, blankets and an archive of sealed envelopes.
     for s in [-1,1]:
         for z in [-.298,.298]:

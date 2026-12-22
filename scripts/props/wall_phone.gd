@@ -46,6 +46,14 @@ func channel_call() -> void:
 		_start()
 
 
+func silence_for_door() -> void:
+	var pending := _calls.filter(func(c): return c[0] == "m_eight")
+	stop()
+	if not pending.is_empty():
+		_calls = pending
+		_ring_again = 18.0
+
+
 func stop() -> void:
 	_ring_again = 0.0
 	_calls.clear()

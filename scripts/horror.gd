@@ -105,7 +105,7 @@ func _update_foreign(delta: float) -> void:
 	Game.write_foreign(text)
 	Game.add_fear(8.0)
 	Game.play_at(Sfx.breath(), player.global_position - player.forward_flat() * 1.2 + Vector3(0, 1.6, 0), -6.0)
-	get_tree().create_timer(4.0).timeout.connect(func(): Game.say_once("foreign_%d" % Game.day,
+	main.after_in_shift(4.0, func(): Game.say_once("foreign_%d" % Game.day,
 		tr("В дневнике строчка, которую я не писал. Чужой почерк. Чернила ещё не высохли.")))
 
 
@@ -174,7 +174,7 @@ func _update_hide(delta: float) -> void:
 		_scratched = true
 		var front := player.global_position - player.forward_flat() * -0.6 + Vector3(0, 1.2, 0)
 		Game.play_at(Sfx.scrape(), front, 0.0)
-		get_tree().create_timer(1.4).timeout.connect(func(): Game.play_at(Sfx.sniff(), front, -2.0))
+		main.after_in_shift(1.4, func(): Game.play_at(Sfx.sniff(), front, -2.0))
 		Game.add_fear(12.0)
 		Game.say_once("scratch", tr("Пока сидел в шкафу, по дверце медленно провели когтями. Сверху вниз. Потом — тишина."))
 
@@ -194,7 +194,7 @@ func _update_knocks(delta: float) -> void:
 		_knock_at = p.lerp(Vector3(_knock_at.x, p.y + 2.2, _knock_at.z), 0.3)
 		_knock_stage = 0
 		_knock_t = randf_range(80.0, 150.0)
-		get_tree().create_timer(2.5).timeout.connect(func(): Game.say_once("knocks", tr("В трубах стучат. Три раза. Через минуту — ещё три. Ближе.")))
+		main.after_in_shift(2.5, func(): Game.say_once("knocks", tr("В трубах стучат. Три раза. Через минуту — ещё три. Ближе.")))
 	main.signal_story.play_pattern(_knock_at, -3.0)
 
 

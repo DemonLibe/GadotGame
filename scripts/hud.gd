@@ -691,7 +691,7 @@ func close_shop() -> void:
 	_shop.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# Пауза, чтобы та же E не открыла шкафчик снова.
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	if _shop.player:
 		_shop.player.input_locked = false
 
@@ -987,7 +987,7 @@ func _input(event: InputEvent) -> void:
 func close_note() -> void:
 	_note_panel.visible = false
 	# Небольшая пауза, чтобы та же клавиша E не открыла записку снова.
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 	_reading = false
 	if player:
 		player.input_locked = false
@@ -1068,7 +1068,7 @@ func clear_messages() -> void:
 
 func _on_message(text: String, color: Color, duration: float) -> void:
 	# Фраза в трубке или рации должна совпасть с голосом, даже когда закрылось поручение.
-	if color == Dispatcher.COLOR or color == WallPhone.MASHA:
+	if color == Dispatcher.COLOR or color == WallPhone.MASHA or color == Haunting.VOICE_COLOR:
 		_subtitle.text = _wrap(text, 70)
 		_subtitle.add_theme_color_override("font_color", color)
 		_sub_left = duration

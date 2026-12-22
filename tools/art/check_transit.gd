@@ -67,7 +67,10 @@ func _run() -> void:
 		_check(panel.channel == channel and root.get_camera_3d() == panel._camera, "Камера %d" % channel)
 		if channel == 4:
 			_check(panel.apartment.visible and panel._cut > 0, "Квартира на канале 05")
+			await _key("crank")
+			_check(panel.channel == 4, "Вызов поезда с канала 05")
 			await _key("move_right")
+			_check(not root.get_node("Game").tape_found, "Мгновенное переключение открыло архив")
 			continue
 		await _key("flashlight")
 		_check(not panel._light_on(), "Выключатель")

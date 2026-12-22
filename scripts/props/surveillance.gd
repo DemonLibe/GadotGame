@@ -32,6 +32,9 @@ var _last_status := ""
 var _second := -1
 
 
+var _keys: Label
+
+
 func setup(main: Main, hall: Concourse) -> void:
 	_main = main
 	_hall = hall
@@ -51,8 +54,7 @@ func setup(main: Main, hall: Concourse) -> void:
 	_caption = _label(image, Control.PRESET_TOP_LEFT, Vector2(45, 34), GREEN, 23)
 	_clock = _label(image, Control.PRESET_TOP_RIGHT, Vector2(-45, 34), GREEN, 23)
 	_status = _label(image, Control.PRESET_BOTTOM_LEFT, Vector2(45, -77), AMBER, 19)
-	var keys := _label(image, Control.PRESET_BOTTOM_LEFT, Vector2(45, -37), GREEN, 18)
-	keys.text = tr("A / D  КАМЕРЫ      F  СВЕТ      R  ВЫЗОВ ПОЕЗДА      E / ESC  ВЫХОД")
+	_keys = _label(image, Control.PRESET_BOTTOM_LEFT, Vector2(45, -37), GREEN, 18)
 	_caption_line = _label(image, Control.PRESET_CENTER_BOTTOM, Vector2(0, -138), Color("ffdfbe"), 19)
 	_caption_line.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_caption_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -128,6 +130,7 @@ func select(index: int) -> void:
 		_daughter.stop()
 		_cut = 0.0
 	channel = wrapi(index, 0, EYES.size() + 1)
+	_keys.text = tr("A / D  КАМЕРЫ      E / ESC  ВЫХОД") if channel == 4 else tr("A / D  КАМЕРЫ      F  СВЕТ      R  ВЫЗОВ ПОЕЗДА      E / ESC  ВЫХОД")
 	_caption_line.text = ""
 	_ghost.visible = channel == 3
 	if apartment:
@@ -161,7 +164,6 @@ func _show_flat() -> void:
 		_cut = _daughter.stream.get_length() + 1.0
 		_daughter.play()
 		_caption_line.text = tr("Папа, а почему ты стоишь в коридоре, если ты сейчас на работе?")
-		Game.trace_channel()
 
 
 func _light_on() -> bool:
@@ -197,8 +199,9 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("flashlight"):
 		toggle_lights()
 	elif event.is_action_pressed("crank"):
-		select(2)
-		_hall.train.request()
+		if channel != 4:
+			select(2)
+			_hall.train.request()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -210,7 +213,7 @@ func _process(delta: float) -> void:
 		return
 	_interference = maxf(0.0, _interference - delta * 5.0)
 	_effect.set_shader_parameter("retune", _interference)
-	var elapsed := int((Time.get_ticks_msec() - Game.shift_started_msec) / 1000.0)
+	var elapsed := int(Game.shift_seconds)
 	if elapsed != _second:
 		_second = elapsed
 		_clock.text = "REC   %02d:%02d:%02d" % [elapsed / 3600, (elapsed / 60) % 60, elapsed % 60]
@@ -223,6 +226,7 @@ func _process(delta: float) -> void:
 				_interference = 1.0
 			if _cut <= 0:
 				_watched = true
+				Game.trace_channel()
 				close()
 				_main.phone.channel_call()
 		return

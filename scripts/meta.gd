@@ -42,6 +42,9 @@ const UPGRADES := {
 var money := 0
 var savings := 0                 # отложено на операцию (это прохождение)
 var _levels := {}                # id улучшения → уровень
+var _pay_day := 0
+var _paid := {}
+var banked := {}
 var sent_this_shift := 0         # сколько уже отложено на операцию в эту смену
 
 
@@ -52,6 +55,10 @@ func _ready() -> void:
 		money = int(cf.get_value("meta", "money", 0))
 		savings = int(cf.get_value("meta", "savings", 0))
 		_levels = cf.get_value("meta", "levels", {})
+		_pay_day = int(cf.get_value("meta", "shift", 0))
+		sent_this_shift = clampi(int(cf.get_value("meta", "sent", 0)), 0, OPERATION_PER_SHIFT)
+		_paid = cf.get_value("meta", "paid", {})
+		banked = cf.get_value("meta", "banked", {})
 
 
 func _save() -> void:
@@ -59,7 +66,13 @@ func _save() -> void:
 	cf.set_value("meta", "money", money)
 	cf.set_value("meta", "savings", savings)
 	cf.set_value("meta", "levels", _levels)
-	cf.save(SAVE_PATH)
+	cf.set_value("meta", "shift", _pay_day)
+	cf.set_value("meta", "paid", _paid)
+	cf.set_value("meta", "banked", banked)
+	cf.set_value("meta", "sent", sent_this_shift)
+	var tmp := SAVE_PATH + ".tmp"
+	if cf.save(tmp) != OK or DirAccess.rename_absolute(tmp, SAVE_PATH) != OK:
+		push_error("Could not save " + SAVE_PATH)
 
 
 func earn(amount: int, reason: String) -> void:
@@ -117,9 +130,23 @@ func shift_pay(day: int) -> int:
 
 
 ## Новая смена: перевод на операцию снова открыт.
-func new_shift() -> void:
+func new_shift(day: int) -> void:
+	if day == _pay_day:
+		return
+	_pay_day = day
 	sent_this_shift = 0
+	_paid.clear()
+	banked.clear()
+	_save()
 	changed.emit()
+
+
+## Записываем выплату и баланс вместе, чтобы «Продолжить» не дублировало зарплату.
+func pay_once(kind: String, amount: int, reason: String) -> void:
+	if amount <= 0 or _paid.has(kind):
+		return
+	_paid[kind] = true
+	earn(amount, reason)
 
 
 ## Сколько ещё можно отложить в эту смену.
@@ -147,5 +174,5 @@ func operation_paid() -> bool:
 ## Новая игра: копилка на операцию — заново. Деньги и снаряжение остаются.
 func new_run() -> void:
 	savings = 0
-	_save()
-	changed.emit()
+	_pay_day = -1
+	new_shift(0)

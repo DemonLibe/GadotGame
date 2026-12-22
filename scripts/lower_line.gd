@@ -48,6 +48,7 @@ var _m := {}                   # материалы
 var _boxes := {}               # кеш BoxMesh по размеру
 var _st := {}                  # ключ материала → SurfaceTool текущей клетки
 var _body: StaticBody3D
+var _known_tree := {}  # обратный маршрут только через открытые на карте клетки
 var _path_trees := {}          # исходная клетка → предшественники в обходе в ширину
 var _portable_lamps: Array[Node3D] = []
 
@@ -112,6 +113,7 @@ func clear() -> void:
 	visited.clear()
 	locked.clear()
 	_path_trees.clear()
+	_known_tree.clear()
 	_portable_lamps.clear()
 	goal = ENTRY
 
@@ -452,11 +454,23 @@ func next_waypoint(from: Vector3, to: Vector3) -> Vector3:
 	return next
 
 
+func known_way_back(from: Vector2i) -> Array[Vector2i]:
+	if not visited.has(from) or not visited.has(ENTRY):
+		return []
+	if _known_tree.is_empty():
+		_known_tree = {"prev": {ENTRY: ENTRY}, "queue": [ENTRY], "head": 0}
+	var prev := _search_paths(_known_tree, from, Vector2i(-1, -1), true)
+	return _route(ENTRY, from, prev)
+
+
 func _path(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
-	var out: Array[Vector2i] = []
 	if not cells.has(a) or not cells.has(b):
-		return out
-	var prev := _path_tree(a, b)
+		return []
+	return _route(a, b, _path_tree(a, b))
+
+
+func _route(a: Vector2i, b: Vector2i, prev: Dictionary) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
 	if not prev.has(b):
 		return out
 	var c := b
@@ -477,7 +491,7 @@ func _path_tree(source: Vector2i, target: Vector2i) -> Dictionary:
 
 
 ## Продолжить обход с сохранённой позиции до нужной клетки.
-func _search_paths(tree: Dictionary, target: Vector2i, blocked_neighbor := Vector2i(-1, -1)) -> Dictionary:
+func _search_paths(tree: Dictionary, target: Vector2i, blocked_neighbor := Vector2i(-1, -1), only_visited := false) -> Dictionary:
 	var prev: Dictionary = tree["prev"]
 	var queue: Array = tree["queue"]
 	var source: Vector2i = queue[0]
@@ -487,7 +501,7 @@ func _search_paths(tree: Dictionary, target: Vector2i, blocked_neighbor := Vecto
 		head += 1
 		var blocked := blocked_neighbor if cell == source else Vector2i(-1, -1)
 		for neighbor in cells[cell]["links"]:
-			if neighbor == blocked or prev.has(neighbor):
+			if neighbor == blocked or prev.has(neighbor) or (only_visited and not visited.has(neighbor)):
 				continue
 			prev[neighbor] = cell
 			queue.append(neighbor)
@@ -539,6 +553,7 @@ func _unlink(a: Vector2i, b: Vector2i) -> void:
 	(cells[a]["links"] as Array).erase(b)
 	(cells[b]["links"] as Array).erase(a)
 	_path_trees.clear()
+	_known_tree.clear()
 
 
 ## Середина прохода между соседними клетками (на полу).
@@ -585,5 +600,6 @@ func wall_mount(c: Vector2i, height := 1.6) -> Transform3D:
 func visit(p: Vector3) -> void:
 	if contains(p):
 		var c := cell_of(p)
-		if cells.has(c):
+		if cells.has(c) and not visited.has(c):
 			visited[c] = true
+			_known_tree.clear()

@@ -18,6 +18,8 @@ resource_version="${BASH_REMATCH[1]}.0"
 art_dir="$(mktemp -d)"
 trap 'rm -rf -- "$art_dir"' EXIT
 
+python3 tools/installer/credits.py "$art_dir/CREDITS.txt"
+
 # Brand the wizard with the game's pixel art at the native NSIS image sizes.
 convert icon.png -filter Point -define icon:auto-resize=256,64,48,32,16 "$art_dir/HopeLight.ico"
 convert -size 164x314 gradient:'#141310-#292015' \

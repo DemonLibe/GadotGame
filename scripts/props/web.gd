@@ -60,6 +60,8 @@ func _ready() -> void:
 func get_prompt(_player) -> String:
 	if _dead:
 		return ""
+	if _player.held() != "burner":
+		return tr("1 — взять горелку, затем удерживай ЛКМ")
 	return tr("Паутина — зажми ЛКМ, чтобы сжечь")
 
 

@@ -21,6 +21,10 @@ var _visor := ColorRect.new()
 var _fade := ColorRect.new()
 var _header: Label
 var _goal: Label
+var _kit: Label
+var _kit_state := Vector2i(-1, -1)
+var _wake := 0.0
+var _drag := 0.0
 var _caption: Label
 var _dot: Label
 var _prompt: Label
@@ -47,6 +51,8 @@ func _ready() -> void:
 	player.camera.current = true
 	player.reset_for_day(Vector3.ZERO, 0, 100)
 	player.has_radio = true
+	player.archive_kit = true
+	player.dispatcher = self
 	player.batteries = 2
 	player.bolts = 0
 	player.drain_mult = 0.25
@@ -58,6 +64,7 @@ func _ready() -> void:
 	_visor.material = ShaderMaterial.new()
 	_visor.material.shader = preload("res://scripts/channel/visor.gdshader")
 	_header = _label(0.048, 22, Color("ffc366"), true)
+	_kit = _label(0.942, 16, Color("baccce"), true)
 	_goal = _label(0.098, 19, Color("eee3cf"), true)
 	_prompt = _label(0.603, 20, Color("ffce79"))
 	_roster = _label(0.69, 19, Color("ffe2aa"))
@@ -140,6 +147,8 @@ func _load_place(index: int) -> void:
 	place = index
 	_clock = 0
 	_wait_time = 0
+	_wake = 0
+	_drag = 0
 	waiting = false
 	ready_to_leave = false
 	busy = false
@@ -187,8 +196,10 @@ func _load_place(index: int) -> void:
 			_sound(Sfx.hum())
 			_speak("d_last", tr("Поезд прибывает на первый путь. Пассажиров с детьми просим выйти через квартиру номер сорок восемь."))
 		Place.HOME:
-			_goal.text = tr("Всё как на мониторе. Постучи в дверь № 48.")
+			_goal.text = tr("На записи Маша спала здесь. Теперь кровать пуста. Постучи в дверь № 48.")
 			_sound(Sfx.wind())
+			if Game.answered_door:
+				_note(tr("Здесь уже открывали. Под ковриком крошка кирпича со старой платформы."), 5.0)
 	_visor.visible = mask_on
 	_fade.color.a = 1.0
 	create_tween().tween_property(_fade, "color:a", 0.0, 0.5)
@@ -282,15 +293,14 @@ func _use(action: String) -> void:
 					if i > 0:
 						knocks.tween_interval(Game.knock[i - 1])
 					knocks.tween_callback(_effect.bind(Sfx.door_tap(), -3.0))
-				_speak("m_home_wait", tr("Он научился стучать. А ждать так и не научился."))
+				knocks.tween_callback(func():
+					if waiting:
+						_speak("m_home_wait", tr("Он научился стучать. А ждать так и не научился.")))
 				_goal.text = tr("В коридоре за спиной что-то сдвинулось.")
 				room.points.knock.hint = tr("Постучать ещё раз")
-				room.flat.worker.visible = true
+				room.flat.shift_hall()
 				Game.fear = 94.0
 				Game.play_at(Sfx.scrape(), Vector3(0, 1, -1.02), -5)
-				# Перестраиваем только за спиной, пока обходчик ещё у входной двери.
-				room.flat.divider.position.x = 1.68
-				Geo.box(room.flat, Vector3(-2.87, 1.5, -1.02), Vector3(1.69, 3, 0.14), ProcTex.kit("paint_wall"))
 
 
 func _shelter_goal() -> void:
@@ -326,8 +336,10 @@ func _finish(waited: bool) -> void:
 	ending = "home" if waited else "relief"
 	_ui.move_child(_fade, 1)
 	room.flat.worker.visible = not waited
+	room.flat.set_home(waited)
+	_kit.hide()
 	_header.text = tr("05:48    /    ОБА ДОМА") if waited else tr("06:00    /    СМЕНА ПРИНЯТА")
-	_goal.text = ""
+	_goal.text = tr("Маша завязала мне шнурок. В списке эвакуации осталась одна строка на двоих.") if waited else tr("В 06:00 за меня расписались. Из прихожей слышно, как Маша называет его папой.")
 	if waited:
 		_speak("m_home", tr("Папа. Я сама дошла."))
 	else:
@@ -344,6 +356,10 @@ func _process(delta: float) -> void:
 	if not ending.is_empty():
 		_prompt.text = tr("[E]  Вернуться в меню") if _clock > 3.4 else ""
 		return
+	var kit := Vector2i(roundi(player.battery), player.batteries)
+	if kit != _kit_state:
+		_kit_state = kit
+		_kit.text = tr("F  Фонарь %d%%    R  Динамо    3  Батарейки ×%d    4 + ЛКМ  Рация") % [kit.x, kit.y]
 	_prompt.text = ""
 	_prompt.anchor_top = 0.78 if player.hands.inspecting else 0.603
 	_prompt.anchor_bottom = _prompt.anchor_top
@@ -354,8 +370,11 @@ func _process(delta: float) -> void:
 	if mask_on:
 		_visor.material.set_shader_parameter("breath", 0.26 + sin(_clock * 2.7) * 0.18)
 	if place == Place.FLOOD:
+		_water_noise(delta)
 		var z := clampf(player.position.z - 3.1, -11, 11)
-		room.swimmer.position = Vector3(sin(_clock * 1.52) * 1.85, room.pool.position.y - 0.236, z + cos(_clock))
+		var patrol := Vector3(sin(_clock * 1.52) * 1.85, room.pool.position.y - 0.236, z + cos(_clock))
+		var below := Vector3(player.position.x, room.pool.position.y - 0.19, player.position.z - 0.39)
+		room.swimmer.position = patrol.lerp(below, _wake)
 		room.swimmer.rotation.y = sin(_clock) * 0.62
 		room.pool.material_override.set_shader_parameter("wake", Vector2(room.swimmer.position.x, room.swimmer.position.z))
 	elif place == Place.DUCT and room.points.has("stop"):
@@ -366,9 +385,51 @@ func _process(delta: float) -> void:
 		else:
 			room.train.tick(delta, player)
 	elif waiting:
+		if player.global_position.distance_to(Vector3(0, 0, -4.8)) > 2.6:
+			_goal.text = tr("Шаги стихли. Вернись к двери № 48.")
+			return
+		if _wait_time >= _pattern_time:
+			_goal.text = tr("У порога скрипнула половица. Подождать или постучать ещё раз?")
 		_wait_time += delta
 		var elapsed := _wait_time - _pattern_time
 		if elapsed >= 8.0:
 			_finish(true)
 		elif elapsed >= 4.0 and elapsed - delta < 4.0:
 			Game.play_at(Sfx.door_tap(true), Vector3(0, 1, -4.9))
+		elif elapsed >= 2.0 and elapsed - delta < 2.0:
+			Game.play_at(Sfx.step(), Vector3(0, 0, -5.7), -4.0)
+
+
+func radio_pressed(_day: int) -> void:
+	if busy or _voice.playing:
+		return
+	_effect(Sfx.radio(), -10)
+	if waiting:
+		_note(tr("В эфире слышно, как ты дышишь. С той стороны двери дышат в такт."))
+	elif place == Place.FLOOD and room.points.has("pump"):
+		_note(tr("Не беги. Оно идёт на плеск. Насос слева, на средней колонне."))
+	else:
+		_note(_goal.text)
+
+
+func _water_noise(delta: float) -> void:
+	if not room.points.has("pump"):
+		_wake = move_toward(_wake, 0.0, delta)
+		player.speed_mult = 1.0 if ready_to_leave else 0.61
+		return
+	if _drag > 0.0:
+		_drag -= delta
+		player.speed_mult = 0.28
+		_wake = move_toward(_wake, 0.0, delta)
+		return
+	player.speed_mult = 0.61
+	var running := Input.is_action_pressed("run") and not player.crouching and player.velocity.length() > 1.8
+	var previous := _wake
+	_wake = move_toward(_wake, 1.0 if running else 0.0, delta * 0.66)
+	if previous < 0.26 and _wake >= 0.26:
+		_effect(Sfx.drip(), 2.0)
+		_note(tr("Всплески за спиной повторяют мой бег. Надо идти тише."), 3.2)
+	if _wake >= 1.0:
+		player.flicker(0.8)
+		_effect(Sfx.scrape(), -6.0)
+		_drag = 1.1

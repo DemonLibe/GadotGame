@@ -116,6 +116,7 @@ var rail_shake := 0.0
 var extra_shake := 0.0  # тряска камеры от обвала и скримера
 var stamina := STAMINA_MAX
 var has_radio := false
+var archive_kit := false
 var has_pistol := false
 var ammo := 0
 var health := HEALTH_MAX
@@ -359,6 +360,8 @@ func held() -> String:
 
 
 func count_of(item: String) -> int:
+	if archive_kit and item not in ["battery", "radio"]:
+		return 0
 	match item:
 		"filter":
 			return filters
@@ -383,6 +386,8 @@ func counts() -> Array:
 ## Взять предмет в руки; та же клавиша ещё раз — убрать (руки пусты).
 func select(index: int) -> void:
 	if index < -1 or index >= ITEMS.size():
+		return
+	if archive_kit and index >= 0 and count_of(ITEMS[index]) == 0:
 		return
 	if index == selected:
 		index = -1
@@ -712,7 +717,10 @@ func _climb(delta: float) -> void:
 	var up := 0.0
 	if not input_locked:
 		up = Input.get_axis("move_back", "move_forward")
-	var y := global_position.y + up * CLIMB_SPEED * climb_mult * delta
+	var speed := CLIMB_SPEED * climb_mult
+	if climb_mult == 1.0 and Input.is_action_pressed("run"):
+		speed *= 2.1
+	var y := global_position.y + up * speed * delta
 	if up > 0.0 and y >= _ladder.top_y - 1.2:
 		stop_climb(_ladder.exit_top)
 		return
@@ -722,7 +730,7 @@ func _climb(delta: float) -> void:
 	global_position.y = y
 	velocity = Vector3.ZERO
 	if up != 0.0:
-		_step_acc += absf(up) * CLIMB_SPEED * climb_mult * delta
+		_step_acc += absf(up) * speed * delta
 		_bob += delta * PI * 1.5
 		if _step_acc >= RUNG_STEP:
 			_step_acc = 0.0

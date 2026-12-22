@@ -2543,3 +2543,102 @@ msgstr "Shift 8 is now on the main menu. It uses a separate record."
 
 msgid "Пульт у люка. Нажми E, затем A, чтобы проверить пятую камеру."
 msgstr "Use the panel by the hatch. Press E, then A to check camera five."
+
+msgid "\n\nСпасибо за игру.\nR — новая игра     Esc — в меню"
+msgstr "\n\nThank you for playing.\nR  New game     Esc  Main menu"
+
+msgid "1 — взять горелку, затем удерживай ЛКМ"
+msgstr "Press 1 for the torch, then hold LMB"
+
+msgid "A / D  КАМЕРЫ      E / ESC  ВЫХОД"
+msgstr "A / D  CAMERAS      E / ESC  EXIT"
+
+msgid "E — на лестницу   W / S — лезть   Shift — быстрее"
+msgstr "E  Grab ladder    W / S  Climb    Shift  Faster"
+
+msgid "F  Фонарь %d%%    R  Динамо    3  Батарейки ×%d    4 + ЛКМ  Рация"
+msgstr "F  Light %d%%    R  Crank    3  Batteries ×%d    4 + LMB  Radio"
+
+msgid "В 06:00 за меня расписались. Из прихожей слышно, как Маша называет его папой."
+msgstr "At 06:00 someone signed my name. From the hall I can hear Masha calling him Dad."
+
+msgid "В журнале новая запись. Проверь пульт у люка (E, затем A)."
+msgstr "A new entry in the log. Check the console by the hatch (E, then A)."
+
+msgid "В эфире слышно, как ты дышишь. С той стороны двери дышат в такт."
+msgstr "Your breath comes over the radio. Someone behind the door breathes in time with you."
+
+msgid "Вагонетка"
+msgstr "Cart"
+
+msgid "Всплески за спиной повторяют мой бег. Надо идти тише."
+msgstr "The splashes behind me match my stride. I should walk quietly."
+
+msgid "Вставка"
+msgstr "Spare fuse"
+
+msgid "ЗИП"
+msgstr "Spare parts"
+
+msgid "За открытой решёткой пройди ещё 25 метров. Дверь слева."
+msgstr "Go 25 metres past the open gate. The door is on the left."
+
+msgid "Запас"
+msgstr "Supplies"
+
+msgid "Здесь уже открывали. Под ковриком крошка кирпича со старой платформы."
+msgstr "Someone has already opened this door. There’s brick dust from the old platform under the mat."
+
+msgid "Иди за вагонеткой и держи E — толкать к ПК 2 (громко)"
+msgstr "Walk behind the cart and hold E to push it to marker 2 (loud)"
+
+msgid "Кабель"
+msgstr "Cable"
+
+msgid "Маша завязала мне шнурок. В списке эвакуации осталась одна строка на двоих."
+msgstr "Masha tied my shoelace. The evacuation list now has a single line for the two of us."
+
+msgid "НОВАЯ ИГРА?"
+msgstr "NEW GAME?"
+
+msgid "На записи Маша спала здесь. Теперь кровать пуста. Постучи в дверь № 48."
+msgstr "On the tape, Masha was asleep here. Now the bed is empty. Knock on door 48."
+
+msgid "Насос"
+msgstr "Pump"
+
+msgid "Начать заново"
+msgstr "Start over"
+
+msgid "Не беги. Оно идёт на плеск. Насос слева, на средней колонне."
+msgstr "Don’t run. It follows the splashing. The pump is on the middle column on the left."
+
+msgid "Не удалось сохранить смену. Проверь свободное место."
+msgstr "Could not save your shift. Check the free space on your drive."
+
+msgid "Обвал вскрыл вентшахту. Чувствуешь сквозняк? Беги к лестнице!"
+msgstr "The cave-in broke through to a vent. Feel the draught? Run for the ladder!"
+
+msgid "Под напряжением! Заглуши генератор на станции"
+msgstr "Live wire! Shut down the station generator"
+
+msgid "Пост 08. В описи четыре камеры. Пятая смотрит домой."
+msgstr "Post 08. The inventory lists four cameras. The fifth one looks into my home."
+
+msgid "Пролом · ПК %d"
+msgstr "Breach · marker %d"
+
+msgid "Смена %d и взносы на операцию будут сброшены."
+msgstr "Shift %d and your surgery fund will be reset."
+
+msgid "Три моих. Четвёртый — Машин. Она ведь сейчас дома."
+msgstr "Three from me. The fourth was Masha’s. But she’s at home."
+
+msgid "У порога скрипнула половица. Подождать или постучать ещё раз?"
+msgstr "A floorboard creaked by the door. Wait or knock again?"
+
+msgid "Шаги стихли. Вернись к двери № 48."
+msgstr "The footsteps stopped. Return to door 48."
+
+msgid "Вы — красная стрелка. Золотые точки ведут к пролому."
+msgstr "Red arrow = you. Gold dots lead to the breach."

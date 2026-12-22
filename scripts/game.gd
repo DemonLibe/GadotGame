@@ -45,8 +45,11 @@ var gear := {}  # что собрано в шестую смену и взято
 const NOTES_TOTAL := 9
 var _said := {}
 var diary: Array = []          # записи героя за прохождение
-var shift_started_msec := 0
-var paid := {}  # какие поручения уже оплачены в эту смену (не сбрасывается при повторе после провала)
+var shift_seconds := 0.0
+var active_run := false
+var network_seed := 0
+var extra_task := ""
+var _task_day := 0
 
 
 func _ready() -> void:
@@ -73,6 +76,10 @@ func trace_channel(loss := false) -> void:
 # --- Поручения -------------------------------------------------------------
 
 func build_tasks(d: int) -> void:
+	if _task_day != d:
+		_task_day = d
+		extra_task = ""
+		valve_order = [1, 2, 3]
 	tasks.clear()
 	_said.clear()
 	match d:
@@ -118,9 +125,12 @@ func build_tasks(d: int) -> void:
 	for kind in POOL:
 		if d >= int(POOL[kind]) and not taken.has(kind):
 			pool.append(kind)
-	pool.shuffle()
-	for i in mini(int(POOL_PER_DAY[d]), pool.size()):
-		_pool_task(pool[i], d)
+	if POOL_PER_DAY[d] > 0 and not pool.is_empty():
+		# Вылет или повтор не меняют поручение, за которое уже могли заплатить.
+		if not pool.has(extra_task):
+			extra_task = pool.pick_random()
+			valve_order.shuffle()
+		_pool_task(extra_task, d)
 	if d != FINAL_DAY:
 		_task("return", tr("Доложить диспетчеру по рации"), 1)
 	tasks_changed.emit()
@@ -138,8 +148,6 @@ func _pool_task(kind: String, d: int) -> void:
 		"fuse":
 			_task("fuse", tr("Заменить предохранитель в щитке (запасной — в служебной комнате)"), 1)
 		"valves":
-			valve_order = [1, 2, 3]
-			valve_order.shuffle()
 			_task("valves", tr("Перекрыть задвижки строго по порядку: З-%d → З-%d → З-%d") % valve_order, 3)
 		"cartpush":
 			_task("cartpush", tr("Докатить вагонетку до ПК 2 (толкать, удерживая E)"), 1)
@@ -177,10 +185,7 @@ func report(kind: String, amount := 1) -> void:
 				t["done"] = true
 				if kind not in ["return", "knock", "door", "phone", "threshold", "exit"]:
 					say(tr("Выполнено: ") + str(t["text"]), SYSTEM, 3.0)
-				if not paid.has(kind):
-					# Платят один раз за смену: повтор после провала уже не оплачивается.
-					paid[kind] = true
-					Meta.earn(Meta.task_pay(kind), tr("поручение"))
+				Meta.pay_once(kind, Meta.task_pay(kind), tr("поручение"))
 			changed = true
 	if changed:
 		tasks_changed.emit()
@@ -243,35 +248,71 @@ func remaining_text() -> String:
 # --- Сохранение (какая смена следующая) ----------------------------------------
 
 func reset_story() -> void:
+	active_run = false
+	network_seed = 0
+	_task_day = 0
+	extra_task = ""
+	habit = {"hide": 0, "light": 0}
 	diary.clear()
 	gear.clear()
 	knock = DEFAULT_KNOCK
 	answered_door = false
 
 
-func save_day(d: int) -> void:
+func save_day(d: int, active := true) -> void:
+	active_run = active
 	var cf := ConfigFile.new()
+	cf.set_value("progress", "active", active)
+	cf.set_value("progress", "network", network_seed)
+	cf.set_value("progress", "task", extra_task if _task_day == d else "")
+	cf.set_value("progress", "valves", valve_order)
+	cf.set_value("progress", "habit", habit)
+	cf.set_value("progress", "diary", diary.slice(maxi(0, diary.size() - 40)))
 	cf.set_value("progress", "day", d)
 	cf.set_value("progress", "notes", notes_read.keys())
 	cf.set_value("progress", "gear", gear)
 	cf.set_value("progress", "knock", knock)
 	cf.set_value("progress", "answered_door", answered_door)
-	cf.save(SAVE_PATH)
+	# Сначала записать новую копию целиком. Старый файл остаётся при ошибке записи.
+	var tmp := SAVE_PATH + ".tmp"
+	if cf.save(tmp) != OK or DirAccess.rename_absolute(tmp, SAVE_PATH) != OK:
+		push_error("Could not save " + SAVE_PATH)
+		message.emit(tr("Не удалось сохранить смену. Проверь свободное место."), SYSTEM, 6.0)
 
 
 func load_day() -> int:
 	var cf := ConfigFile.new()
 	if cf.load(SAVE_PATH) != OK:
+		active_run = false
 		return 1
-	for k in cf.get_value("progress", "notes", []):
-		notes_read[str(k)] = true
-	gear = cf.get_value("progress", "gear", {})
+	var d := clampi(int(cf.get_value("progress", "day", 1)), 1, LAST_DAY)
+	active_run = bool(cf.get_value("progress", "active", d > 1))
+	network_seed = int(cf.get_value("progress", "network", 0))
+	_task_day = d
+	extra_task = str(cf.get_value("progress", "task", ""))
+	var valves = cf.get_value("progress", "valves", [])
+	valve_order = valves if valves is Array and valves.size() == 3 and valves.has(1) and valves.has(2) and valves.has(3) else [1, 2, 3]
+	var learned = cf.get_value("progress", "habit", {})
+	for key in ["hide", "light"]:
+		habit[key] = maxi(0, int(learned.get(key, 0))) if learned is Dictionary else 0
+	diary.clear()
+	var entries = cf.get_value("progress", "diary", [])
+	if entries is Array:
+		for entry in entries:
+			if entry is Array and entry.size() == 4:
+				diary.append(entry)
+	var notes = cf.get_value("progress", "notes", [])
+	if notes is Array:
+		for k in notes:
+			notes_read[str(k)] = true
+	var items = cf.get_value("progress", "gear", {})
+	gear = items if items is Dictionary else {}
 	var rhythm = cf.get_value("progress", "knock", DEFAULT_KNOCK)
 	knock = DEFAULT_KNOCK
 	if rhythm is Vector2 and rhythm.is_finite():
 		knock = rhythm.clamp(Vector2.ONE * 0.16, Vector2.ONE * 1.8)
 	answered_door = bool(cf.get_value("progress", "answered_door", false))
-	return clampi(int(cf.get_value("progress", "day", 1)), 1, LAST_DAY)
+	return d
 
 
 # --- Реплики и страх -------------------------------------------------------
@@ -292,7 +333,7 @@ func say(text: String, color := THOUGHT, duration := 4.0) -> void:
 
 ## Запись в дневнике: [смена, время смены «ЧЧ:ММ», текст, чужая ли рука].
 func write_diary(text: String) -> void:
-	if not diary.is_empty() and str(diary[-1][2]) == text:
+	if not diary.is_empty() and diary[-1][0] == day and str(diary[-1][2]) == text:
 		return
 	diary.append([day, shift_clock(), text, false])
 	diary_written.emit(text, false)
@@ -307,7 +348,7 @@ func write_foreign(text: String) -> void:
 
 ## Часы смены: заступил в 23:00, одна секунда игры — десять секунд ночи.
 func shift_clock() -> String:
-	var mins := 23 * 60 + int((Time.get_ticks_msec() - shift_started_msec) / 6000.0)
+	var mins := 23 * 60 + int(shift_seconds / 6.0)
 	return "%02d:%02d" % [(mins / 60) % 24, mins % 60]
 
 

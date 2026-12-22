@@ -100,7 +100,7 @@ func _update_duty(delta: float) -> void:
 			_phone_rang = true
 			var at := Vector3(Level.SHAFT_X + 3.45, Level.ROOM_Y + 1.45, Level.SHAFT_Z + 0.9)
 			for i in 4:
-				get_tree().create_timer(2.2 * i).timeout.connect(func(): Game.play_at(Sfx.phone(), at, 8.0))
+				main.after_in_shift(2.2 * i, func(): Game.play_at(Sfx.phone(), at, 8.0))
 			Game.say_once("phone_above_%d" % d, tr("Наверху звонит телефон. Я уже на лестнице. Линия мёртвая. Он звонит."), Game.THOUGHT, 4.5)
 		return
 	_duty_t += delta
@@ -135,7 +135,7 @@ func _duty_prints() -> void:
 		var foot := from.lerp(to, float(i) / (n - 1)) + across * (0.11 if i % 2 == 0 else -0.11)
 		var m := Geo.box(main, foot, Vector3(0.11, 0.004, 0.27), wet, false, Basis(Vector3.UP, atan2(dir.x, dir.z)))
 		m.add_to_group("day_objects")
-	get_tree().create_timer(12.0).timeout.connect(func():
+	main.after_in_shift(12.0, func():
 		if player.global_position.y > Level.ROOM_Y - 2.0:
 			Game.say_once("duty_prints", tr("На линолеуме мокрые следы. От люка — к шкафчику, где фото Маши. Люк был закрыт."), Game.THOUGHT, 5.0))
 
@@ -208,7 +208,7 @@ func _update_curve(delta: float, in_old: bool) -> void:
 			if _phase_t <= 0.0:
 				if _false or not director.peak():
 					_set_phase("relief", randf_range(12.0, 20.0))
-					get_tree().create_timer(6.0).timeout.connect(func():
+					main.after_in_shift(6.0, func():
 						if Game.day == d and not main.busy:
 							Game.say_once("false_build", tr("Ничего. Я ждал — и ничего. Это хуже, чем если бы вышло."), Game.THOUGHT, 4.0))
 				else:
@@ -250,7 +250,7 @@ func _sign(lv: int, in_old: bool) -> void:
 			var from := p - ahead * 10.0 + right * side * 6.0 + Vector3(0, -5.0, 0)
 			for i in 6:
 				var at := from + ahead * (i * 3.0)
-				get_tree().create_timer(0.55 * i).timeout.connect(func(): play_earth(Sfx.step(), at, 2.0))
+				main.after_in_shift(0.55 * i, func(): play_earth(Sfx.step(), at, 2.0))
 		"rail":
 			Game.play_at(Sfx.clank(), p + ahead * randf_range(30.0, 45.0) + Vector3(0, 0.3, 0), -8.0)
 			Game.say_once("rail", tr("Рельс звякнул — далеко впереди. Будто по нему ударили. Один раз."), Game.THOUGHT, 3.5)
@@ -262,14 +262,14 @@ func _sign(lv: int, in_old: bool) -> void:
 		"drip":
 			for i in 4:
 				var at := p + ahead * 3.0 + right * side * 1.4 + Vector3(0, 2.6, 0)
-				get_tree().create_timer(0.3 * i + randf() * 0.2).timeout.connect(func(): Game.play_at(Sfx.drip(), at, -4.0))
+				main.after_in_shift(0.3 * i + randf() * 0.2, func(): Game.play_at(Sfx.drip(), at, -4.0))
 		"far_lamp":
 			level.flicker_lamp_near(p + ahead * randf_range(25.0, 45.0), randf_range(1.5, 3.0), 14.0)
 		"earth_knock":
 			# Три удара — каждый ближе. Снизу.
 			for i in 3:
 				var at := p + right * side * lerpf(10.0, 2.0, i / 2.0) + Vector3(0, lerpf(-8.0, -3.0, i / 2.0), 0)
-				get_tree().create_timer(0.9 * i).timeout.connect(func(): play_earth(Sfx.knock(), at, 4.0))
+				main.after_in_shift(0.9 * i, func(): play_earth(Sfx.knock(), at, 4.0))
 			Game.say_once("earth_knock", tr("Стучат снизу. Из-под шпал. Каждый удар — ближе."), Game.THOUGHT, 4.0)
 		"wall_steps":
 			# Кто-то идёт за стенкой трубы — в ногу с тобой.
@@ -290,7 +290,7 @@ func _sign(lv: int, in_old: bool) -> void:
 			_extra_step = true
 		"lamp_near":
 			for i in 3:
-				get_tree().create_timer(0.7 * i).timeout.connect(func(): level.flicker_lamp_near(player.global_position, 0.35, 10.0))
+				main.after_in_shift(0.7 * i, func(): level.flicker_lamp_near(player.global_position, 0.35, 10.0))
 		"breath_earth":
 			play_earth(Sfx.breath(), p + Vector3(0, -2.5, 0) - player.forward_flat() * 0.6, 4.0)
 
@@ -306,7 +306,7 @@ func _prints(at: Vector3, ahead: Vector3, across: Vector3) -> void:
 		foot.y = Level.FLOOR_Y + 0.006
 		var m := Geo.box(main, foot, Vector3(0.11, 0.004, 0.27), wet, false, Basis(Vector3.UP, yaw))
 		m.add_to_group("day_objects")
-	get_tree().create_timer(3.0).timeout.connect(func():
+	main.after_in_shift(3.0, func():
 		if player.global_position.distance_to(at) < 12.0:
 			Game.say_once("prints", tr("Мокрые следы. Босые. Поперёк тоннеля — из стены в стену."), Game.THOUGHT, 4.0))
 
@@ -335,12 +335,12 @@ func _on_step() -> void:
 	var axis: Vector3 = level.axis_at(p)
 	var e := p + axis * randf_range(5.0, 9.0) * (1.0 if randf() < 0.5 else -1.0)
 	var db := -24.0 if player.crouching else -16.0
-	get_tree().create_timer(randf_range(0.18, 0.3)).timeout.connect(func(): Game.play_at(Sfx.step(), e, db))
+	main.after_in_shift(randf_range(0.18, 0.3), func(): Game.play_at(Sfx.step(), e, db))
 	if _wall_steps > 0:
 		_wall_steps -= 1
 		var right := Vector3(-axis.z, 0.0, axis.x)
 		var w := p + right * _wall_side * 3.2 + Vector3(0, 0.2, 0)
-		get_tree().create_timer(0.12).timeout.connect(func(): play_earth(Sfx.step(), w, 3.0))
+		main.after_in_shift(0.12, func(): play_earth(Sfx.step(), w, 3.0))
 		if _wall_steps == 0:
 			Game.say_once("wall_steps", tr("За стенкой трубы кто-то шёл. В ногу со мной. Там нет прохода."), Game.THOUGHT, 4.0)
 
@@ -411,7 +411,7 @@ func _map_lie(d: int) -> void:
 			Game.say_once("map_lie", tr("По схеме здесь штольня. Здесь — тюбинг. Сплошной. Я трогал."), Game.THOUGHT, 4.5)
 			Game.add_fear(5.0)
 			var gone := _fake
-			get_tree().create_timer(15.0).timeout.connect(func():
+			main.after_in_shift(15.0, func():
 				if _fake == gone:
 					_fake = {}
 					main.hud.set_map_fake({}))

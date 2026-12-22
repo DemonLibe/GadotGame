@@ -28,6 +28,7 @@ var _closing := false
 var _last: Array = []
 var _static: AudioStreamPlayer
 var _speech: AudioStreamPlayer
+var speaking := false
 var _token := 0
 var _story_briefing_token := -1
 var _shift_two_recording_heard := false
@@ -101,6 +102,9 @@ func hint(day: int) -> void:
 	if kind == "knock":
 		Game.say(tr("Ключ «08» на станции у входа в тоннель. Нужно три отдельных нажатия E."), Game.SYSTEM, 5.0)
 		return
+	if kind == "inspect:nest":
+		Game.say(tr("За открытой решёткой пройди ещё 25 метров. Дверь слева."), Game.SYSTEM)
+		return
 	if kind == "door":
 		Game.say(tr("На старой платформе найдите дверь № 48. E — слушать."), Game.SYSTEM)
 		return
@@ -130,15 +134,14 @@ func collapse_call() -> void:
 func briefing(day: int) -> void:
 	var ids: Array = _briefings.get(str(day), [])
 	if not ids.is_empty():
-		if day == 2:
-			_story_briefing_token = _token + 1
+		_story_briefing_token = _token + 1
 		speak(ids)
 
 
 ## Неожиданный вызов посреди смены. false — на этот день вызовов нет.
 func random_call(day: int) -> bool:
 	var calls: Array = _calls.get(str(day), [])
-	if _closing or calls.is_empty() or _token == _story_briefing_token:
+	if _closing or calls.is_empty() or speaking:
 		return false
 	speak(calls.pick_random())
 	return true
@@ -187,6 +190,7 @@ func repeat_last() -> void:
 
 
 func stop() -> void:
+	speaking = false
 	_token += 1
 	_speech.stop()
 	if _voice != "":
@@ -196,6 +200,7 @@ func stop() -> void:
 ## Проиграть реплики по порядку. Можно ждать через await — вернётся, когда всё сказано.
 func speak(ids: Array) -> void:
 	stop()
+	speaking = true
 	_last = ids
 	var token := _token
 	_static.play()
@@ -207,6 +212,7 @@ func speak(ids: Array) -> void:
 			return
 		await _say_line(id, token)
 	if token == _token:
+		speaking = false
 		if token == _story_briefing_token:
 			_story_briefing_token = -1
 		_static.play()
@@ -229,7 +235,8 @@ func _say_line(id: String, token: int) -> void:
 	elif _tts_ready():
 		DisplayServer.tts_speak(original, _voice, 80, 0.85, 0.95, 0, true)
 	if is_player:
-		Game.say(tr("Обходчик: ") + text, Game.THOUGHT, duration)
+		Game.write_diary(tr("Обходчик: ") + text)
+		Game.say(tr("Обходчик: ") + text, COLOR, duration)
 	elif is_recording:
 		Game.say(tr("Запись, голос обходчика: ") + text, COLOR, duration)
 		Game.say_once("shift_two_recording", tr("Мой голос. И обещание про больницу. Я сказал это Маше дома, на кухне. Откуда у него запись?"), Game.THOUGHT)

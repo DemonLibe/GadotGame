@@ -2,6 +2,7 @@ class_name Haunting
 extends Node
 ## Следы и память о маршрутах. Режиссёр по-прежнему отвечает за предупреждение и саму погоню.
 
+const VOICE_COLOR := Color(0.69, 0.72, 0.84)
 var ambush := false
 var running_direction := -1.0
 var _main: Main
@@ -135,9 +136,11 @@ func _process(delta: float) -> void:
 
 
 func _speak(id: String, line: String) -> void:
+	if _main.dispatcher.speaking or _main.phone._voice.playing or _voice.playing:
+		return
 	_voice.stream = load("res://voice/%s.ogg" % id)
 	_voice.play()
-	Game.say(line, Game.WHISPER, _voice.stream.get_length() + 0.55)
+	Game.say(line, VOICE_COLOR, _voice.stream.get_length() + 0.55)
 
 
 func _spin_chair() -> void:

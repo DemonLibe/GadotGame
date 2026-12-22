@@ -25,8 +25,9 @@ func get_prompt(_player) -> String:
 
 func interact(_player) -> void:
 	if not Game.notes_read.has(note_id):
+		Game.notes_read[note_id] = true
+		Game.save_day(Game.day)
 		Meta.earn(Meta.PAY_NOTE, tr("записка"))
-	Game.notes_read[note_id] = true
 	if note_id == "masha":
 		Achievements.unlock("masha")
 	if Game.notes_count() >= Game.NOTES_TOTAL:

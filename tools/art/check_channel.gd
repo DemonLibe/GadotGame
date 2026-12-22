@@ -84,6 +84,19 @@ func _run() -> void:
 	await _press("door", 0, -5.24)
 	await create_timer(1.7).timeout
 	_check(main.mask_on and main._visor.visible, "Маска")
+	player.hold("map")
+	_check(player.held() != "map", "В архиве оказалась карта основной смены")
+	player.hold("radio")
+	player.use_item()
+	_check(main._caption_time > 0, "Рация в затопленном зале")
+	Input.action_press("run")
+	Input.action_press("move_forward")
+	await create_timer(2.1).timeout
+	Input.action_release("move_forward")
+	Input.action_release("run")
+	_check(main._drag > 0.0, "Тень не реагирует на бег")
+	await create_timer(1.5).timeout
+	_check(main._drag <= 0.0 and main._wake == 0.0, "Не отпускает тень")
 	await _press("pump", -2.44, 2.1)
 	await create_timer(4.5).timeout
 	await _press("door", 0, -10.28)
@@ -104,8 +117,14 @@ func _run() -> void:
 	Input.action_release("move_forward")
 	await create_timer(0.7).timeout
 	_check(main.place == 5, "Посадка в вагон")
+	_check(main.room.flat.empty_bed.visible and not main.room.flat.bed.visible, "На кровати уже спят")
 	await _press("knock", 0, -3.22)
+	player.position = Vector3(0.7, 0.02, 2.7)
 	await create_timer(main._pattern_time + 8.4).timeout
+	_check(main.ending == "", "Ожидание вдали от двери")
+	player.position = Vector3(0, 0.02, -3.22)
+	await create_timer(main._pattern_time + 8.4).timeout
+	_check(main.room.flat.bed.visible and not main.room.flat.empty_bed.visible, "Маша не вернулась")
 	_check(main.ending == "home", "Первая развязка")
 	main.queue_free()
 	await process_frame

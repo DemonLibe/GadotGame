@@ -91,9 +91,16 @@ func _first_answer() -> void:
 	seq.tween_interval(0.36)
 	seq.tween_callback(func():
 		Game.say(tr("Я нажал три раза. Четвёртая лампа загорелась сама. Дома на мой стук так отвечает Маша."))
+		Game.say(tr("Три моих. Четвёртый — Машин. Она ведь сейчас дома."), Game.SYSTEM, 4.0)
 		main.level.flicker_lamp_near(SignalKey.POSITION, 1.1))
 	seq.tween_interval(1.7)
 	seq.tween_callback(func(): Game.play_at(Sfx.step(), SignalKey.POSITION + Vector3(2, -1, -6), -1.0))
+
+	seq.tween_interval(3.0)
+	seq.tween_callback(func():
+		Game.write_foreign(tr("Пост 08. В описи четыре камеры. Пятая смотрит домой."))
+		Game.say(tr("В журнале новая запись. Проверь пульт у люка (E, затем A)."), Game.SYSTEM, 4.5)
+		Game.save_day(Game.day))
 
 
 func _after_task() -> void:
@@ -176,7 +183,7 @@ func _listen() -> void:
 	if Game.day == 6:
 		main.player.input_locked = true
 		main.hud.set_ingame(false)
-		main.phone.stop()
+		main.phone.silence_for_door()
 		main.hud.clear_messages()
 		_landing = Landing.new()
 		add_child(_landing)
@@ -201,6 +208,7 @@ func _listen() -> void:
 func _decide(answer: bool) -> void:
 	phase = Phase.DONE
 	Game.answered_door = answer
+	Game.save_day(Game.day)
 	Game.report("door")
 	door.prompt = ""
 	if answer:

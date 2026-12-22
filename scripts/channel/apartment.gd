@@ -6,6 +6,7 @@ const AIM := Vector3(-0.15, 1.08, -1.34)
 var worker: Double
 var divider := Node3D.new()
 var bed: MeshInstance3D
+var empty_bed: MeshInstance3D
 var _timber := ProcTex.kit("wood", Color("b08568"))
 var _paper := ProcTex.kit("paint_wall", Color("d6bd93"))
 var _dark := ProcTex.flat(Color("271c19"))
@@ -52,6 +53,8 @@ func _ready() -> void:
 		Geo.box(self, Vector3(0, 0.02, j * 0.58 - 2.85), Vector3(0.34, 0.008, 0.34), _timber, false, Basis(Vector3.UP, PI / 4))
 		Geo.box(self, Vector3(0, 0.028, j * 0.58 - 2.85), Vector3(0.244, 0.008, 0.244), rug, false, Basis(Vector3.UP, PI / 4))
 	bed = ExtModels.fixture(self, "blue_bed", Vector3(-2.21, 0, 0.61))
+	empty_bed = ExtModels.fixture(self, "empty_bed", bed.position)
+	empty_bed.hide()
 	Geo.solid(self, bed.position + Vector3.UP * 0.34, Vector3(0.96, 0.68, 1.92))
 	var panel := Geo.box(self, Vector3(-3.458, 1.713, 1.15), Vector3(0.067, 1.86, 2.32), _dark, false)
 	var pane := MeshInstance3D.new()
@@ -66,7 +69,7 @@ func _ready() -> void:
 		Geo.box(panel, Vector3(0.064, 0, z), Vector3(0.058, 1.77, 0.05), _dark, false)
 	var paper := ProcTex.flat(Color("fff0d6"))
 	for i in 3:
-		var picture := Geo.box(self, Vector3(-2.44 + i * 0.47, 1.504 + 0.1 * sin(i), -0.925), Vector3(0.418, 0.5, 0.014), paper, false)
+		var picture := Geo.box(divider, Vector3(-2.44 + i * 0.47, 1.504 + 0.1 * sin(i), 0.095), Vector3(0.418, 0.5, 0.014), paper, false)
 		picture.rotation.z = sin(i - 1) * 0.13
 		var text := Geo.label(picture, Vector3(0, 0, 0.014), [tr("МАМА"), tr("ПАПА"), "08"][i], 0, 58, Color("64452c"), true, 0.0019)
 		text.font=HudWidgets.hand()
@@ -81,6 +84,19 @@ func _ready() -> void:
 	_light(Vector3(-2.7, 1.86, 1.1), Color("739fcc"), 1.9, 5.6)
 	_light(Vector3(-0.21, 2.2, -3.35), Color("ffa54d"), 2.45, 5.1)
 	_light(Vector3(0, 0.3, -4.53), Color("ffaf49"), 0.9, 2.1)
+
+
+func set_home(home: bool) -> void:
+	bed.visible = home
+	empty_bed.visible = not home
+
+
+func shift_hall() -> void:
+	# Проём уходит вправо ровно до комода. Рисунки остаются на стене.
+	divider.position.x = 0.78
+	Geo.box(self, Vector3(-3.11, 1.5, divider.position.z), Vector3(0.78, 3, 0.14), _paper)
+	worker.position = Vector3(0.78, 0, -0.45)
+	worker.show()
 
 
 func _light(pos: Vector3, tint: Color, power: float, reach: float, cast := false) -> void:

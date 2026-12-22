@@ -193,6 +193,7 @@ var _used_spots: Array = []
 var _photo_reveal := -1  # на каком снимке проявится «он»
 var _debug_t := 0.0
 var _lower_seed := 0          # старая линия в эту смену (после провала — та же)
+var _carried_ids: Array = []
 var _lost := {}               # где остался вещмешок с находками: {pos, amount}
 var _in_lower := false        # обходчик в старой линии (для «вошёл / вынес находки»)
 var _lower_taken := {}        # что уже подобрано в старой линии в эту смену (после провала не появится снова)
@@ -205,7 +206,7 @@ func _ready() -> void:
 	add_child(level)
 	level.build()
 	_spawn_props()
-	_net_seed = randi()
+	_net_seed = Game.network_seed if Game.active_run and Game.network_seed != 0 else randi()
 	_build_network(_net_seed, Game.pending_day)
 	_net_fresh = true
 
@@ -302,6 +303,11 @@ static func is_web_renderer() -> bool:
 	return str(ProjectSettings.get_setting_with_override("rendering/renderer/rendering_method")) == "gl_compatibility"
 
 
+## События принадлежат конкретной смене. Пауза останавливает их вместе с ней.
+func after_in_shift(seconds: float, action: Callable) -> void:
+	signal_story.create_tween().tween_callback(action).set_delay(seconds)
+
+
 func story_quiet() -> bool:
 	return is_instance_valid(signal_story) and signal_story.is_quiet()
 
@@ -326,6 +332,8 @@ func _process(delta: float) -> void:
 				cam.global_position if cam else Vector3.ZERO, hud.fade_alpha(), Engine.get_frames_per_second()])
 	if state != "playing":
 		return
+	if not busy:
+		Game.shift_seconds += delta
 	if not busy and not collapsing:
 		concourse.train.tick(delta, player)
 	# Капли где-то в темноте.
@@ -364,7 +372,10 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if state == "playing" and event.is_action_pressed("ui_cancel"):
-		_pause()
+		if Game.ended:
+			_on_main_menu()
+		else:
+			_pause()
 	elif Game.ended and event.is_action_pressed("restart"):
 		Meta.new_run()
 		Game.reset_story()
@@ -435,6 +446,8 @@ func _on_resume() -> void:
 
 
 func _on_main_menu() -> void:
+	if Game.active_run and not Game.ended:
+		Game.save_day(Game.day)
 	get_tree().paused = false
 	get_tree().change_scene_to_file(MENU_SCENE)
 
@@ -940,17 +953,11 @@ func start_day(d: int, retry := false) -> void:
 	haunting.reset(retry)
 	hud.clear_messages()
 	ambience.silence(0.0)
-	Game.shift_started_msec = Time.get_ticks_msec()
-	if not retry and d == 1:
-		Game.habit = {"hide": 0, "light": 0}  # новая игра — он ещё ничего о тебе не знает
-	if not retry:
-		Game.paid.clear()
-		Meta.new_shift()
+	Game.shift_seconds = 0.0
+	Meta.new_shift(d)
 	Game.day = d
 	Game.fear = 0.0
 	Game.ended = false
-	if not debug_flag("s_save"):
-		Game.save_day(d)
 	# Каждая смена — своя сеть тоннелей (после провала — та же).
 	if not retry:
 		if _net_fresh:
@@ -962,6 +969,9 @@ func start_day(d: int, retry := false) -> void:
 	_budget = _make_budget(d)
 	if not debug_flag("s_tasks"):
 		Game.build_tasks(d)
+	Game.network_seed = _net_seed
+	if not debug_flag("s_save"):
+		Game.save_day(d)
 	for n in get_tree().get_nodes_in_group("day_objects"):
 		n.queue_free()
 
@@ -1079,16 +1089,14 @@ func start_day(d: int, retry := false) -> void:
 		if d == 5:
 			Game.say(tr("На втором пути загорелся сигнал. Вход в вестибюль за лестницей."), Game.SYSTEM, 5.0)
 		if d == 1:
-			Game.say(tr("Пульт у люка. Нажми E, затем A, чтобы проверить пятую камеру."), Game.SYSTEM, 4.5)
 			Game.say(tr("Рация в руке (4) и ЛКМ — спросить диспетчера, куда идти. Шуметь внизу не стоит: приседай (C)."), Game.SYSTEM, 6.0)
-			Game.say(tr("Ключ «08» на станции у входа в тоннель. Нужно три отдельных нажатия E."), Game.SYSTEM, 5.0)
 
 
 func end_day() -> void:
 	if busy:
 		return
 	busy = true
-	Meta.earn(Meta.shift_pay(Game.day), tr("смена закрыта"))
+	Meta.pay_once("shift", Meta.shift_pay(Game.day), tr("смена закрыта"))
 	# Достижения за смену.
 	if Game.day == 1:
 		Achievements.unlock("shift1")
@@ -1111,15 +1119,16 @@ func end_day() -> void:
 func _setup_lower(d: int, retry: bool) -> void:
 	var lower := level.lower
 	_in_lower = false
+	_carried_ids.clear()
 	level.set_old_breach(LOWER_CELLS.has(d))
 	if not LOWER_CELLS.has(d):
 		lower.clear()
 		_lost = {}
 		return
 	if not retry or _lower_seed == 0:
-		_lower_seed = randi()
+		_lower_seed = _net_seed ^ 0x4848
 		_lost = {}
-		_lower_taken = {}
+		_lower_taken = Meta.banked.duplicate()
 	lower.generate(_lower_seed, LOWER_CELLS[d])
 	_spawn_storerooms(d)
 	# Сюжет: на четвёртую смену в самом низу — жетон Седьмого, на шестую — патроны.
@@ -1193,6 +1202,8 @@ func _spawn_storerooms(d: int) -> void:
 				and int(lower.cells[c]["dist"]) >= 3:
 			spots.append(c)
 	for n in mini(count, spots.size()):
+		if spots.is_empty():
+			break
 		var c: Vector2i = spots[lower.rng.randi_range(0, spots.size() - 1)]
 		spots.erase(c)
 		var number := n + 1
@@ -1223,8 +1234,9 @@ func _spawn_storerooms(d: int) -> void:
 			(far if nook and not main_path.has(k2) else near).append(k2)
 		var pool: Array = far if not far.is_empty() else near
 		if pool.is_empty():
-			continue
+			pool = [LowerLine.ENTRY]
 		var kc: Vector2i = pool[lower.rng.randi_range(0, pool.size() - 1)]
+		spots.erase(kc)  # Не запирать ключ в следующей кладовой.
 		var spot := lower.center(kc) + Vector3(lower.rng.randf_range(-0.7, 0.7), 0.0, lower.rng.randf_range(-0.7, 0.7))
 		var bones := Remains.new()
 		bones.pose = "lying"
@@ -1239,8 +1251,15 @@ func _lower_pickup(kind: String, amount: int, pos: Vector3, title := "", id := "
 	if id != "" and _lower_taken.has(id):
 		return null
 	var p := Pickup.new()
-	if id != "":
-		p.on_taken = func(): _lower_taken[id] = true
+	if id != "" and kind != "key":
+		p.on_taken = func():
+			_lower_taken[id] = true
+			if kind == "relic":
+				_carried_ids.append(id)
+	elif kind == "bag":
+		p.on_taken = func():
+			_carried_ids.append_array(_lost["ids"])
+			_lost = {}
 	p.kind = kind
 	p.amount = amount
 	p.title = title
@@ -1262,9 +1281,11 @@ func _update_lower() -> void:
 			Game.say_once("old_line", tr("Кирпич. Свод. Дореволюционная кладка — старше тоннеля. Рация здесь молчит. Тихо... слишком."), Game.THOUGHT, 5.0)
 		elif player.loot > 0:
 			# Вынес находки в тоннель — их засчитывают.
+			for id in _carried_ids:
+				Meta.banked[id] = true
 			Meta.earn(player.loot, tr("находки из старой линии"))
 			player.set_loot(0)
-			_lost = {}
+			_carried_ids.clear()
 	if not inside:
 		return
 	lower.visit(p)
@@ -1285,7 +1306,8 @@ func fail_day(reason: String, top := false) -> void:
 	stalker.hide_now()
 	# Упал в старой линии с находками — вещмешок останется там же (линия после провала та же).
 	if player.loot > 0 and level.lower.contains(player.global_position):
-		_lost = {"pos": Vector3(player.global_position.x, LowerLine.Y + 0.05, player.global_position.z), "amount": player.loot}
+		_lost = {"pos": Vector3(player.global_position.x, LowerLine.Y + 0.05, player.global_position.z), "amount": player.loot + int(_lost.get("amount", 0)),
+			"ids": _carried_ids + _lost.get("ids", [])}
 	Game.play_ui(Sfx.sting(), 0.0)
 	await hud.fade_to(1.0, 0.5).finished
 	if failed_shift != _shift_id:
@@ -1317,7 +1339,7 @@ func ending() -> void:
 	stalker.hide_now()
 	Game.play_ui(Sfx.rumble(), 0.0)
 	player.flicker(0.8)
-	Game.say(tr("Тоннель рушится! Бежать к станции, к лестнице!"), Game.SYSTEM, 5.0)
+	Game.say(tr("Обвал вскрыл вентшахту. Чувствуешь сквозняк? Беги к лестнице!"), Game.SYSTEM, 5.0)
 	_rumble_t = 0.0
 	_rock_t = 0.0
 	_call_t = 5.0
@@ -1512,12 +1534,13 @@ func _newspaper(variant: String) -> void:
 
 func _finish(which: String) -> void:
 	Game.ended = true
-	Game.reset_story()
-	Game.save_day(1)
+	# Архив после титров должен помнить выбор у двери и ритм этой игры.
+	# Историю очистит явный запуск новой игры.
+	Game.save_day(1, false)
 	hud.set_black()
 	var masha := tr("Деньги на операцию Маши отложены. Хватило.") if Meta.operation_paid() \
 		else tr("На операцию Маши отложено %d из %d ₽.") % [Meta.savings, Meta.OPERATION_COST]
-	hud.show_title("HOPE LIGHT", which + "\n\n" + masha + tr("\n\nСпасибо за игру.\nНажми R, чтобы начать заново."), 0.0)
+	hud.show_title("HOPE LIGHT", which + "\n\n" + masha + tr("\n\nСпасибо за игру.\nR — новая игра     Esc — в меню"), 0.0)
 
 
 ## Концовка 4: ждать у двери вместо того, чтобы зайти в вагон.
@@ -1933,6 +1956,22 @@ func _setup_power(d: int) -> void:
 
 ## Устройства для поручений смены, письмо дочери, засов решётки.
 func _spawn_task_devices(d: int) -> void:
+	var marks: Array = []
+	if d == 1:
+		marks.append([SignalKey.POSITION, "08", "knock"])
+	if d == 3:
+		marks.append([Vector3(Level.TUN_CX, Level.FLOOR_Y, CART_DAY3_Z), tr("Вагонетка"), "inspect:cart"])
+	if LOWER_CELLS.has(d):
+		marks.append([Vector3(Level.RIGHT_X, Level.FLOOR_Y, Level.OLD_BREACH_Z), tr("Пролом · ПК %d") % Level.BREACH_PK])
+	if d in [5, 7]:
+		marks.append([Vector3(Level.LEFT_X, Level.FLOOR_Y, Level.GRATE_Z - 28.0), "48"])
+	if Game.has_open_task("filters"):
+		for vent in vents:
+			if vent.dirty:
+				marks.append([vent.global_position, tr("Фильтр"), "filters", vent])
+		for box in crates:
+			if box.filters > 0:
+				marks.append([box.global_position, tr("Запас"), "filters", box])
 	pump = null
 	var letter := Note.new()
 	letter.note_id = "masha"
@@ -1946,14 +1985,16 @@ func _spawn_task_devices(d: int) -> void:
 		sensor.kind = "sensor"
 		sensor.transform = level.wall_mount(-1, 1, Level.TUN_Z0 - Level.PICKET_STEP * 3.0 + 1.5, Level.FLOOR_Y + 1.5)
 		add_child(sensor)
+		marks.append([sensor.global_position, tr("ДД"), "sensor"])
 	if Game.has_open_task("cable"):
-		var reachable := CABLE_SPOTS.filter(func(c): return float(c[1]) > day_limit() + 3.0)
+		var reachable := CABLE_SPOTS.filter(func(c): return float(c[1]) > maxf(day_limit() + 3.0, Level.TUN_Z0 - 130.0))
 		var spot: Array = reachable.pick_random() if not reachable.is_empty() else [-1, level.plain_along(-1, -88.0, -1, 2.5)]
 		var cable := TaskDevice.new()
 		cable.kind = "cable"
 		cable.generator = generator
 		cable.transform = level.wall_mount(-1, spot[0], spot[1], Level.FLOOR_Y + 1.7)
 		add_child(cable)
+		marks.append([cable.global_position, tr("Кабель"), "cable"])
 	if Game.has_open_task("water"):
 		var axis := Level.branch_dir(FLOOD_BRANCH)
 		var right := Vector3(-axis.z, 0.0, axis.x)
@@ -1962,6 +2003,7 @@ func _spawn_task_devices(d: int) -> void:
 		pump.position = level.floor_point(FLOOD_BRANCH, FLOOD_FROM - 2.0, 1.1)
 		pump.rotation.y = atan2(-right.x, -right.z)
 		add_child(pump)
+		marks.append([pump.global_position, tr("Насос"), "water"])
 		var flood_len: float = float(Level.BRANCHES[FLOOD_BRANCH]["length"]) - FLOOD_FROM
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(0.08, 0.1, 0.07, 0.82)
@@ -1973,31 +2015,27 @@ func _spawn_task_devices(d: int) -> void:
 		water.add_to_group("day_objects")
 		pump.water = water
 	_used_spots = []
-	var marks: Array = []  # для карты: [позиция, подпись]
-	if d == 1:
-		marks.append([SignalKey.POSITION, "08"])
-	if d == 2:
-		marks.append([Vector3(Level.RIGHT_X, Level.FLOOR_Y, Level.TUN_Z0 - 3.0 * Level.PICKET_STEP + 1.5), tr("ДД")])
-	if d in [5, 7]:
-		marks.append([Vector3(Level.LEFT_X, Level.FLOOR_Y, Level.GRATE_Z - 28.0), "48"])
 	if Game.has_open_task("fuse"):
 		var spot: Array = FUSE_DAY4 if d == 4 else _pick_wall_spots(1)[0]
 		var box := _wall_device("fuse", spot, 1)
-		marks.append([box.global_position, tr("Щ")])
+		marks.append([box.global_position, tr("Щ"), "fuse"])
 		var fuse := Pickup.new()
 		fuse.kind = "fuse"
 		var rooms: Array = ROOM_SCHEDULE.get(d, [])
 		fuse.position = _room_spot(rooms.pick_random()[0], Vector3(1.1, 0, 0.9)) if not rooms.is_empty() else _random_floor_spot(30.0)
 		add_child(fuse)
+		marks.append([fuse.global_position, tr("Вставка"), "fuse", fuse])
 	if Game.has_open_task("valves"):
 		var i := 1
 		for spot in _pick_wall_spots(3, 15.0):
-			marks.append([_wall_device("valve", spot, i).global_position, tr("З-%d") % i])
+			var device := _wall_device("valve", spot, i)
+			marks.append([device.global_position, tr("З-%d") % i, "valves", device])
 			i += 1
 	if Game.has_open_task("relay"):
 		var i := 1
 		for spot in _pick_wall_spots(3, 20.0):
-			marks.append([_wall_device("relay", spot, i).global_position, tr("Р")])
+			var device := _wall_device("relay", spot, i)
+			marks.append([device.global_position, tr("Р"), "relay", device])
 			i += 1
 		var crate := Pickup.new()
 		crate.kind = "relays"
@@ -2005,14 +2043,16 @@ func _spawn_task_devices(d: int) -> void:
 		crate.position = RELAY_BOX
 		crate.rotation.y = PI / 2
 		add_child(crate)
+		marks.append([crate.global_position, tr("ЗИП"), "relay", crate])
 	if Game.has_open_task("photo"):
 		var i := 1
 		for spot in _pick_wall_spots(3, 15.0):
-			marks.append([_wall_device("photo", spot, i).global_position, tr("ТО-%d") % i])
+			var device := _wall_device("photo", spot, i)
+			marks.append([device.global_position, tr("ТО-%d") % i, "photo", device])
 			i += 1
 		_photo_reveal = randi_range(1, 3) if randf() < 0.75 else -1
 	if Game.has_open_task("cartpush"):
-		marks.append([Vector3(Level.TUN_CX, Level.FLOOR_Y, Cart.PUSH_TO), tr("ПК 2")])
+		marks.append([Vector3(Level.TUN_CX, Level.FLOOR_Y, Cart.PUSH_TO), tr("ПК 2"), "cartpush"])
 	hud.set_map_marks(marks)
 	if d == Game.LAST_DAY:
 		var car := MetroCar.new()
@@ -2132,13 +2172,15 @@ func _update_air(delta: float) -> void:
 		lower.set_lamps_powered(on)
 	var rate := 25.0
 	if p.y < Level.FLOOR_Y + 5.0:
-		if p.z > -30.0:
+		if p.z > Level.TUN_Z0:
 			rate = 12.0  # Вестибюль выходит к поверхности через вентиляционные шахты.
 		elif lower.contains(p) or lower.in_passage(p):
 			rate = AIR_OLD_ON if on else AIR_OLD_OFF
 		else:
 			rate = AIR_TUNNEL_ON if on else AIR_TUNNEL_OFF
-			if Game.day == Game.LAST_DAY and not on:
+			if collapsing:
+				rate = 4.0
+			elif Game.day == Game.LAST_DAY and not on:
 				# Полный путь пешком с запасом на остановки. У двери уже тянет воздухом с платформы.
 				rate = 4.0 if p.z < Level.GRATE_Z else -0.14
 	if player.climbing:

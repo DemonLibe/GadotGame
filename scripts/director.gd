@@ -213,7 +213,7 @@ func start_collapse() -> bool:
 	player.flicker(0.3)
 	_dust(at)
 	Game.say_once("collapse_warn", tr("Свод трещит — прочь из-под него!"), Game.SYSTEM, 3.0)
-	get_tree().create_timer(COLLAPSE_WARN).timeout.connect(func(): _collapse_now(pick[0], pick[1]))
+	main.after_in_shift(COLLAPSE_WARN, func(): _collapse_now(pick[0], pick[1]))
 	return true
 
 
@@ -261,7 +261,7 @@ func _dust(at: Vector3) -> void:
 	p.add_to_group("day_objects")
 	main.add_child(p)
 	p.global_position = at + Vector3(0, LowerLine.H - 0.1, 0)
-	get_tree().create_timer(COLLAPSE_WARN + 1.5).timeout.connect(p.queue_free)
+	main.after_in_shift(COLLAPSE_WARN + 1.5, p.queue_free)
 
 
 ## «Другой» внизу (с пятой смены): фонарь мигает, из глубины — его ворчание, и через несколько секунд
@@ -303,7 +303,7 @@ func lower_hunt() -> bool:
 	_hunt_pending = true
 	Game.play_at(Sfx.stalker_growl(), pos + Vector3(0, 1.8, 0), 4.0)
 	Game.say_once("lower_hunt", tr("Это его голос... Он спустился сюда. За мной. Шкаф — в залах были старые шкафы."), Game.THOUGHT, 4.5)
-	get_tree().create_timer(4.0).timeout.connect(func(): _hunt_arrive(pos, int(LOWER_HUNT_DAY.get(Game.day, 5))))
+	main.after_in_shift(4.0, func(): _hunt_arrive(pos, int(LOWER_HUNT_DAY.get(Game.day, 5))))
 	return true
 
 
@@ -403,7 +403,7 @@ func _update_threat(delta: float) -> void:
 func _update_fear(delta: float) -> void:
 	var pos := player.global_position
 	# На лестнице страх не копится: спуск и подъём — передышка, а не испытание.
-	if player.climbing:
+	if player.climbing or main.story_quiet():
 		Game.add_fear(-delta * 2.0)
 		return
 	# Лампы (ток от генератора) успокаивают по-настоящему, один налобник — едва-едва.
@@ -443,7 +443,7 @@ func _story() -> void:
 	# В шахте: кто-то ещё на лестнице.
 	if player.climbing and d >= 2 and y > 20.0 and y < 60.0 and _once("shaft"):
 		Game.play_at(Sfx.rung(), player.global_position + Vector3(0, 9.0, 0), 4.0)
-		get_tree().create_timer(0.6).timeout.connect(func(): Game.play_at(Sfx.rung(), player.global_position + Vector3(0, 8.7, 0), 4.0))
+		main.after_in_shift(0.6, func(): Game.play_at(Sfx.rung(), player.global_position + Vector3(0, 8.7, 0), 4.0))
 		Game.say(tr("Сверху... ступеньки звенят. Кто-то спускается следом?"), Game.THOUGHT, 5.0)
 	if player.climbing and d >= 4 and y > -5.0 and y < 15.0 and _once("shaft_dark"):
 		player.flicker(1.5)
@@ -469,6 +469,8 @@ func _story() -> void:
 		else:
 			Game.say(tr("Решётка заперта. За ней... каски? Чьи это каски?"), Game.THOUGHT, 5.0)
 	if d == Game.FINAL_DAY and absf(player.global_position.x - Level.TUN_CX) <= Level.TUN_HW + 0.2 and y < Level.FLOOR_Y + 5.0 and z < Level.GRATE_Z - 25.0:
+		if Game.has_open_task("inspect:nest"):
+			Game.report("inspect:nest")
 		main.ending()
 	# Дошёл туда, откуда звала «Маша»: пусто — а за спиной хлопает дверь.
 	if _masha_pos != Vector3.ZERO and player.global_position.distance_to(_masha_pos) < 5.0 and _once("masha_found"):
@@ -585,10 +587,10 @@ func _hunt() -> bool:
 		var sp: Spider = main.add_runner_spider(pos.z + randf_range(-2.0, 2.0), i % 2 == 0)
 		sp.flee_and_vanish(pos - Vector3(0, 0, dir_z * 3.0), randf_range(6.0, 9.0), randf_range(3.0, 4.2))
 	Game.play_at(Sfx.scuttle(), pos + Vector3(0, 2.0, 0), 4.0)
-	get_tree().create_timer(1.2).timeout.connect(func(): Game.play_at(Sfx.scuttle(), p.lerp(pos, 0.5) + Vector3(0, 2.0, 0), 2.0))
+	main.after_in_shift(1.2, func(): Game.play_at(Sfx.scuttle(), p.lerp(pos, 0.5) + Vector3(0, 2.0, 0), 2.0))
 	Game.say(tr("Пауки... бегут. Все разом — оттуда. Он идёт. Нужен шкаф. Быстро."), Game.THOUGHT, 4.0)
 	var delay: float = [0.0, 0.0, 0.0, 7.0, 5.5, 4.0, 4.0, 3.0][clampi(Game.day, 0, Game.LAST_DAY)]
-	get_tree().create_timer(delay).timeout.connect(func(): _hunt_arrive(pos))
+	main.after_in_shift(delay, func(): _hunt_arrive(pos))
 	return true
 
 
@@ -602,11 +604,11 @@ func _hunt_arrive(pos: Vector3, rage := -1) -> void:
 
 func _on_caught() -> void:
 	if main.busy or main._smoke:
-		get_tree().create_timer(1.0).timeout.connect(stalker.hide_now)
+		main.after_in_shift(1.0, stalker.hide_now)
 		return
 	player.input_locked = true
 	player.flicker(1.0)
-	get_tree().create_timer(0.8).timeout.connect(func(): main.fail_day(tr("Он нашёл тебя.")))
+	main.after_in_shift(0.8, func(): main.fail_day(tr("Он нашёл тебя.")))
 
 
 ## Силуэт далеко впереди — на краю луча.
@@ -648,7 +650,7 @@ func _crawler() -> bool:
 	Game.play_at(Sfx.scuttle(), p + (pos - p).normalized() * 5.0 + Vector3(0, 2.0, 0), -2.0)
 	if near_spider:
 		Game.say_once("spiders_run", tr("Пауки... разбегаются. Все разом. Что-то идёт."), Game.THOUGHT, 3.5)
-	get_tree().create_timer(3.0).timeout.connect(func(): _crawler_arrive(pos))
+	main.after_in_shift(3.0, func(): _crawler_arrive(pos))
 	return true
 
 
@@ -685,7 +687,7 @@ func _masha() -> bool:
 	a.finished.connect(a.queue_free)
 	a.play()
 	Game.say(tr("…Папа?.. Папа, ты где?…"), MASHA, 4.0)
-	get_tree().create_timer(4.5).timeout.connect(func(): Game.say_once("masha_heard", tr("Это... голос Маши? Здесь? Из штольни..."), Game.THOUGHT, 4.0))
+	main.after_in_shift(4.5, func(): Game.say_once("masha_heard", tr("Это... голос Маши? Здесь? Из штольни..."), Game.THOUGHT, 4.0))
 	return true
 
 
@@ -713,7 +715,7 @@ func _silence() -> bool:
 	var t := randf_range(6.0, 10.0)
 	main.ambience.silence(t)
 	Game.say_once("silence", tr("Тихо. Совсем тихо. Даже капель перестала."), Game.THOUGHT, 3.5)
-	get_tree().create_timer(t).timeout.connect(_after_silence)
+	main.after_in_shift(t, _after_silence)
 	return true
 
 
@@ -825,7 +827,7 @@ func _darkwave() -> bool:
 	var at := level.dark_wave(player.global_position, dir_z)
 	if at == Vector3.INF:
 		return false
-	get_tree().create_timer(3.2).timeout.connect(func():
+	main.after_in_shift(3.2, func():
 		if not stalker.visible and level.is_walkable(at):
 			stalker.appear(at, "sighting", 5.0)
 			Game.add_fear(12.0))
@@ -862,7 +864,7 @@ func _lamps_out() -> void:
 	player.flicker(0.8)
 	Game.play_at(Sfx.clank(), player.global_position + Vector3(0, 3, -8), -2.0)
 	Game.say_once("lamps", tr("Свет погас... весь сразу. Будто кто-то дёрнул рубильник."))
-	get_tree().create_timer(20.0).timeout.connect(func(): level.tunnel_lights_off = false)
+	main.after_in_shift(20.0, func(): level.tunnel_lights_off = false)
 
 
 func _whisper() -> void:
@@ -870,7 +872,7 @@ func _whisper() -> void:
 	var pos := player.global_position + Vector3(side * 1.5, 1.6, randf_range(-2.0, 2.0))
 	Game.play_at(Sfx.whisper(), pos, -2.0)
 	Game.say(WHISPERS.pick_random(), Game.WHISPER, 3.0)
-	get_tree().create_timer(3.5).timeout.connect(func(): Game.say_once("whisper_after", tr("Показалось. Мне просто показалось.")))
+	main.after_in_shift(3.5, func(): Game.say_once("whisper_after", tr("Показалось. Мне просто показалось.")))
 
 
 ## Эхо шагов: кто-то идёт следом в такт и делает пару шагов после остановки.
@@ -878,11 +880,11 @@ func _on_step() -> void:
 	if _echo_left <= 0:
 		return
 	_echo_left -= 1
-	get_tree().create_timer(0.18).timeout.connect(_echo_step)
+	main.after_in_shift(0.18, _echo_step)
 	if _echo_left == 0:
-		get_tree().create_timer(0.8).timeout.connect(_echo_step)
-		get_tree().create_timer(1.4).timeout.connect(_echo_step)
-		get_tree().create_timer(3.0).timeout.connect(func(): Game.say_once("echo", tr("...Это не эхо.")))
+		main.after_in_shift(0.8, _echo_step)
+		main.after_in_shift(1.4, _echo_step)
+		main.after_in_shift(3.0, func(): Game.say_once("echo", tr("...Это не эхо.")))
 
 
 func _echo_step() -> void:

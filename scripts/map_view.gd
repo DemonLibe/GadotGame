@@ -37,9 +37,29 @@ func _fit_view() -> void:
 	var px := Level.TUN_CX
 	if player and player.global_position.y < Level.FLOOR_Y + 6.0:
 		pz = player.global_position.z
-		px = clampf(player.global_position.x, Level.TUN_CX - span_x * 0.35, Level.TUN_CX + span_x * 0.35)
+		px = player.global_position.x
 	var top := minf(pz + VIEW_H * 0.4, 12.0)
 	_view = Rect2(px - span_x / 2.0, top - VIEW_H, span_x, VIEW_H)
+
+
+## [позиция, подпись, необязательный ключ поручения, необязательный узел]
+func _show_mark(mark: Array) -> bool:
+	if mark.size() < 3:
+		return true
+	if not Game.has_open_task(mark[2]):
+		return false
+	if mark.size() < 4:
+		return true
+	var item = mark[3]
+	if not is_instance_valid(item) or item.is_queued_for_deletion():
+		return false
+	if item is TaskDevice:
+		return not item.done
+	if item is Vent:
+		return item.dirty
+	if item is FilterCrate:
+		return item.filters > 0
+	return true
 
 
 func _to_map(p: Vector2) -> Vector2:
@@ -120,13 +140,28 @@ func _draw() -> void:
 		var gp := _to_map(Vector2(gc.x, gc.z))
 		draw_string(font, gp + Vector2(-4, 4), tr("Г"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
 	# Места поручений — крестик и подпись.
+	var labels: Array[Rect2] = []
 	for m in marks:
+		if not _show_mark(m):
+			continue
 		var mp: Vector3 = m[0]
+		if not _view.has_point(Vector2(mp.x, mp.z)):
+			continue
 		var q := _to_map(Vector2(mp.x, mp.z))
 		var red := Color(0.6, 0.1, 0.05)
 		draw_line(q + Vector2(-4, -4), q + Vector2(4, 4), red, 2.0)
 		draw_line(q + Vector2(-4, 4), q + Vector2(4, -4), red, 2.0)
-		draw_string(font, q + Vector2(6, 4), str(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, red)
+		var width := font.get_string_size(str(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		var offset := -width - 10.0 if q.x > PAD + width + 10.0 else 10.0
+		var label := Rect2(q + Vector2(offset, -7), Vector2(width + 2.0, 14))
+		var direction := 14.0 if q.y < size.y / 2.0 else -14.0
+		while labels.any(func(r: Rect2): return r.intersects(label)):
+			label.position.y += direction
+		labels.append(label)
+		var edge := label.position.x if offset > 0 else label.end.x
+		draw_line(q, Vector2(edge, label.get_center().y), Color(red, 0.65))
+		draw_rect(label, Color(PAPER, 0.94))
+		draw_string(font, label.position + Vector2(1, 11), str(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, red)
 	# Вы здесь.
 	if player and player.global_position.y < Level.FLOOR_Y + 6.0:
 		var pp := _to_map(Vector2(player.global_position.x, player.global_position.z))
@@ -173,6 +208,8 @@ func _draw_strip(font: Font) -> void:
 		var l: float = at.call(limit_z)
 		draw_line(Vector2(x - 7, l), Vector2(x + 7, l), Color(0.6, 0.1, 0.05), 2.0)
 	for m in marks:
+		if not _show_mark(m):
+			continue
 		var my: float = at.call((m[0] as Vector3).z)
 		draw_circle(Vector2(x + 12, my), 2.0, Color(0.6, 0.1, 0.05))
 	# Рамка листа.
@@ -206,6 +243,9 @@ func _draw_lower(font: Font) -> void:
 			draw_string(font, p + Vector2(k * 0.3, 4), tr("пролом"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, INK)
 		if c == lower.goal:
 			draw_string(font, p + Vector2(k * 0.4, 4), tr("платформа"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, red)
+	# Не подсказывать ещё не исследованные повороты и не вести через обвал.
+	for c in lower.known_way_back(lower.cell_of(player.global_position)):
+		draw_circle(at.call(c), k * 0.145, Color("f6c55e"))
 	# В путевом листе указана отметка платформы, но не дорога через лабиринт.
 	if Game.day in [3, 4] and not lower.visited.has(lower.goal):
 		var destination: Vector2 = at.call(lower.goal)
@@ -224,4 +264,4 @@ func _draw_lower(font: Font) -> void:
 	var dir := Vector2(f.x, -f.z).normalized()
 	var side := Vector2(-dir.y, dir.x)
 	draw_colored_polygon(PackedVector2Array([pp + dir * 9, pp - dir * 5 + side * 5, pp - dir * 5 - side * 5]), red)
-	draw_string(font, Vector2(PAD, size.y - 12), tr("красный — вы; видно только то, где уже был"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.8))
+	draw_string(font, Vector2(PAD, size.y - 12), tr("Вы — красная стрелка. Золотые точки ведут к пролому."), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.8))
