@@ -141,6 +141,8 @@ const DAY_THOUGHTS := ["",
 	"Дверь за решёткой выходит к нам на площадку. Дальше слышен поезд. Если машина всё ещё стоит у подъезда, мы успеем в больницу."]
 
 var level: Level
+var concourse: Concourse
+var surveillance: Surveillance
 var player: Player
 var hud: Hud
 var menu: Menu
@@ -211,6 +213,12 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup_hotbar(player, not debug_flag("noicons"))
 	hud.setup_map(level, player)
+	concourse = Concourse.new()
+	level.add_child(concourse)
+	concourse.setup(level)
+	surveillance = Surveillance.new()
+	add_child(surveillance)
+	surveillance.setup(self, concourse)
 	hud.player = player
 	player.hud = hud
 	player.died.connect(func(): fail_day(tr("Тебя утащили во тьму.")))
@@ -314,6 +322,8 @@ func _process(delta: float) -> void:
 				cam.global_position if cam else Vector3.ZERO, hud.fade_alpha(), Engine.get_frames_per_second()])
 	if state != "playing":
 		return
+	if not busy and not collapsing:
+		concourse.train.tick(delta, player)
 	# Капли где-то в темноте.
 	_drip_t -= delta
 	if _drip_t <= 0.0 and not ambience.is_silent() and player.global_position.y < Level.FLOOR_Y + 5.0:
@@ -401,6 +411,8 @@ func _begin(d: int) -> void:
 func _pause() -> void:
 	if state != "playing" or busy:
 		return
+	if surveillance.active:
+		surveillance.close()
 	state = "paused"
 	hud.visible = false  # меню паузы — без интерфейса и субтитров поверх
 	get_tree().paused = true
@@ -905,6 +917,8 @@ func start_day(d: int, retry := false) -> void:
 	_shift_id += 1
 	busy = true
 	collapsing = false
+	surveillance.reset()
+	concourse.reset()
 	hud.clear_messages()
 	ambience.silence(0.0)
 	Game.shift_started_msec = Time.get_ticks_msec()
@@ -1043,7 +1057,10 @@ func start_day(d: int, retry := false) -> void:
 		Game.say(DAY_THOUGHTS[d], Game.THOUGHT, 6.0)
 		if d <= Game.FINAL_DAY:
 			Game.say(tr("На столе шипит рация — диспетчер ждёт."), Game.SYSTEM, 3.5)
+		if d == 5:
+			Game.say(tr("На втором пути загорелся сигнал. Вход в вестибюль за лестницей."), Game.SYSTEM, 5.0)
 		if d == 1:
+			Game.say(tr("Пульт у люка — камеры и свет. Путь 02 находится за турникетами."), Game.SYSTEM, 4.5)
 			Game.say(tr("Рация в руке (4) и ЛКМ — спросить диспетчера, куда идти. Шуметь внизу не стоит: приседай (C)."), Game.SYSTEM, 6.0)
 			Game.say(tr("Ключ «08» на станции у входа в тоннель. Нужно три отдельных нажатия E."), Game.SYSTEM, 5.0)
 
@@ -2054,6 +2071,10 @@ var _loc_t := 0.0
 ## Табличка «где я» в интерфейсе.
 func _location_text() -> String:
 	var p := player.global_position
+	if p.z > -29.99 and p.y < Level.FLOOR_Y + 4.0:
+		if p.z > Concourse.BOTTOM:
+			return tr("ПУТЬ 02")
+		return tr("ЭСКАЛАТОР") if p.z > Concourse.TOP else tr("ВЕСТИБЮЛЬ")
 	if p.y > Level.ROOM_Y - 2.0:
 		return tr("ДЕЖУРКА")
 	if p.y > Level.FLOOR_Y + 4.0:
@@ -2091,7 +2112,9 @@ func _update_air(delta: float) -> void:
 		lower.set_lamps_powered(on)
 	var rate := 25.0
 	if p.y < Level.FLOOR_Y + 5.0:
-		if lower.contains(p) or lower.in_passage(p):
+		if p.z > -30.0:
+			rate = 12.0  # Вестибюль выходит к поверхности через вентиляционные шахты.
+		elif lower.contains(p) or lower.in_passage(p):
 			rate = AIR_OLD_ON if on else AIR_OLD_OFF
 		else:
 			rate = AIR_TUNNEL_ON if on else AIR_TUNNEL_OFF
@@ -2812,8 +2835,13 @@ func _smoke_test() -> void:
 
 
 static func _quit_after_audio(tree: SceneTree, result: int) -> void:
-	# С --fixed-fps таймер игры может закончиться до первого такта звукового потока.
-	for frame in 12:
+	# Звуки интерфейса принадлежат автозагрузке и переживают удаление сцены.
+	# При --fixed-fps микшер всё ещё работает в реальном времени.
+	for child in tree.root.get_node("Game").get_children():
+		if child is AudioStreamPlayer:
+			child.stop()
+			child.queue_free()
+	for frame in 24:
 		await tree.process_frame
 		OS.delay_msec(15)
 	tree.quit(result)

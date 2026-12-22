@@ -301,9 +301,20 @@ save("switchboard")
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import duty
+import transit
 duty.build(box, tube, save)
+
+
+def oval(x,y,z,rx,ry,rz,c):
+    b=bmesh.new()
+    components.append(b)
+    bmesh.ops.create_uvsphere(b,u_segments=10,v_segments=6,radius=1)
+    element(c,0,Matrix.Translation(pt(x,y,z)) @ Matrix.Diagonal((rx,rz,ry,1)))
+
+
+transit.build(box, tube, oval, save)
 
 # Each mesh has its own origin. Lay the reusable modules out only in the working file.
 for i,o in enumerate(bpy.context.scene.objects):
-    o.location=((i%4)*8,(i//4)*23,0)
+    o.location=((i%4)*17,(i//4)*23,0)
 bpy.ops.wm.save_as_mainfile(filepath=str(library/'Proletarskaya.blend'),compress=True)

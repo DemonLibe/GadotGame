@@ -1,0 +1,176 @@
+class_name Surveillance
+extends CanvasLayer
+## Один активный ракурс. Вне поста нет второго рендера мира.
+const GREEN := Color("bdffe3")
+const AMBER := Color("ffcb73")
+const EYES := [
+	[Vector3(1.95, -11.95, -32.84), Vector3(-0.86, -14.56, -40.32)],
+	[Vector3(-3.87, -11.81, -29.33), Vector3(-0.56, -14.37, -23.11)],
+	[Vector3(8.42, -17.01, -7.31), Vector3(-1.92, -19.58, -1.27)],
+	[Vector3(0.84, 27.22, -32.86), Vector3(-3.12, 26.06, -34.0)]
+]
+var active := false
+var channel := 0
+var _camera := Camera3D.new()
+var _effect := ShaderMaterial.new()
+var _caption: Label
+var _status: Label
+var _clock: Label
+var _flashlight := false
+var _interference := 0.0
+var _leave := false
+var _main: Main
+var _hall: Concourse
+var _ghost: MeshInstance3D
+var _recorded := false
+var _last_status := ""
+var _second := -1
+
+
+func setup(main: Main, hall: Concourse) -> void:
+	_main = main
+	_hall = hall
+	visible = false
+	layer = 3
+	_camera.fov = 68
+	_camera.far = 64
+	main.level.add_child(_camera)
+	_ghost = ExtModels.fixture(main.level, "night_operator", Vector3(-3.45, 25, -34.132), -2.51)
+	_ghost.visible = false
+	var image := ColorRect.new()
+	add_child(image)
+	image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_effect.shader = preload("res://scripts/props/monitor.gdshader")
+	image.material = _effect
+	_caption = _label(image, Control.PRESET_TOP_LEFT, Vector2(45, 34), GREEN, 23)
+	_clock = _label(image, Control.PRESET_TOP_RIGHT, Vector2(-45, 34), GREEN, 23)
+	_status = _label(image, Control.PRESET_BOTTOM_LEFT, Vector2(45, -77), AMBER, 19)
+	var keys := _label(image, Control.PRESET_BOTTOM_LEFT, Vector2(45, -37), GREEN, 18)
+	keys.text = tr("A / D  КАМЕРЫ      F  СВЕТ      R  ВЫЗОВ ПОЕЗДА      E / ESC  ВЫХОД")
+	main.level.get_node("DutyPost").selected.connect(open)
+	set_process(false)
+	set_process_input(false)
+
+
+func _label(parent: Control, anchor: int, offset: Vector2, color: Color, size_px: int) -> Label:
+	var item := HudWidgets.label("", size_px, color, HudWidgets.mono())
+	parent.add_child(item)
+	item.add_theme_constant_override("outline_size", 5)
+	item.add_theme_color_override("font_outline_color", Color("091514"))
+	item.set_anchors_and_offsets_preset(anchor)
+	item.grow_horizontal = Control.GROW_DIRECTION_BEGIN if anchor == Control.PRESET_TOP_RIGHT else Control.GROW_DIRECTION_END
+	item.grow_vertical = Control.GROW_DIRECTION_BEGIN if anchor == Control.PRESET_BOTTOM_LEFT else Control.GROW_DIRECTION_END
+	item.position += offset
+	return item
+
+
+func reset() -> void:
+	if active:
+		close()
+	_recorded = false
+	_main.level.station_lights = true
+	_main.level.post_lights = true
+
+
+func open(first: int) -> void:
+	if active or _main.busy or _main.collapsing or _main.player.input_locked:
+		return
+	active = true
+	_leave = false
+	visible = true
+	_flashlight = _main.player.flashlight_on
+	_main.player.flashlight_on = false
+	_main.player.input_locked = true
+	_main.player.body.hide()
+	_main.player.camera.hide()
+	_main.hud.set_ingame(false)
+	_camera.make_current()
+	select(first)
+	set_process_input(true)
+	set_process(true)
+
+
+func close() -> void:
+	active = false
+	visible = false
+	_ghost.hide()
+	_main.player.camera.make_current()
+	_main.player.camera.show()
+	_main.player.body.show()
+	_main.player.flashlight_on = _flashlight
+	_main.player.input_locked = false
+	_main.hud.set_ingame(true)
+	set_process_input(false)
+	set_process(false)
+
+
+func select(index: int) -> void:
+	channel = wrapi(index, 0, EYES.size())
+	var names := [tr("СТАНЦИЯ «ПРОЛЕТАРСКАЯ»"), tr("ВЕСТИБЮЛЬ"), tr("ПУТЬ 02"), tr("ПОСТ ДЕЖУРНОГО")]
+	_camera.global_position = EYES[channel][0]
+	_camera.look_at(EYES[channel][1])
+	_camera.fov = [67.0, 68.0, 60.0, 55.0][channel]
+	_caption.text = "●  0%d  /  %s" % [channel + 1, names[channel]]
+	_ghost.visible = channel == 3
+	if channel == 3 and not _recorded:
+		_recorded = true
+		Game.say(tr("На четвёртой камере я всё ещё сижу у пульта. Видно даже зашитый рукав."))
+	_interference = 1.0
+	Game.play_ui(Sfx.click(), -9.0)
+
+
+func _light_on() -> bool:
+	if channel == 0:
+		return _main.level.station_lights
+	if channel == 3:
+		return _main.level.post_lights
+	return _hall.circuits[channel - 1]
+
+
+func toggle_lights() -> void:
+	var enabled := not _light_on()
+	match channel:
+		0: _main.level.station_lights = enabled
+		3: _main.level.post_lights = enabled
+		_: _hall.set_lights(channel - 1, enabled)
+	Game.play_ui(Sfx.clank(), -11.0)
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel"):
+		# Игрок обрабатывает E опросом в _process. Закрываем после этого опроса.
+		_leave = true
+	elif event.is_action_pressed("move_left"):
+		select(channel - 1)
+	elif event.is_action_pressed("move_right"):
+		select(channel + 1)
+	elif event.is_action_pressed("flashlight"):
+		toggle_lights()
+	elif event.is_action_pressed("crank"):
+		select(2)
+		_hall.train.request()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if _leave or _main.busy or _main.collapsing:
+		close()
+		return
+	_interference = maxf(0.0, _interference - delta * 5.0)
+	_effect.set_shader_parameter("retune", _interference)
+	var elapsed := int((Time.get_ticks_msec() - Game.shift_started_msec) / 1000.0)
+	if elapsed != _second:
+		_second = elapsed
+		_clock.text = "REC   %02d:%02d:%02d" % [elapsed / 3600, (elapsed / 60) % 60, elapsed % 60]
+	var state := tr("СВЕТ ВКЛ") if _light_on() and not _main.level.blackout else tr("СВЕТ ВЫКЛ")
+	match _hall.train.phase:
+		NightTrain.Phase.WAITING: state += tr("     /     02   НЕТ ДВИЖЕНИЯ")
+		NightTrain.Phase.BRAKING, NightTrain.Phase.OPENING: state += tr("     /     02   ПРИБЫВАЕТ")
+		NightTrain.Phase.BOARDING: state += tr("     /     02   ДВЕРИ ОТКРЫТЫ")
+		_: state += tr("     /     02   РЕЙС ЗАВЕРШЁН")
+	if state != _last_status:
+		_last_status = state
+		_status.text = state

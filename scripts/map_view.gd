@@ -38,7 +38,7 @@ func _fit_view() -> void:
 	if player and player.global_position.y < Level.FLOOR_Y + 6.0:
 		pz = player.global_position.z
 		px = clampf(player.global_position.x, Level.TUN_CX - span_x * 0.35, Level.TUN_CX + span_x * 0.35)
-	var top := minf(pz + VIEW_H * 0.4, 0.0)
+	var top := minf(pz + VIEW_H * 0.4, 12.0)
 	_view = Rect2(px - span_x / 2.0, top - VIEW_H, span_x, VIEW_H)
 
 
@@ -70,6 +70,15 @@ func _draw() -> void:
 	var sh := _to_map(Vector2(Level.SHAFT_X, Level.SHAFT_Z))
 	draw_circle(sh, 4.0, INK)
 	draw_string(font, sh + Vector2(-58, 4), tr("шахта"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
+	# Вестибюль, наклонный ход и поперечный путь.
+	if _view.end.y > -30:
+		var foyer := _to_map(Vector2(Level.SHAFT_X,-24))
+		var rail := _to_map(Vector2(Level.SHAFT_X,0))
+		draw_line(sh,rail,Color(INK,0.54),4.0)
+		draw_rect(Rect2(foyer-Vector2(7,6),Vector2(14,12)),INK,false,1.5)
+		draw_line(rail-Vector2(19,0),rail+Vector2(19,0),INK,4.0)
+		draw_string(font,rail+Vector2(25,4),tr("ПУТЬ 02"),HORIZONTAL_ALIGNMENT_LEFT,-1,12,INK)
+		draw_string(font,foyer+Vector2(13,2),tr("ВЕСТИБЮЛЬ"),HORIZONTAL_ALIGNMENT_LEFT,-1,11,INK)
 	# Основной тоннель до сегодняшнего ограждения.
 	var end_z := maxf(limit_z, Level.TUN_Z1)
 	var a := _to_map(Vector2(Level.TUN_CX, Level.TUN_Z0))

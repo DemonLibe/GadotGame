@@ -74,6 +74,8 @@ var lamps: Array[Dictionary] = []
 var tunnel_lights_off := false
 var power_on := true  # генераторы: без них лампы в тоннелях не горят
 var blackout := false
+var station_lights := true
+var post_lights := true
 var grate: Node3D
 var _end_wall: MeshInstance3D   # глухая стена тупика
 var _breach: Node3D             # пролом на её месте (седьмая смена)
@@ -385,6 +387,11 @@ func _process(delta: float) -> void:
 		var mode: String = l["mode"]
 		var on: bool = mode != "broken" and not blackout and not (l["tunnel"] and (tunnel_lights_off or not power_on)) \
 			and not l.get("off", false)
+		if not l["tunnel"]:
+			if light.position.y > ROOM_Y:
+				on = on and post_lights
+			elif light.position.y < FLOOR_Y + 4.0:
+				on = on and station_lights
 		var f := 1.0 if on else 0.0
 		if on and mode == "flicker":
 			var phase: float = l["t"]
@@ -884,7 +891,8 @@ func _build_station() -> void:
 	# Стены в кафеле.
 	Geo.box(_into, Vector3(-3.15, y + h / 2, cz), Vector3(0.3, h, 20.6), m_tiles)
 	Geo.box(_into, Vector3(3.15, y + h / 2, cz), Vector3(0.3, h, 20.6), m_tiles)
-	Geo.box(_into, Vector3(0, y + h / 2, -29.85), Vector3(6.6, h, 0.3), m_tiles)
+	# Боковые части торца собраны в вестибюле. Свободный проём 2,4 × 2,65 м.
+	Geo.box(_into, Vector3(SHAFT_X, y + 3.325, -29.85), Vector3(2.4, 1.35, 0.3), m_tiles)
 	# Торец с круглым порталом тоннеля.
 	var portal := MeshInstance3D.new()
 	portal.mesh = Geo.portal_mesh(TUBE_R, Rect2(-3.0 - TUN_CX, y - TUBE_CY, 6.0, h), 48)

@@ -104,6 +104,7 @@ var _hideout = null
 var _breath_block := 0.0
 var _was_on_floor := true
 var _fall_speed := 0.0
+var rail_shake := 0.0
 var extra_shake := 0.0  # тряска камеры от обвала и скримера
 var stamina := STAMINA_MAX
 var has_radio := false
@@ -435,6 +436,7 @@ func _show_selected() -> void:
 
 ## Сброс в начале смены.
 func reset_for_day(pos: Vector3, yaw: float, start_battery: float) -> void:
+	rail_shake = 0.0
 	climbing = false
 	_ladder = null
 	global_position = pos
@@ -580,7 +582,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_bob_amp = move_toward(_bob_amp, 0.0, delta * 4.0)
 	body.animate(_bob, _bob_amp, clampf((HEAD_STAND - head.position.y) / (HEAD_STAND - HEAD_CROUCH), 0.0, 1.0))
-	var shake := pow(Game.fear / Achievements.fear_max(), 2.0) * 0.02 + extra_shake
+	var shake := pow(Game.fear / Achievements.fear_max(), 2.0) * 0.02 + extra_shake + rail_shake
 	camera.position = Vector3(cos(_bob) * 0.025, absf(sin(_bob)) * 0.04, 0) * _bob_amp \
 		+ Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0)
 

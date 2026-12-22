@@ -3,6 +3,19 @@ extends Node3D
 ## Пост у люка. Локальный ноль в центре крышки, дальняя стена по -Z.
 ## Показания табло читаются из тех же объектов, которыми управляет игрок.
 
+signal selected(channel: int)
+
+
+class Terminal extends StaticBody3D:
+	var channel := 0
+
+	func get_prompt(_player) -> String:
+		return tr("E — пульт дежурного") if channel == 0 else tr("E — смотреть камеры")
+
+	func interact(_player) -> void:
+		get_parent().selected.emit(channel)
+
+
 const IVORY := Color("f6e1aa")
 const AMBER := Color("ffbf52")
 const LAMP_BLUE := Color("92dce2")
@@ -21,7 +34,19 @@ func setup(level: Level, hatch: Hatch) -> void:
 	_console()
 	_orders()
 	_camera_table()
+	_terminal(Vector3(-0.49, 1.35, -3.14), Vector3(3.21, 2.45, 0.97), 0)
+	_terminal(Vector3(-3.09, 1.04, -0.218), Vector3(0.53, 0.454, 0.67), 2)
 	_update_panel()
+
+
+func _terminal(pos: Vector3, size: Vector3, channel: int) -> void:
+	var button := Terminal.new()
+	button.collision_layer = 2
+	button.collision_mask = 0
+	button.channel = channel
+	button.position = pos
+	Geo.collider_box(button, size)
+	add_child(button)
 
 
 static func _text(parent: Node3D, at: Vector3, caption: String, height: float, width: float, tint := IVORY) -> Label3D:
@@ -109,7 +134,7 @@ func _camera_table() -> void:
 		Geo.cylinder(desk, Vector3(0.472, y, 0.24), 0.028, 0.042, steel, Basis(Vector3.RIGHT, PI / 2))
 	for i in 5:
 		Geo.box(desk, Vector3(0.47, 1.102 + i * 0.019, 0.229), Vector3(0.062, 0.007, 0.007), steel, false)
-	_text(desk, Vector3(0.174, 1.04, 0.25), tr("КАМЕРА 3 — ТОННЕЛЬ\nНЕТ СИГНАЛА"), 0.041, 0.404, Color("a6ffcb"))
+	_text(desk, Vector3(0.174, 1.04, 0.25), tr("КАМЕРА 3 — ПУТЬ 02\nВИДЕОНАБЛЮДЕНИЕ"), 0.041, 0.404, Color("a6ffcb"))
 	_accent(Vector3(-2.56, 1.025, -0.138), Color("87e4c4"), 0.46, 1.93)
 
 

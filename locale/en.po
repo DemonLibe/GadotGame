@@ -624,8 +624,8 @@ msgstr "B"
 msgid "В"
 msgstr "C"
 
-msgid "КАМЕРА 3 — ТОННЕЛЬ\nНЕТ СИГНАЛА"
-msgstr "CAMERA 3 — TUNNEL\nNO SIGNAL"
+msgid "КАМЕРА 3 — ПУТЬ 02\nВИДЕОНАБЛЮДЕНИЕ"
+msgstr "CAMERA 3 — TRACK 02\nCCTV"
 
 msgid "ПАМЯТКА\nОБХОДЧИКА\n\nНе спускайся\nбез фонаря.\nСвет — твоя смена.\nДокладывай\nпо рации."
 msgstr "INSPECTOR'S\nREMINDER\n\nTake your headlamp\nwhen you descend.\nLight gets you through.\nReport by radio."
@@ -1842,8 +1842,8 @@ msgstr "Language"
 msgid "ключи "
 msgstr "keys "
 
-msgid "WASD — идти        Shift — бежать        Мышь — смотреть\nC / Ctrl — присесть        Space — прыжок, в шкафу — задержать дыхание\nE — действие (удерживать: люк, генератор, щиток, фильтр)\nR — крутить ручку фонаря (треск слышно)        G — бросить болт (отвлечь)\nW / S на лестнице — вверх / вниз\n1–7 или колесо мыши — предмет в руках (та же клавиша — убрать)\nЛКМ — использовать предмет        F — налобный фонарь        Esc — пауза"
-msgstr "WASD — move        Shift — run        Mouse — look\nC / Ctrl — crouch        Space — jump or hold your breath in a locker\nE — interact (hold at a hatch, generator, panel or filter)\nR — crank the headlamp (noisy)        G — throw a bolt to distract\nW / S on the ladder — up / down\n1–7 or mouse wheel — select item (press same key to put it away)\nLeft-click — use item        F — headlamp        Esc — pause"
+msgid "WASD — идти        Shift — бежать        Мышь — смотреть\nC / Ctrl — присесть        Space — прыжок, в шкафу — задержать дыхание\nE — действие (удерживать: люк, генератор, щиток, фильтр)\nR — крутить ручку фонаря (треск слышно)        G — бросить болт (отвлечь)\nW / S на лестнице — вверх / вниз\n1–7 или колесо мыши — предмет в руках (та же клавиша — убрать)\nЛКМ — использовать предмет        F — налобный фонарь        Esc — пауза\nПульт — A / D камеры, F свет, R вызов поезда, E выход"
+msgstr "WASD — move        Shift — run        Mouse — look\nC / Ctrl — crouch        Space — jump or hold your breath in a locker\nE — interact (hold at a hatch, generator, panel or filter)\nR — crank the headlamp (noisy)        G — throw a bolt to distract\nW / S on the ladder — up / down\n1–7 or mouse wheel — select item (press same key to put it away)\nLeft-click — use item        F — headlamp        Esc — pause\nPanel — A / D cameras, F lights, R call train, E exit"
 
 msgid "Пап, я не спала. Слышала, как ты уходил.\n\nЗвонок не починили. Ты стучи как всегда, три раза. Я один раз изнутри. Только не сразу открывай, дай мне до двери дойти. Я пока медленно.\n\nА когда мне сделают операцию, давай наперегонки от лифта. Я тебе дам фору.\n\nМаша\n\nP.S. Фонарик на обороте. Это тебе."
 msgstr "Dad, I was awake. I heard you leave.\n\nThey still haven't fixed the doorbell. Knock three times like you always do. I'll knock once from inside. Just wait a bit before you open it. I'm still slow.\n\nAfter the operation let's race from the lift. I'll give you a head start.\n\nMasha\n\nP.S. There's a torch on the back. It's for you."
@@ -2261,3 +2261,81 @@ msgstr "COMMS"
 
 msgid "ПРИКАЗЫ ПО СТАНЦИИ"
 msgstr "STATION ORDERS"
+
+msgid "02     ПОСАДКА     ↓"
+msgstr "02     BOARDING     ↓"
+
+msgid "08     К ЛЕСТНИЦЕ"
+msgstr "08     TO THE LADDER"
+
+msgid "ВЕСТИБЮЛЬ     ↓"
+msgstr "CONCOURSE     ↓"
+
+msgid "КАССЫ    /    ЗАКРЫТО"
+msgstr "TICKETS    /    CLOSED"
+
+msgid "ВЕСТИБЮЛЬ    ↑"
+msgstr "CONCOURSE    ↑"
+
+msgid "02     ПОСЛЕДНИЙ СОСТАВ"
+msgstr "02     LAST TRAIN"
+
+msgid "ПОСАДКА    /    02"
+msgstr "BOARDING    /    02"
+
+msgid "ВЕСТИБЮЛЬ"
+msgstr "CONCOURSE"
+
+msgid "ЭСКАЛАТОР"
+msgstr "ESCALATOR"
+
+msgid "ПУТЬ 02"
+msgstr "TRACK 02"
+
+msgid "ДВИЖЕНИЕ ЗАКРЫТО\n27 ЛЕТ"
+msgstr "OUT OF SERVICE\nFOR 27 YEARS"
+
+msgid "48     ДОМАШНЯЯ"
+msgstr "48     HOME"
+
+msgid "Они смотрят мимо меня. На моё место. На сиденье остался след от мокрой куртки."
+msgstr "They're looking past me. At my seat. A wet jacket left a mark on the upholstery."
+
+msgid "Пап, ты же уже сел."
+msgstr "Dad, you're already on the train."
+
+msgid "E — пульт дежурного"
+msgstr "E — use the control panel"
+
+msgid "E — смотреть камеры"
+msgstr "E — view CCTV"
+
+msgid "A / D  КАМЕРЫ      F  СВЕТ      R  ВЫЗОВ ПОЕЗДА      E / ESC  ВЫХОД"
+msgstr "A / D  CAMERAS      F  LIGHTS      R  CALL TRAIN      E / ESC  EXIT"
+
+msgid "На четвёртой камере я всё ещё сижу у пульта. Видно даже зашитый рукав."
+msgstr "On camera four I'm still sitting at the controls. I can even see the stitching on my sleeve."
+
+msgid "СВЕТ ВКЛ"
+msgstr "LIGHTS ON"
+
+msgid "СВЕТ ВЫКЛ"
+msgstr "LIGHTS OFF"
+
+msgid "     /     02   НЕТ ДВИЖЕНИЯ"
+msgstr "     /     02   NO SERVICE"
+
+msgid "     /     02   ПРИБЫВАЕТ"
+msgstr "     /     02   ARRIVING"
+
+msgid "     /     02   ДВЕРИ ОТКРЫТЫ"
+msgstr "     /     02   DOORS OPEN"
+
+msgid "     /     02   РЕЙС ЗАВЕРШЁН"
+msgstr "     /     02   DEPARTED"
+
+msgid "На втором пути загорелся сигнал. Вход в вестибюль за лестницей."
+msgstr "The signal on track two just came on. The concourse is behind the ladder."
+
+msgid "Пульт у люка — камеры и свет. Путь 02 находится за турникетами."
+msgstr "Use the panel by the hatch for cameras and lighting. Track 02 is past the turnstiles."
