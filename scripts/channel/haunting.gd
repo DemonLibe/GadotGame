@@ -162,7 +162,7 @@ func _process(delta: float) -> void:
 func _speak(id: String, line: String) -> void:
 	if _main.dispatcher.speaking or _main.phone._voice.playing or _voice.playing:
 		return
-	_voice.stream = load("res://voice/%s.ogg" % id)
+	_voice.stream = load(Game.voice_path(id))
 	_voice.play()
 	Game.say(line, VOICE_COLOR, _voice.stream.get_length() + 0.55)
 

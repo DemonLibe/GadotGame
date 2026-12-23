@@ -36,6 +36,7 @@ func setup(height: float) -> void:
 	_motor.unit_size = 12.0
 	_motor.max_distance = 38.0
 	_cars.add_child(_motor)
+	_motor.add_to_group("echo_source")
 	for x in [-4.3, 0.0, 4.3, 8.15, -9.6]:
 		var light := OmniLight3D.new()
 		light.position = Vector3(x, 1.96, 0)

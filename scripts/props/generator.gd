@@ -62,6 +62,7 @@ func _ready() -> void:
 	_engine.volume_db = -4.0
 	_engine.position = Vector3(0, 0.5, 0)
 	add_child(_engine)
+	_engine.add_to_group("echo_source")
 
 
 ## Новая смена: генератор заглушен, в баке — сколько осталось.

@@ -5,3 +5,4 @@
 /android/
 *.tmp
 build/
+/voice/en/*.ogg.import

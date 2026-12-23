@@ -347,7 +347,7 @@ func _update_mimic(delta: float) -> void:
 		return
 	_mimic_t = randf_range(7.0, 10.0)
 	_mimic_calls += 1
-	var path := "res://voice/%s.ogg" % _mimic_voice[0]
+	var path := Game.voice_path(_mimic_voice[0])
 	var a := AudioStreamPlayer3D.new()
 	a.stream = load(path) if ResourceLoader.exists(path) else Sfx.whisper()
 	a.unit_size = 10.0
@@ -676,7 +676,7 @@ func _masha() -> bool:
 	if cand.is_empty():
 		return false
 	_masha_pos = cand.pick_random()
-	var path := "res://voice/m_call.ogg"
+	var path := Game.voice_path("m_call")
 	var voice: AudioStream = load(path) if ResourceLoader.exists(path) else Sfx.whisper()
 	var a := AudioStreamPlayer3D.new()
 	a.stream = voice

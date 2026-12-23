@@ -42,6 +42,7 @@ func _ready() -> void:
 	_roll.volume_db = -60.0
 	_roll.position = Vector3(0, 0.3, 0)
 	add_child(_roll)
+	_roll.add_to_group("echo_source")
 	_roll.play()
 
 

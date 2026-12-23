@@ -2,7 +2,7 @@ extends Node3D
 ## Восьмая смена открывается с монитора. Не вызываем start_day, save_day и выдачу наград.
 enum Place { DEPOT, SHELTER, FLOOD, DUCT, OLD_STATION, HOME }
 var player := Player.new()
-var score := ShiftScore.new()
+var score := ShiftScore.new(8)
 var room: ChannelRoom
 var place := 0
 var ready_to_leave := false
@@ -224,7 +224,7 @@ func _sound(stream: AudioStream) -> void:
 
 
 func _speak(id: String, line: String) -> void:
-	_voice.stream = load("res://voice/%s.ogg" % id)
+	_voice.stream = load(Game.voice_path(id))
 	_voice.play()
 	_note(line, maxf(4.0, _voice.stream.get_length() + 0.65))
 

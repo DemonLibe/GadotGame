@@ -83,6 +83,7 @@ func _ready() -> void:
 	_voice.unit_size = 9.0
 	_voice.volume_db = 2.0
 	add_child(_voice)
+	_voice.add_to_group("echo_source")
 	_anim = Geo.model_anim(model, [IDLE, RUN, WALK])
 	_anim.play(IDLE)
 	_anim.seek(randf() * 2.0)

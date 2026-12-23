@@ -27,6 +27,8 @@ const BUSES := ["Voice", "Ambience", "Music"]
 
 ## Не записывать на диск (смоук-тест).
 var persist := true
+var _room := AudioEffectReverb.new()
+var _acoustic_timer := 0.0
 var _values := DEFAULTS.duplicate()
 
 
@@ -38,8 +40,59 @@ func _ready() -> void:
 			AudioServer.add_bus(i)
 			AudioServer.set_bus_name(i, b)
 			AudioServer.set_bus_send(i, "Master")
+	# У закрытых дверей верхние частоты гасятся до попадания звука в общую реверберацию.
+	for label in ["Room", "BehindWall"]:
+		var i := AudioServer.bus_count
+		AudioServer.add_bus(i)
+		AudioServer.set_bus_name(i, label)
+		if label == "Room":
+			_room.wet = 0.15
+			_room.dry = 0.96
+			_room.damping = 0.48
+			AudioServer.add_bus_effect(i, _room)
+		else:
+			var filter := AudioEffectLowPassFilter.new()
+			filter.cutoff_hz = 1080
+			AudioServer.add_bus_effect(i, filter)
+			AudioServer.set_bus_volume_db(i, -7)
+			AudioServer.set_bus_send(i, "Room")
 	_load()
 	_apply(true)
+
+
+func spatial_bus(source: AudioStreamPlayer3D) -> StringName:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or not source.is_inside_tree():
+		return &"Room"
+	var origin := camera.global_position
+	var ray := source.global_position - origin
+	if ray.length_squared() < 3.24 or ray.length_squared() > 1600.0:
+		return &"Room"
+	var query := PhysicsRayQueryParameters3D.create(origin, source.global_position - ray.normalized() * 0.22, 1 | Geo.WALL_LAYER)
+	var hit := source.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty() or hit.collider.is_ancestor_of(source):
+		return &"Room"
+	return &"BehindWall"
+
+
+func _physics_process(delta: float) -> void:
+	_acoustic_timer -= delta
+	if _acoustic_timer > 0 or get_tree().paused:
+		return
+	_acoustic_timer = 0.22
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var compact := camera.global_position.y > 8.0
+	var scene := get_tree().current_scene
+	if scene and scene.scene_file_path.ends_with("archive.tscn"):
+		compact = scene.place in [1, 3, 5]
+	_room.room_size = 0.29 if compact else 0.83
+	_room.wet = 0.075 if compact else 0.22
+	_room.predelay_msec = 12.0 if compact else 66.0
+	for source in get_tree().get_nodes_in_group("echo_source"):
+		if source.playing and source.global_position.distance_squared_to(camera.global_position) < 1600:
+			source.bus = spatial_bus(source)
 
 
 func get_value(key: String) -> Variant:

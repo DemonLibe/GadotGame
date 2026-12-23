@@ -173,7 +173,7 @@ var _net_seed := 0            # сеть тоннелей в эту смену (
 var _net_fresh := false       # сеть только что собрана при загрузке — первой смене пересобирать не нужно
 var _budget := {}             # расходники и существа на смену (по размеру открытой сети)
 var ambience: Ambience
-var score := ShiftScore.new()
+var score := ShiftScore.new(Game.pending_day)
 var phone: WallPhone
 var pump: TaskDevice
 var _reported := false   # в финале доложил диспетчеру, где он
@@ -963,6 +963,7 @@ func start_day(d: int, retry := false) -> void:
 	Game.shift_seconds = 0.0
 	Meta.new_shift(d)
 	Game.day = d
+	score.select_theme(d)
 	Game.fear = 0.0
 	Game.ended = false
 	# Каждая смена — своя сеть тоннелей (после провала — та же).

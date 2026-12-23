@@ -32,7 +32,7 @@ func _run() -> void:
 	_check(music.playing and music.bus == "Music", "Нет музыки")
 	for i in 3:
 		var part = music.mix.get_sync_stream(i)
-		_check(part.loop and absf(part.get_length() - 48.0) < 0.1, "Длина партии или зацикливание")
+		_check(part.loop and absf(part.get_length() - (96.0 if i == 0 else 48.0)) < 0.1, "Длина партии или зацикливание")
 	p.flashlight_on = false
 	var power = p.battery
 	Input.action_press("listen")
@@ -68,6 +68,7 @@ func _run() -> void:
 	game.extra_task = "valves"
 	main.start_day(3)
 	await create_timer(5.5).timeout
+	_check(music.theme == 3 and music.mix.get_sync_stream(0).resource_path.ends_with("/night3.ogg"), "Тема смены")
 	var valves = get_nodes_in_group("valves")
 	_check(valves.size() == 3, "Не появились задвижки")
 	for valve in valves:

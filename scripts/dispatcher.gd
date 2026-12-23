@@ -274,7 +274,7 @@ func _say_line(id: String, token: int) -> void:
 		_speech.play()
 		duration = stream.get_length() + 0.2
 	elif _tts_ready():
-		DisplayServer.tts_speak(original, _voice, 80, 0.85, 0.95, 0, true)
+		DisplayServer.tts_speak(text, _voice, 80, 0.85, 0.95, 0, true)
 	if is_player:
 		Game.write_diary(tr("Обходчик: ") + text)
 		Game.say(tr("Обходчик: ") + text, COLOR, duration)
@@ -294,7 +294,7 @@ func _text_of(id: String) -> String:
 
 
 func _stream_for(id: String) -> AudioStream:
-	var path := "res://voice/%s.ogg" % id
+	var path := Game.voice_path(id)
 	if ResourceLoader.exists(path):
 		return load(path)
 	return null
@@ -305,7 +305,7 @@ func _tts_ready() -> bool:
 	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
 		return false
 	if _voice == "":
-		var voices := DisplayServer.tts_get_voices_for_language("ru")
+		var voices := DisplayServer.tts_get_voices_for_language(str(Settings.get_value("language")))
 		if not voices.is_empty():
 			_voice = voices[0]
 	return _voice != ""

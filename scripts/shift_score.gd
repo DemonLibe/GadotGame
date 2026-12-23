@@ -1,6 +1,6 @@
 class_name ShiftScore
 extends AudioStreamPlayer
-## Three arrangements of the same sixteen bars. One transport keeps the transients aligned.
+## Одна мелодия на смену. Петли напряжения и погони идут на той же сетке по 16 тактов.
 const TRACKS := ["window", "depth", "pursuit"]
 const FLOOR_DB := -70.0
 static var _sounds := {}
@@ -8,13 +8,29 @@ var mix := AudioStreamSynchronized.new()
 var target := Vector3(-7, -21, FLOOR_DB)
 var _level := Vector3.ZERO
 var _duck := 0.0
+var theme := 0
+
+
+func _init(initial := 0) -> void:
+	theme = initial
 
 
 func _ready() -> void:
 	bus = "Music"
+	select_theme(theme)
+
+
+func select_theme(number: int) -> void:
+	if number == theme and playing:
+		return
+	stop()
+	theme = clampi(number, 0, 8)
+	mix = AudioStreamSynchronized.new()
+	_level = Vector3.ZERO
 	mix.stream_count = TRACKS.size()
 	for i in TRACKS.size():
-		mix.set_sync_stream(i, effect(TRACKS[i]))
+		var path := "res://sounds/shift/night%d.ogg" % theme
+		mix.set_sync_stream(i, load(path) if i == 0 and ResourceLoader.exists(path) else effect(TRACKS[i]))
 		mix.set_sync_stream_volume(i, FLOOR_DB)
 	stream = mix
 	play()
@@ -36,7 +52,7 @@ func underground(main: Main) -> void:
 	var below := p.position.y < Level.FLOOR_Y + 5.0
 	var danger := main.stalker.is_chasing() or main.collapsing
 	var chase := -9.0 if danger else lerpf(FLOOR_DB, -21.0, smoothstep(0.52, 1.0, fear))
-	target = Vector3(-28 if below else -12, -14 if below else -29, chase)
+	target = Vector3(-19 if below else -12, -14 if below else -29, chase)
 	if main._in_lower:
 		target.x = -20
 		target.y = -10

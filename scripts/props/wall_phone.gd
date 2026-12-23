@@ -99,7 +99,7 @@ func interact(_player) -> void:
 
 
 func play_voice(id: String, pitch := 1.0) -> float:
-	var path := "res://voice/%s.ogg" % id
+	var path := Game.voice_path(id)
 	if id.is_empty() or not ResourceLoader.exists(path):
 		return 0.0
 	_voice.stream = load(path)

@@ -413,6 +413,13 @@ func add_fear(amount: float) -> void:
 
 # --- Звук ------------------------------------------------------------------
 
+func voice_path(id: String) -> String:
+	var localized := "res://voice/en/%s.ogg" % id
+	if Settings.get_value("language") == "en" and ResourceLoader.exists(localized):
+		return localized
+	return "res://voice/%s.ogg" % id
+
+
 func play_at(stream: AudioStream, pos: Vector3, volume_db := 0.0) -> void:
 	var scene := get_tree().current_scene
 	if scene == null:
@@ -423,6 +430,7 @@ func play_at(stream: AudioStream, pos: Vector3, volume_db := 0.0) -> void:
 	p.unit_size = 8.0
 	scene.add_child(p)
 	p.global_position = pos
+	p.bus = Settings.spatial_bus(p)
 	p.finished.connect(p.queue_free)
 	p.play()
 
