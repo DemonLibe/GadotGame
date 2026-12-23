@@ -132,6 +132,7 @@ var camera: Camera3D
 var flashlight: SpotLight3D
 
 var _ray: RayCast3D
+var _door_grip: RoomDoor
 var hands := WorkHands.new()
 var duct := false
 var _hand: Node3D
@@ -524,6 +525,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if input_locked:
 		return
 	var motion := event as InputEventMouseMotion
+	if motion and is_instance_valid(_door_grip) and _door_grip.grabbed:
+		_door_grip.drag(motion.relative.x - motion.relative.y)
+		return
 	if motion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var sens := MOUSE_SENS * float(Settings.get_value("mouse_sens"))
 		var dy := -motion.relative.y if Settings.get_value("invert_y") else motion.relative.y
@@ -929,12 +933,21 @@ func _update_burner(delta: float) -> void:
 
 func _update_interaction(delta: float) -> void:
 	var t = null
-	if hiding:
-		t = _hideout  # изнутри шкафа луч его не видит — выход по E всегда
-	elif riding != null:
-		t = riding
-	elif _ray.is_colliding():
-		t = _find_interactable(_ray.get_collider())
+	if is_instance_valid(_door_grip):
+		if not _door_grip.grabbed:
+			_door_grip = null
+		elif input_locked or not Input.is_action_pressed("interact") or _door_grip.global_position.distance_to(global_position) > REACH + 0.7:
+			_door_grip.release_handle(self)
+			_door_grip = null
+		else:
+			t = _door_grip
+	if t == null:
+		if hiding:
+			t = _hideout  # изнутри шкафа луч его не видит — выход по E всегда
+		elif riding != null:
+			t = riding
+		elif _ray.is_colliding():
+			t = _find_interactable(_ray.get_collider())
 	if _target != null and not is_instance_valid(_target):
 		_target = null
 	if t != _target:
@@ -947,7 +960,11 @@ func _update_interaction(delta: float) -> void:
 		prompt = _target.get_prompt(self)
 		if Input.is_action_just_pressed("interact") and _target.has_method("interact"):
 			hands.reach()
-			_target.interact(self)
+			if _target is RoomDoor and (_target.jammed or _target.is_open):
+				_door_grip = _target
+				_door_grip.take_handle()
+			else:
+				_target.interact(self)
 		if _target != null and is_instance_valid(_target) and _target.has_method("hold_interact"):
 			if Input.is_action_pressed("interact"):
 				hold = _target.hold_interact(self, delta)

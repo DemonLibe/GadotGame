@@ -2720,3 +2720,6 @@ msgstr "Work sheet restored. Completed jobs kept. Hold Tab to review."
 
 msgid "Всегда показывать путевой лист"
 msgstr "Always show the work sheet"
+
+msgid "E — дверь   ·   держи E и тяни мышью"
+msgstr "E — door   ·   hold E and drag"

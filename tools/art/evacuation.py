@@ -1,0 +1,107 @@
+"""Equipment and seated commuters. Local origin at the shaft, hinge or neck joint."""
+from math import sin, cos, tau
+
+
+def build(box, tube, oval, save):
+    rust, enamel, black, steel = '8c4532', '45615e', '161918', '757a72'
+    gold, ivory, red = 'c49249', 'e7dcbe', 'c52d1f'
+    # Six separate blade profiles on a common hub. Face towards +Z.
+    for i in range(6):
+        a = i*tau/6
+        box(.064*cos(a), .064*sin(a), 0, .079, .032, .009, gold, .003, a+.18)
+        tube((0,0,-.004), (.052*cos(a), .052*sin(a),-.004), .007, rust)
+    tube((0,0,-.02),(0,0,.013),.031,steel,18)
+    tube((0,0,.012),(0,0,.021),.015,red,6)
+    save('engine_fan')
+    tube((0,0,-.03),(0,0,-.016),.126,black,32)
+    for i in range(24):
+        a,b = i*tau/24, (i+1)*tau/24
+        for r,z in [(.114,.023),(.083,.029),(.043,.029)]:
+            tube((cos(a)*r,sin(a)*r,z),(cos(b)*r,sin(b)*r,z),.003,steel,5)
+        if i%3==0:
+            tube((0,0,.031),(.119*cos(a),.119*sin(a),.027),.003,enamel,6)
+    save('fan_guard')
+    # Ribbed service door panel and a separate latch.
+    box(.62,1.066,0,1.218,2.116,.057,enamel,.011)
+    for s in [-1,1]:
+        z=.033*s
+        for x in [.052,1.182]:
+            box(x,1.08,z,.052,2.065,.024,steel,.003)
+            for i in range(7):
+                tube((x,.126+i*.308,z),(x,.126+i*.308,z*1.52),.012,black,6)
+        for y in [.082,.758,1.39,2.056]:
+            box(.615,y,z,1.1,.035,.02,steel,.004)
+        box(.618,.419,z,.76,.411,.026,black)
+        for y in range(8):
+            box(.618,.263+y*.046,z*1.52,.724,.022,.021,rust,.002)
+        box(.622,1.701,z,.857,.32,.022,'223031',.007)
+        box(1.103,1.043,z,.099,.251,.032,black,.012)
+    for y in [.24,1.77]:
+        tube((0,y,0),(0,y+.153,0),.044,gold)
+    save('maintenance_leaf')
+    tube((0,0,-.086),(0,0,.086),.023,gold)
+    for s in [-1,1]:
+        tube((0,0,.08*s),(-.143,0,.08*s),.022,gold,12)
+        tube((-.035,0,.08*s),(-.153,0,.08*s),.025,black,12)
+    save('latch')
+    for hat, coat, hair in [(True,'35363a','19191c'), (False,'694331','392325')]:
+        skin='b1987a'
+        for s in [-1,1]:
+            x=s*.112
+            tube((x,.506,.006),(x,.49,.42),.096,coat)
+            tube((x,.49,.41),(x,.098,.442),.072,black)
+            oval(x,.067,.494,.085,.078,.164,black)
+            tube((s*.19,.943,.045),(s*.232,.636,.177),.074,coat)
+            tube((s*.23,.66,.17),(s*.113,.593,.351),.062,coat)
+            oval(s*.094,.59,.365,.058,.041,.087,skin)
+            box(s*.071,.922,.187,.055,.227,.036,'262120',.005,-s*.44)
+            for i in range(4):
+                oval((.063+i*.019)*s,.588,.42,.009,.023,.039,skin)
+        oval(0,.761,.043,.245,.35,.163,coat)
+        for y in [.724,.79,.856]:
+            oval(0,y,.207,.016,.016,.012,gold)
+        tube((0,.975,.078),(0,1.084,.078),.08,skin)
+        tube((0,.975,.078),(0,1.034,.078),.128,'5d2e25',16)
+        suffix='cap' if hat else 'scarf'
+        save('rider_'+suffix)
+        oval(0,.103,.025,.113,.146,.114,skin)
+        oval(0,.08,.134,.021,.036,.023,skin)
+        for s in [-1,1]:
+            oval(s*.043,.115,.129,.024,.012,.008,black)
+            oval(s*.043,.115,.136,.005,.005,.004,ivory)
+            oval(s*.109,.099,.008,.013,.028,.022,skin)
+            box(s*.046,.139,.129,.054,.009,.011,hair,.002,.2*s)
+        oval(0,.041,.129,.034,.005,.006,'523126')
+        oval(0,.168,-.006,.121,.113,.132,hair)
+        if hat:
+            oval(0,.225,.025,.149,.081,.151,coat)
+            oval(0,.194,.136,.125,.014,.1,black)
+            box(0,.214,.181,.031,.024,.008,gold)
+        else:
+            oval(0,.045,-.06,.124,.169,.108,hair)
+        save('face_'+suffix)
+    # Electromechanical exit counter. Rollers sit behind the front bezel.
+    box(0,0,0,.706,.478,.203,enamel,.024)
+    box(0,0,.107,.678,.442,.016,steel,.007)
+    box(0,0,.122,.638,.394,.021,black,.004)
+    for x in [-.19,0,.19]:
+        box(x,0,.136,.161,.262,.015,'262221',.004)
+        for s in [-1,1]:
+            box(x,s*.121,.145,.151,.012,.009,gold)
+    for s in [-1,1]:
+        for t in [-1,1]:
+            tube((s*.314,t*.197,.113),(s*.314,t*.197,.125),.012,ivory,6)
+    save('exit_counter')
+    for s in [-1,1]:
+        box(.766*s,1.115,0,.052,2.23,.56,steel,.003)
+    for i in range(6):
+        y=.062+.418*i
+        box(0,y,0,1.54,.034,.564,enamel,.003)
+        if i==5: break
+        for j in range(9):
+            x=-.635+j*.158
+            box(x,y+.175,.01,.139,.315,.423,['8c653c','7a754f','6c4634'][(j+i)%3],.005)
+            box(x,y+.23,.223,.097,.073,.004,ivory)
+            box(x,y+.237,.226,.069,.009,.003,black)
+            tube((x,y+.089,.22),(x,y+.089,.225),.019,black,10)
+    save('records_rack')

@@ -20,6 +20,8 @@ var _signal := ProcTex.emissive(Color("f82a12"))
 var _dust := CPUParticles3D.new()
 var _knock := 0.0
 var _knocks := 0
+var _heads: Array[Node3D] = []
+var _stare := 0.0
 
 
 func setup(height: float) -> void:
@@ -91,13 +93,34 @@ func _car(cx: float, lead: bool) -> void:
 	for i in range(-6, 7, 2):
 		Geo.box(_cars, Vector3(cx + i, 2.302, 0), Vector3(1.39, 0.042, 0.145), tube, false)
 	for spec in [[-6.46, 0], [-5.65, 1], [-2.25, 1], [-1.53, 0], [1.53, 1], [2.25, 0], [5.49, 1], [6.36, 0]]:
-		ExtModels.fixture(_cars, "passenger_hat" if spec[1] == 0 else "passenger_coat", Vector3(cx + spec[0], 0, 1.015), PI, 33)
+		_seat(cx + spec[0], 1.015, spec[1] == 0)
 	for x in [-5.98, -1.74, 2.14, 5.63]:
-		ExtModels.fixture(_cars, "passenger_coat" if x < 0 else "passenger_hat", Vector3(cx + x, 0, -1.016), 0, 33)
+		_seat(cx + x, -1.016, x >= 0)
 	var board := Geo.box(_cars, Vector3(cx, 2.207, -1.433), Vector3(2.36, 0.231, 0.039), ProcTex.flat(Color("161e23")), false)
 	var destination := Geo.label(board, Vector3(0, 0, -0.024), tr("48     ДОМАШНЯЯ"), 180, 52, Color("ffcc71"), false, 0.0032)
 	destination.font = HudWidgets.oswald(600)
 	Geo.label(_cars, Vector3(cx, 0.209, -1.48), "0340", 180, 48, Color("f9dfa2"), true, 0.003).font = HudWidgets.mono()
+
+
+func _seat(x: float, z: float, cap: bool) -> void:
+	var outfit := "cap" if cap else "scarf"
+	var seated := ExtModels.fixture(_cars, "rider_" + outfit, Vector3(x, 0, z), PI if z > 0 else 0.0, 33)
+	var face := ExtModels.fixture(seated, "face_" + outfit, Vector3(0, 1.046, 0.081), 0, 23)
+	_heads.append(face)
+
+
+func _watch(delta: float, eyes: Vector3) -> void:
+	_stare += delta
+	for i in _heads.size():
+		var face := _heads[i]
+		var local := (face.get_parent() as Node3D).to_local(eyes) - face.position
+		var turn := smoothstep(0.35, 0.97, _stare - fmod(i * 0.27, 1.75))
+		if local.length_squared() > 49 or local.z < -0.5:
+			turn = 0.0
+		var yaw := clampf(atan2(local.x, local.z), -1.36, 1.36)
+		var pitch := clampf(atan2(local.y, Vector2(local.x, local.z).length()), -0.12, 0.32)
+		face.rotation.y = lerp_angle(face.rotation.y, yaw * turn, 1.0 - exp(-delta * 9))
+		face.rotation.x = lerpf(0.25, -pitch, turn)
 
 
 func _track() -> void:
@@ -139,6 +162,9 @@ func _enter(next: Phase) -> void:
 
 
 func reset() -> void:
+	_stare = 0
+	for face in _heads:
+		face.rotation = Vector3(0.25, 0, 0)
 	_enter(Phase.WAITING)
 	_cars.position.x = -26.0
 	_doors(0)
@@ -182,6 +208,8 @@ func tick(delta: float, player: Player) -> void:
 				_knocks = 4
 				_knock = 0.56
 				Game.say(tr("Они смотрят мимо меня. На моё место. На сиденье остался след от мокрой куртки."))
+			if _boarded and nearby:
+				_watch(delta, player.camera.global_position)
 			if _knocks > 0:
 				_knock -= delta
 				if _knock <= 0:

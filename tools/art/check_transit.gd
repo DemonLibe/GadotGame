@@ -110,6 +110,7 @@ func _run() -> void:
 	await _walk(Vector3(2, -20.54, -4.24), PI, -0.36, 180)
 	_check(train._boarded and player.global_position.z > -0.5, "Посадка")
 	await create_timer(4.0).timeout
+	_check(train._heads.any(func(face):return absf(face.rotation.y) > 0.4), "Пассажиры не следят за игроком")
 	_check(train.phase == train.Phase.BOARDING and train._knocks == 0, "Стоянка и стук")
 	await _walk(player.global_position, 0, -4.63, 170)
 	_check(player.global_position.z < -4, "Выход из вагона")
@@ -117,6 +118,14 @@ func _run() -> void:
 	player.global_position = Vector3(-2.6, -19.91, -8.56)
 	await create_timer(2).timeout
 	print("BELT ", player.global_position)
+	_check(main.generator._rpm > 60 and main.generator._fan.rotation.z != 0, "Дизель")
+	var leaf = main.doors[0]
+	leaf.set_open(true)
+	leaf.slam()
+	leaf.take_handle()
+	leaf.drag(175)
+	leaf.release_handle(player)
+	_check(leaf.is_open and not leaf.grabbed and not leaf.jammed, "Петли двери")
 	var original: Vector3 = hall._belts[0].constant_linear_velocity
 	hall.reverse_left = 0.26
 	await create_timer(0.1).timeout

@@ -139,7 +139,12 @@ func pose(p: Player, delta: float) -> void:
 	left.visible = not inspecting and press>0.03
 	left.position = Vector3(-0.27 + press * 0.187, -0.42 + press * 0.34, -0.27 - 0.266 * press) + wrist
 	left.rotation = Vector3(0, 0, press * -0.39)
-	if p.cranking:
+	if is_instance_valid(p._door_grip) and p._door_grip.grabbed:
+		var latch := p._door_grip._handle
+		var aim := to_local(latch.to_global(Vector3(-0.1, 0, 0.085)))
+		left.position = aim.limit_length(0.77)
+		left.rotation.z = -0.66 + latch.rotation.z
+	elif p.cranking:
 		left.position.x += 0.075 * cos(_t * 12.0)
 		left.rotation.z -= 0.31 * sin(_t * 12.0)
 	elif p.riding != null and _throw <= 0.0:

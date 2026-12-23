@@ -23,6 +23,8 @@ var _gauge: Node3D
 var _engine: AudioStreamPlayer3D
 var _shake := 0.0
 var _body: Node3D
+var _fan: Node3D
+var _rpm := 0.0
 
 
 func _ready() -> void:
@@ -35,6 +37,9 @@ func _ready() -> void:
 	_body = Node3D.new()
 	add_child(_body)
 	ExtModels.fixture(_body, "diesel")
+	var shaft := Vector3(0, 0.287, 0.548)
+	_fan = ExtModels.fixture(_body, "engine_fan", shaft)
+	ExtModels.fixture(_body, "fan_guard", shaft)
 	Geo.cylinder(_body, Vector3(0.18, 0.9, -0.15), 0.05, 0.06, dark)  # крышка бака
 	Geo.cylinder(_body, Vector3(-0.3, 0.95, -0.35), 0.04, 0.5, steel)  # выхлоп
 	for i in 6:
@@ -63,6 +68,7 @@ func _ready() -> void:
 func reset(start_fuel: float) -> void:
 	fuel = start_fuel
 	_fails = 0
+	_rpm = 0.0
 	_set_running(false)
 
 
@@ -95,6 +101,10 @@ func stall() -> void:
 
 
 func _process(delta: float) -> void:
+	_rpm = move_toward(_rpm, 74.0 if running else 0.0, delta * (94 if running else 26))
+	if _rpm > 0.0:
+		_fan.rotate_z(delta * _rpm * TAU / 60.0)
+		_engine.pitch_scale = 0.71 + _rpm * 0.004
 	_gauge.rotation.z = lerpf(1.2, -1.2, fuel / 100.0)
 	if not running:
 		_body.position = Vector3.ZERO
