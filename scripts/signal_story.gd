@@ -50,6 +50,12 @@ func _ready() -> void:
 			_install(Transform3D(Basis(Vector3.UP, PI),
 				Vector3(Level.SHAFT_X - 2.0, Level.ROOM_Y, Level.SHAFT_Z + 3.34)))
 			door.prompt = tr("Сначала снять трубку")
+	if Game.day == 1 and "knock" in Game.completed:
+		key.restore()
+	if (Game.day == 2 and "sensor" in Game.completed) or (Game.day == 3 and "door" in Game.completed) or (Game.day == 4 and "token" in Game.completed):
+		phase = Phase.DONE
+		if door:
+			door.prompt = ""
 	Game.tasks_changed.connect(_after_task)
 
 

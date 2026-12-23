@@ -2,6 +2,13 @@ extends Node
 ## Глобальное состояние (автозагрузка Game): день, поручения, страх, реплики и звук.
 
 signal tasks_changed
+
+# Только закрытые поручения. Частично выполненные устройства создаются заново.
+const SAVABLE := ["generator", "knock", "crank", "filters", "webs", "sensor", "inspect:end",
+	"inspect:cart", "descend", "platform", "door", "water", "token", "fuse", "cable",
+	"valves", "cartpush", "relay", "photo"]
+var completed: Array[String] = []
+var checkpoint_day := 0
 signal message(text: String, color: Color, duration: float)
 signal end_day_requested
 ## Герой сделал запись в дневнике.
@@ -178,17 +185,42 @@ func add_task(kind: String, text: String, target: int) -> void:
 
 func report(kind: String, amount := 1) -> void:
 	var changed := false
+	var closed := false
 	for t in tasks:
 		if t["kind"] == kind and not t["done"]:
 			t["progress"] = mini(int(t["progress"]) + amount, int(t["target"]))
 			if t["progress"] >= t["target"]:
 				t["done"] = true
+				closed = true
 				if kind not in ["return", "knock", "door", "phone", "threshold", "exit"]:
 					say(tr("Выполнено: ") + str(t["text"]), SYSTEM, 3.0)
 				Meta.pay_once(kind, Meta.task_pay(kind), tr("поручение"))
 			changed = true
+	if closed and active_run and day <= FINAL_DAY and kind in SAVABLE:
+		if checkpoint_day != day:
+			completed.clear()
+		checkpoint_day = day
+		if not completed.has(kind):
+			completed.append(kind)
+		save_day(day)
 	if changed:
 		tasks_changed.emit()
+
+
+func restore_work(d: int, resume: bool) -> bool:
+	if not resume or checkpoint_day != d or d > FINAL_DAY:
+		completed.clear()
+		checkpoint_day = 0
+		return false
+	var count := 0
+	for task in tasks:
+		if task.kind in completed:
+			task.progress = task.target
+			task.done = true
+			count += 1
+	if count > 0:
+		tasks_changed.emit()
+	return count > 0
 
 
 func tasks_progress(kind: String) -> int:
@@ -248,6 +280,8 @@ func remaining_text() -> String:
 # --- Сохранение (какая смена следующая) ----------------------------------------
 
 func reset_story() -> void:
+	completed.clear()
+	checkpoint_day = 0
 	active_run = false
 	network_seed = 0
 	_task_day = 0
@@ -263,6 +297,7 @@ func save_day(d: int, active := true) -> void:
 	active_run = active
 	var cf := ConfigFile.new()
 	cf.set_value("progress", "active", active)
+	cf.set_value("progress", "completed", completed if active and checkpoint_day == d else [])
 	cf.set_value("progress", "network", network_seed)
 	cf.set_value("progress", "task", extra_task if _task_day == d else "")
 	cf.set_value("progress", "valves", valve_order)
@@ -281,12 +316,20 @@ func save_day(d: int, active := true) -> void:
 
 
 func load_day() -> int:
+	completed.clear()
+	checkpoint_day = 0
 	var cf := ConfigFile.new()
 	if cf.load(SAVE_PATH) != OK:
 		active_run = false
 		return 1
 	var d := clampi(int(cf.get_value("progress", "day", 1)), 1, LAST_DAY)
 	active_run = bool(cf.get_value("progress", "active", d > 1))
+	var saved = cf.get_value("progress", "completed", [])
+	if active_run and saved is Array and d <= FINAL_DAY:
+		checkpoint_day = d
+		for k in SAVABLE:
+			if saved.has(k):
+				completed.append(k)
 	network_seed = int(cf.get_value("progress", "network", 0))
 	_task_day = d
 	extra_task = str(cf.get_value("progress", "task", ""))
@@ -419,6 +462,8 @@ func _setup_input() -> void:
 	_bind("crouch", [KEY_C, KEY_CTRL])
 	_bind("slot_8", [KEY_8])
 	_bind("tasks", [KEY_TAB])
+	_bind("lean_left", [KEY_Z])
+	_bind("lean_right", [KEY_X])
 	_bind("listen", [KEY_V])
 	var listen := InputEventMouseButton.new()
 	listen.button_index = MOUSE_BUTTON_RIGHT

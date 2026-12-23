@@ -92,6 +92,7 @@ var _subtitle_box: PanelContainer
 var _air_bar: HudWidgets.SegBar
 var _air_label: Label
 var _health_label: Label
+var _slip_timer := 0.0
 var _tasks_full := false
 var _tasks_shown_full := false
 var _slot_counts: Array[Label] = []
@@ -351,7 +352,7 @@ func _ready() -> void:
 	_toast.modulate.a = 0.0
 	Achievements.unlocked.connect(func(_id, title): show_toast(tr("ДОСТИЖЕНИЕ\n") + title))
 
-	Game.tasks_changed.connect(_refresh_tasks)
+	Game.tasks_changed.connect(show_sheet)
 	Game.message.connect(_on_message)
 
 
@@ -472,7 +473,8 @@ func _process(delta: float) -> void:
 	var immersive: bool = Settings.get_value("immersive")
 	for c in _chrome:
 		c.visible = not immersive
-	_slip.visible = not immersive or _tasks_full
+	_slip_timer = maxf(0.0, _slip_timer - delta)
+	_slip.visible = _tasks_full or (not immersive and (_slip_timer > 0 or Settings.get_value("pin_tasks")))
 	if _tasks_full != _tasks_shown_full:
 		_refresh_tasks()
 	_toast_t -= delta
@@ -1076,6 +1078,11 @@ func _on_message(text: String, color: Color, duration: float) -> void:
 	_queue.append([text, color, duration])
 	while _queue.size() > 8:
 		_queue.pop_front()
+
+
+func show_sheet() -> void:
+	_slip_timer = 5.0
+	_refresh_tasks()
 
 
 func _refresh_tasks() -> void:

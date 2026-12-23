@@ -453,6 +453,8 @@ func _show_selected() -> void:
 
 ## Сброс в начале смены.
 func reset_for_day(pos: Vector3, yaw: float, start_battery: float) -> void:
+	head.position.x = 0.0
+	head.rotation.z = 0.0
 	hands.stop(self)
 	body.reset_stains()
 	rail_shake = 0.0
@@ -551,7 +553,30 @@ func _surface() -> String:
 	return "tile"
 
 
+# Смещаем голову вместе с прицелом и светом. Сплошная проверка не даёт заглянуть сквозь стену.
+var _peek_sphere := SphereShape3D.new()
+
+
+func _lean(delta: float) -> void:
+	var direction := Input.get_axis("lean_left", "lean_right")
+	if input_locked or riding or hiding or climbing or duct:
+		direction = 0
+	var offset := move_toward(head.position.x, direction * 0.39, delta * 1.94)
+	if not is_zero_approx(offset):
+		var query := PhysicsShapeQueryParameters3D.new()
+		_peek_sphere.radius = 0.13
+		query.shape = _peek_sphere
+		query.transform.origin = global_position + Vector3.UP * head.position.y
+		query.motion = global_basis.x * offset
+		query.collision_mask = collision_mask
+		query.exclude = [get_rid()]
+		offset *= get_world_3d().direct_space_state.cast_motion(query)[0]
+	head.position.x = offset
+	head.rotation.z = -offset * 0.29
+
+
 func _physics_process(delta: float) -> void:
+	_lean(delta)
 	if climbing:
 		_climb(delta)
 		return

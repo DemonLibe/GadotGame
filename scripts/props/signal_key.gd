@@ -73,6 +73,13 @@ func interact(_player) -> void:
 	Game.report("knock")
 
 
+func restore() -> void:
+	_count = 3
+	for lamp in _lamps:
+		lamp.emission_energy_multiplier = 3.0
+	_face.text = tr("КВ.   48")
+
+
 func answer() -> void:
 	_lamps[3].emission_energy_multiplier = 5.0
 	_face.text = tr("КВ.   48")

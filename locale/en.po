@@ -783,11 +783,11 @@ msgstr "finds from the old line"
 msgid "СМЕНА ПРОВАЛЕНА"
 msgstr "SHIFT FAILED"
 
-msgid "\n\nСмена начнётся заново — наверху, у люка."
-msgstr "\n\nYou'll restart upstairs at the hatch."
+msgid "\n\nТы очнёшься наверху, у люка."
+msgstr "\n\nYou wake by the hatch."
 
-msgid "\n\nСмена начнётся заново — уже внизу."
-msgstr "\n\nYou'll restart underground."
+msgid "\n\nТы очнёшься на станции. Закрытые работы зачтены."
+msgstr "\n\nYou wake at the station. Completed work is saved."
 
 msgid "Страх оказался сильнее. Ты очнулся у лестницы и не помнишь, сколько пролежал."
 msgstr "Fear got the better of you. You came to by the ladder, with no idea how long you'd been lying there."
@@ -1842,8 +1842,8 @@ msgstr "Language"
 msgid "ключи "
 msgstr "keys "
 
-msgid "WASD — идти        Shift — бежать        Мышь — смотреть\nC / Ctrl — присесть        Space — прыжок, в шкафу — задержать дыхание\nE — действие (удерживать: люк, генератор, щиток, фильтр)\nR — крутить ручку фонаря (треск слышно)        G — бросить болт (отвлечь)\nQ — осмотр     ПКМ / V — пеленг     Пробел на дрезине — тормоз\n1–7 или колесо мыши — предмет в руках (та же клавиша — убрать)\nЛКМ — использовать предмет        F — налобный фонарь        Esc — пауза\nПульт — A / D камеры, F свет, R вызов поезда, E выход"
-msgstr "WASD — move        Shift — run        Mouse — look\nC / Ctrl — crouch        Space — jump or hold your breath in a locker\nE — interact (hold at a hatch, generator, panel or filter)\nR — crank the headlamp (noisy)        G — throw a bolt to distract\nQ — inspect     RMB / V — bearing     Space on trolley — brake\n1–7 or mouse wheel — select item (press same key to put it away)\nLeft-click — use item        F — headlamp        Esc — pause\nPanel — A / D cameras, F lights, R call train, E exit"
+msgid "WASD — идти        Shift — бежать        Мышь — смотреть\nC / Ctrl — присесть        Space — прыжок, в шкафу — задержать дыхание\nE — действие (удерживать: люк, генератор, щиток, фильтр)\nR — крутить ручку фонаря (треск слышно)        G — бросить болт (отвлечь)\nQ — осмотр     ПКМ / V — пеленг     Пробел — тормоз     Z / X — выглянуть\n1–7 или колесо мыши — предмет в руках (та же клавиша — убрать)\nЛКМ — использовать предмет        F — налобный фонарь        Esc — пауза\nПульт — A / D камеры, F свет, R вызов поезда, E выход"
+msgstr "WASD — move        Shift — run        Mouse — look\nC / Ctrl — crouch        Space — jump or hold your breath in a locker\nE — interact (hold at a hatch, generator, panel or filter)\nR — crank the headlamp (noisy)        G — throw a bolt to distract\nQ — inspect     RMB / V — bearing     Space — brake     Z / X — lean\n1–7 or mouse wheel — select item (press same key to put it away)\nLeft-click — use item        F — headlamp        Esc — pause\nPanel — A / D cameras, F lights, R call train, E exit"
 
 msgid "Пап, я не спала. Слышала, как ты уходил.\n\nЗвонок не починили. Ты стучи как всегда, три раза. Я один раз изнутри. Только не сразу открывай, дай мне до двери дойти. Я пока медленно.\n\nА когда мне сделают операцию, давай наперегонки от лифта. Я тебе дам фору.\n\nМаша\n\nP.S. Фонарик на обороте. Это тебе."
 msgstr "Dad, I was awake. I heard you leave.\n\nThey still haven't fixed the doorbell. Knock three times like you always do. I'll knock once from inside. Just wait a bit before you open it. I'm still slow.\n\nAfter the operation let's race from the lift. I'll give you a head start.\n\nMasha\n\nP.S. There's a torch on the back. It's for you."
@@ -2714,3 +2714,9 @@ msgstr "The Seventh's token"
 
 msgid "4 + ЛКМ — доложить по рации"
 msgstr "4 + LMB — report by radio"
+
+msgid "Путевой лист восстановлен. Выполненные работы зачтены. Tab — открыть лист."
+msgstr "Work sheet restored. Completed jobs kept. Hold Tab to review."
+
+msgid "Всегда показывать путевой лист"
+msgstr "Always show the work sheet"

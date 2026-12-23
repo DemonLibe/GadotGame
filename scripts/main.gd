@@ -956,6 +956,7 @@ func start_day(d: int, retry := false) -> void:
 	collapsing = false
 	surveillance.reset()
 	concourse.reset()
+	var resume := retry or (_net_fresh and Game.active_run)
 	haunting.reset(retry)
 	hud.clear_messages()
 	ambience.silence(0.0)
@@ -975,6 +976,7 @@ func start_day(d: int, retry := false) -> void:
 	_budget = _make_budget(d)
 	if not debug_flag("s_tasks"):
 		Game.build_tasks(d)
+	var restored := Game.restore_work(d, resume)
 	Game.network_seed = _net_seed
 	if not debug_flag("s_save"):
 		Game.save_day(d)
@@ -995,7 +997,7 @@ func start_day(d: int, retry := false) -> void:
 		_setup_rooms(d)
 	_spawn_finds(d)
 	# Сорвался в шахту — повтор смены с самого верха: рация на столе, пистолет в ящике, лестница впереди.
-	var below := retry and not _retry_top and d != Game.LAST_DAY - 1
+	var below := (retry or restored) and not _retry_top and d != Game.LAST_DAY - 1
 	_retry_top = false
 	_spawn_threats(d, below)
 	_setup_lower(d, retry)
@@ -1012,6 +1014,8 @@ func start_day(d: int, retry := false) -> void:
 	# На третий день вагонетка уезжает в тоннель сама.
 	if not debug_flag("s_misc"):
 		cart.position = Vector3(Level.TUN_CX, Level.FLOOR_Y, CART_DAY3_Z if d == 3 else -40.0)
+		if restored and "cartpush" in Game.completed:
+			cart.position.z = Cart.PUSH_TO
 		trolley.reset()
 		level.set_grate_open(d == Game.FINAL_DAY or d == Game.LAST_DAY)
 		level.set_breach(d == Game.LAST_DAY)
@@ -1064,6 +1068,7 @@ func start_day(d: int, retry := false) -> void:
 		await hud.fade_to(0.0, 2.0).finished
 	player.input_locked = false
 	busy = false
+	hud.show_sheet()
 	if debug_flag("flashoff"):
 		player.flashlight_on = false
 	if debug_flag("select2"):
@@ -1074,9 +1079,11 @@ func start_day(d: int, retry := false) -> void:
 		player.debug_look(0.0, PI)
 	if debug_flag("lookleft"):
 		player.debug_look(0.0, PI / 2)
-	if d in [2, 6] and not below:
+	if restored and d == 2 and below:
+		dispatcher.briefing(d)
+	elif d in [2, 6] and not below:
 		phone.ring(PHONE_CALLS[d])
-	elif not retry and PHONE_CALLS.has(d):
+	elif not retry and not restored and PHONE_CALLS.has(d):
 		# Звонок с поверхности — пока обходчик ещё наверху.
 		signal_story.create_tween().tween_callback(func():
 			if not busy and player.global_position.y > Level.ROOM_Y - 2.0:
@@ -1084,7 +1091,9 @@ func start_day(d: int, retry := false) -> void:
 					phone.ring([["m_phone_outside", "Пап, он всю ночь просидел у лифта. Я не открыла. Я ведь правильно сделала?"]])
 				else:
 					phone.ring(PHONE_CALLS[d])).set_delay(3.0)
-	if retry and not below:
+	if restored:
+		Game.say(tr("Путевой лист восстановлен. Выполненные работы зачтены. Tab — открыть лист."), Game.SYSTEM, 5.0)
+	elif retry and not below:
 		Game.say(tr("Очнулся у люка. Как поднялся — не помню. Вниз — только по скобам."), Game.THOUGHT, 4.5)
 	elif retry:
 		Game.say(tr("Снова внизу. Голова гудит. Ещё раз — и осторожнее."), Game.THOUGHT, 4.0)
@@ -1327,8 +1336,8 @@ func fail_day(reason: String, top := false) -> void:
 	await hud.fade_to(1.0, 0.5).finished
 	if failed_shift != _shift_id:
 		return
-	hud.show_title(tr("СМЕНА ПРОВАЛЕНА"), reason + (tr("\n\nСмена начнётся заново — наверху, у люка.") if _retry_top
-		else tr("\n\nСмена начнётся заново — уже внизу.")), 2.5)
+	hud.show_title(tr("СМЕНА ПРОВАЛЕНА"), reason + (tr("\n\nТы очнёшься наверху, у люка.") if _retry_top
+		else tr("\n\nТы очнёшься на станции. Закрытые работы зачтены.")), 2.5)
 	await get_tree().create_timer(4.0).timeout
 	# Отложенный повтор не должен выдавать рацию и открывать люк уже в следующей смене.
 	if failed_shift == _shift_id:
@@ -1590,7 +1599,7 @@ func _setup_vents_and_crates(d: int) -> void:
 		v.set_dirty(false)
 	for c in crates:
 		c.set_contents(0, 0)
-	var need := Game.task_target("filters")
+	var need := Game.task_target("filters") if Game.has_open_task("filters") else 0
 	if d == 1 and need == 1:
 		vents[0].set_dirty(true)
 	elif need > 0:
@@ -1630,6 +1639,8 @@ func _setup_vents_and_crates(d: int) -> void:
 
 
 func _spawn_webs(d: int) -> void:
+	if Game.task_target("webs") > 0 and not Game.has_open_task("webs"):
+		return
 	# Большая паутина — по открытым местам равномерно от станции вглубь.
 	var open: Array = WEB_SPOTS.filter(func(sp): return _reachable(sp[0], sp[1]))
 	var count: int = mini(int(_budget.get("webs", WEBS_PER_DAY[mini(d, WEBS_PER_DAY.size() - 1)])), open.size())
@@ -1950,7 +1961,7 @@ func _setup_power(d: int) -> void:
 	rng.seed = level.net_seed + d * 31
 	for g in reserves:
 		g.reset(0.0 if d == Game.LAST_DAY else rng.randf_range(30.0, 50.0))
-	if d == Game.LAST_DAY - 1:
+	if d == Game.LAST_DAY - 1 or "generator" in Game.completed:
 		generator.run()  # шестая смена — тихая: свет горит с самого начала
 	_lamps_power = level.power_on
 	level.lower.set_lamps_powered(_lamps_power)
