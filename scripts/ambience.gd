@@ -1,15 +1,13 @@
 class_name Ambience
 extends Node
 ## Звуковой фон (шина Ambience — громкость «Гул подземелья» в настройках):
-## гул, сквозняк, капель (внизу), тёмный пэд, который растёт вместе со страхом, тревожный пэд при сильном страхе
+## гул, сквозняк, капель (внизу)
 ## и редкие далёкие звуки тоннеля — стон металла, лязг, скрип, осыпь — с разных сторон.
 
 var player: Player  # в главном меню — null, там только фон
 var _drone: AudioStreamPlayer
 var _wind: AudioStreamPlayer
 var _drips: AudioStreamPlayer
-var _pad: AudioStreamPlayer
-var _tense: AudioStreamPlayer
 var _next := 6.0
 var _silence := 0.0  # «ложная тишина»: всё замолкает на эти секунды
 
@@ -18,8 +16,6 @@ func _ready() -> void:
 	_drone = _loop(Sfx.drone(), -14.0)
 	_wind = _loop(Sfx.wind(), -24.0)
 	_drips = _loop(Sfx.drips(), -60.0)
-	_pad = _loop(Sfx.pad(), -22.0)
-	_tense = _loop(Sfx.pad_tense(), -60.0)
 	_next = randf_range(5.0, 10.0)
 
 
@@ -33,7 +29,7 @@ func _loop(stream: AudioStream, db: float) -> AudioStreamPlayer:
 	return p
 
 
-## Ложная тишина: гул, капель, сквозняк и пэды разом замолкают — остаются только твои шаги.
+## Ложная тишина: гул, капель, сквозняк разом замолкают — остаются только твои шаги.
 func silence(seconds: float) -> void:
 	_silence = seconds
 
@@ -45,27 +41,21 @@ func is_silent() -> bool:
 func _process(delta: float) -> void:
 	if _silence > 0.0:
 		_silence -= delta
-		for p in [_drone, _wind, _drips, _pad, _tense]:
+		for p in [_drone, _wind, _drips]:
 			(p as AudioStreamPlayer).volume_db = move_toward(p.volume_db, -80.0, delta * 60.0)
 		return
-	var fear := 0.0
 	var below := false
 	var climbing := false
 	if player:
-		fear = clampf(Game.fear / Achievements.fear_max(), 0.0, 1.0)
 		below = player.global_position.y < Level.FLOOR_Y + 5.0
 		climbing = player.climbing
 	# Целевая громкость слоёв (дБ): внизу — гуще, в шахте — сквозняк, наверху — тише.
 	var drone := -14.0 if below or player == null else -22.0
 	var wind := -20.0 if below else (-11.0 if climbing else -30.0)
 	var drips := -14.0 if below else -60.0
-	var pad := lerpf(-24.0, -11.0, fear) if below else (-18.0 if player == null else -28.0)
-	var tense := -60.0 if fear < 0.4 else lerpf(-32.0, -12.0, (fear - 0.4) / 0.6)
 	_fade(_drone, drone, delta)
 	_fade(_wind, wind, delta)
 	_fade(_drips, drips, delta)
-	_fade(_pad, pad, delta)
-	_fade(_tense, tense, delta)
 	# Редкие далёкие звуки.
 	_next -= delta
 	if _next <= 0.0:

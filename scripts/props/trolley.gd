@@ -13,6 +13,9 @@ const PUMP_STAMINA := 9.0    # расход выносливости в секу
 var main  # Main
 var speed := 0.0             # вдоль z: минус — вглубь
 var rider = null
+var braking := false
+var _brake: Node3D
+var _wheels: Array[Node3D] = []
 var _lever: Node3D
 var _phase := 0.0
 var _clack := 0.0
@@ -21,26 +24,20 @@ var _roll: AudioStreamPlayer3D
 
 
 func _ready() -> void:
-	var steel := ProcTex.flat(Color(0.28, 0.27, 0.26), 0.6, 0.7)
-	var rust := ProcTex.flat(Color(0.36, 0.21, 0.13), 0.85, 0.4)
-	var wood := ProcTex.flat(Color(0.27, 0.2, 0.13), 0.9)
-	Geo.box(self, Vector3(0, 0.36, 0), Vector3(1.3, 0.1, 2.0), wood, false)
-	for sx in [-0.6, 0.6]:
-		Geo.box(self, Vector3(sx, 0.27, 0), Vector3(0.08, 0.12, 2.0), rust, false)
-		for sz in [-0.65, 0.65]:
-			Geo.cylinder(self, Vector3(sx, 0.2, sz), 0.2, 0.07, steel, Basis(Vector3.FORWARD, PI / 2))
-	# Стойка и коромысло рычага.
-	Geo.box(self, Vector3(0, 0.85, 0), Vector3(0.1, 0.9, 0.1), rust, false)
-	_lever = Node3D.new()
-	_lever.position = Vector3(0, 1.28, 0)
-	add_child(_lever)
-	Geo.box(_lever, Vector3.ZERO, Vector3(0.06, 0.06, 1.5), steel, false)
-	for sz in [-0.75, 0.75]:
-		Geo.box(_lever, Vector3(0, 0, sz), Vector3(0.5, 0.05, 0.05), steel, false)
-	Geo.label(self, Vector3(0.66, 0.3, 0), tr("ДР-2"), 90, 26, Color(0.85, 0.8, 0.6), true, 0.003)
-	Geo.collider_box(self, Vector3(1.3, 0.42, 2.0), Vector3(0, 0.21, 0))
+	ExtModels.fixture(self, "draisine")
+	_lever = ExtModels.fixture(self, "draisine_beam", Vector3(0, 1.275, 0))
+	_lever.scale.z = 0.71
+	_brake = ExtModels.fixture(self, "draisine_brake", Vector3(-0.49, 0.53, 0.26))
+	for side in [-1, 1]:
+		for z in [-0.684, 0.684]:
+			var wheel := ExtModels.fixture(self, "draisine_rotor", Vector3(0.61 * side, 0.218, z))
+			wheel.rotation.y = PI if side < 0 else 0.0
+			_wheels.append(wheel)
+		Geo.label(self, Vector3(0.694 * side, 0.43, 0), tr("ДР-2"), 90 * side, 36, Color("f5dab0"), true, 0.0025)
+	Geo.collider_box(self, Vector3(1.37, 0.48, 2.12), Vector3(0, 0.24, 0))
+	Geo.collider_box(self, Vector3(0.23, 0.8, 0.18), Vector3(0, 0.88, 0))
 	_roll = AudioStreamPlayer3D.new()
-	_roll.stream = Sfx.pump()
+	_roll.stream = ShiftScore.effect("rolling")
 	_roll.unit_size = 6.0
 	_roll.volume_db = -60.0
 	_roll.position = Vector3(0, 0.3, 0)
@@ -52,13 +49,27 @@ func reset() -> void:
 	position = Vector3(Level.TUN_CX, Level.FLOOR_Y, HOME_Z)
 	speed = 0.0
 	rider = null
+	_phase = 0
+	_clack = 0
+	_noise = 0
+	braking = false
+	_brake.rotation.x = 0
+	_lever.rotation.x = 0
+	for wheel in _wheels:
+		wheel.rotation = Vector3(0, PI if wheel.position.x < 0 else 0.0, 0)
+
+
+func hand_grip(left: bool) -> Vector3:
+	if left and braking:
+		return _brake.to_global(Vector3(0, 0.49, 0))
+	return _lever.to_global(Vector3(-0.25 if left else 0.25, 0, 0.723))
 
 
 func get_prompt(player) -> String:
 	if player.riding == self:
 		if absf(speed) > 1.5:
-			return tr("W / S — качать рычаг · S против хода — тормоз")
-		return tr("E — сойти · W / S — качать рычаг (лязг слышно далеко)")
+			return tr("%d км/ч   ·   W / S — рычаг   ·   Пробел — тормоз") % roundi(absf(speed) * 3.6)
+		return tr("E — сойти · W / S — рычаг · Пробел — тормоз")
 	return tr("Дрезина — E: встать на площадку")
 
 
@@ -88,9 +99,22 @@ func pump(push: float, look_z: float, delta: float, can_pump: bool) -> void:
 		speed = clampf(speed + want * ACCEL * delta, -MAX_SPEED, MAX_SPEED)
 
 
+## Тормоз действует и при нулевой выносливости. Скрежет выдаёт дрезину один раз за нажатие.
+func brake(pressed: bool, delta: float) -> void:
+	if pressed and not braking and absf(speed) > 2.0:
+		Game.play_at(ShiftScore.effect("brake"), global_position, -5.0)
+		Game.make_noise(global_position, 22.0)
+	braking = pressed
+	if pressed:
+		speed = move_toward(speed, 0, delta * 10.0)
+
+
 func _physics_process(delta: float) -> void:
 	if rider != null and (not is_instance_valid(rider) or rider.riding != self):
 		rider = null
+	if not rider:
+		braking = false
+	_brake.rotation.x = move_toward(_brake.rotation.x, 0.68 if braking else -0.22, delta * 5.0)
 	speed = move_toward(speed, 0.0, FRICTION * delta * (1.0 if rider != null else 2.5))
 	var k := absf(speed) / MAX_SPEED
 	_roll.volume_db = lerpf(-60.0, -4.0, clampf(k * 2.0, 0.0, 1.0))
@@ -111,14 +135,17 @@ func _physics_process(delta: float) -> void:
 			if absf(dz) < 2.2 and signf(dz) == signf(speed):
 				z = w.global_position.z - signf(speed) * 2.2
 				_stop(tr("Паутина поперёк пути. Дрезина в неё не пойдёт — жечь."))
+	var travel := z - position.z
 	position.z = z
-	_phase += absf(speed) * delta * 1.6
+	for wheel in _wheels:
+		wheel.rotate(Vector3.RIGHT, travel / 0.196)
+	_phase = wrapf(_phase + travel * 1.18, -PI, PI)
 	_lever.rotation.x = sin(_phase) * 0.35
 	# Стыки рельсов и лязг рычага — слышно тем дальше, чем быстрее.
-	_clack -= absf(speed) * delta
+	_clack -= absf(travel)
 	if _clack <= 0.0:
-		_clack = 4.0
-		Game.play_at(Sfx.clank(), global_position + Vector3(0, 0.2, 0), lerpf(-16.0, -6.0, k))
+		_clack += 5.0
+		Game.play_at(ShiftScore.effect("joint"), global_position + Vector3(0, 0.2, 0), lerpf(-16.0, -6.0, k))
 	_noise -= delta
 	if _noise <= 0.0:
 		_noise = 0.7

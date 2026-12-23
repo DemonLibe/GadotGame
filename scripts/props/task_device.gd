@@ -107,7 +107,14 @@ func _ready() -> void:
 			_wheel.position = Vector3(0, 0, 0.26)
 			add_child(_wheel)
 			var red := ProcTex.flat(Color(0.55, 0.08, 0.06), 0.6, 0.4)
-			Geo.cylinder(_wheel, Vector3.ZERO, 0.16, 0.025, red, Basis(Vector3.RIGHT, PI / 2))
+			for i in 16:
+				var a := i * TAU / 16.0
+				var radius := Vector3(cos(a), sin(a), 0.0)
+				var axis := Basis(Vector3.BACK, a)
+				Geo.box(_wheel, radius * 0.15, Vector3(0.023, 0.066, 0.022), red, false, axis)
+				if i % 4 == 0:
+					Geo.box(_wheel, radius * 0.075, Vector3(0.15, 0.019, 0.019), steel, false, axis)
+			Geo.cylinder(_wheel, Vector3(0, 0.148, 0.041), 0.016, 0.086, steel, Basis(Vector3.RIGHT, PI / 2))
 			Geo.cylinder(_wheel, Vector3.ZERO, 0.02, 0.1, steel, Basis(Vector3.RIGHT, PI / 2))
 			Geo.label(self, Vector3(0, 0.38, 0.03), tr("З-%d") % index, 0, 64, Color(0.9, 0.88, 0.8), true, 0.0035)
 			_sound.stream = Sfx.hiss()
@@ -210,6 +217,8 @@ func hold_interact(player, delta: float) -> float:
 		Game.say(tr("Ударило током — сначала заглушить генератор на станции."), Game.SYSTEM, 3.5)
 		return -1.0
 	_progress += delta / float(HOLD[kind])
+	if kind == "valve":
+		_wheel.rotation.z = PI * minf(1, _progress)
 	if _progress < 1.0:
 		return _progress
 	done = true
@@ -238,6 +247,7 @@ func hold_interact(player, delta: float) -> float:
 			if Game.valve_order[Game.tasks_progress("valves")] != index:
 				# Не та — пар срывает все уже перекрытые задвижки.
 				done = false
+				_wheel.rotation.z = 0.0
 				_progress = 0.0
 				_sound.play()
 				Game.make_noise(global_position, 25.0)
@@ -247,7 +257,6 @@ func hold_interact(player, delta: float) -> float:
 				Game.reset_task("valves")
 				Game.say(tr("Не та задвижка — пар сорвал все. Заново, по порядку из списка."), Game.SYSTEM, 4.5)
 				return -1.0
-			_wheel.rotation.z += PI
 			Game.play_at(Sfx.creak(), global_position, -4.0)
 			Game.report("valves")
 		"relay":
@@ -273,6 +282,8 @@ func hold_interact(player, delta: float) -> float:
 
 
 func hold_cancel() -> void:
+	if kind == "valve" and not done:
+		_wheel.rotation.z = 0
 	_shocked = false
 	_progress = 0.0
 
@@ -281,4 +292,4 @@ func hold_cancel() -> void:
 func reopen() -> void:
 	if kind == "valve" and done:
 		done = false
-		_wheel.rotation.z -= PI
+		_wheel.rotation.z = 0

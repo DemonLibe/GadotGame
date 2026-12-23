@@ -11,6 +11,11 @@ var headlamp_on := true
 var _life := LIFE
 var _lamp: SpotLight3D
 var _gone := false
+var _glass: MeshInstance3D
+var _helmet := Node3D.new()
+var _skel: Skeleton3D
+var _bones := {}
+var _time := 0.0
 
 
 func _ready() -> void:
@@ -32,23 +37,37 @@ func _ready() -> void:
 	var patch := ProcTex.flat(Color(0.35, 0.33, 0.27))
 	Geo.box(self, Vector3(0, head_y - 0.383, 0.167), Vector3(0.195, 0.11, 0.015), patch, false)
 	Geo.label(self, Vector3(0, head_y - 0.385, 0.178), "08", 0, 38, Color(0.045, 0.04, 0.035), false, 0.0025).font = HudWidgets.oswald(600)
-	# Строительная каска: купол, поля, налобник спереди.
-	var yellow := ProcTex.flat(Color(0.72, 0.56, 0.1), 0.5)
-	var helmet := Geo.sphere(self, Vector3(0, head_y + 0.02, 0), 0.135, yellow)
+	# Каска поворачивается вместе с головой, выключенная лампа не светит в глазок.
+	add_child(_helmet)
+	_helmet.position.y = head_y - 0.075
+	var yellow := ProcTex.flat(Color("c28b21"), 0.62)
+	var rubber := ProcTex.flat(Color("231e19"), 0.72)
+	var brass := ProcTex.flat(Color("ae7644"), 0.48, 0.4)
+	var helmet := Geo.sphere(_helmet, Vector3(0, 0.095, 0), 0.139, yellow)
 	(helmet.mesh as SphereMesh).is_hemisphere = true
-	helmet.scale = Vector3(1.0, 0.9, 1.12)
-	Geo.cylinder(self, Vector3(0, head_y + 0.02, -0.02), 0.175, 0.012, yellow)
-	Geo.box(self, Vector3(0, head_y + 0.06, -0.15), Vector3(0.07, 0.05, 0.04), ProcTex.flat(Color(0.1, 0.1, 0.1), 0.6), false)
-	Geo.sphere(self, Vector3(0, head_y + 0.06, -0.172), 0.022, ProcTex.emissive(Color(1.0, 0.95, 0.8), 6.0))
+	helmet.scale = Vector3(1.0, 0.84, 1.12)
+	var brim := Geo.cylinder(_helmet, Vector3(0, 0.095, -0.02), 0.164, 0.014, yellow)
+	brim.scale.z = 1.16
+	var band := Geo.cylinder(_helmet, Vector3(0, 0.119, 0), 0.143, 0.029, rubber)
+	band.scale.z = 1.11
+	Geo.box(_helmet, Vector3(0, 0.195, 0), Vector3(0.028, 0.02, 0.16), yellow, false)
+	for side in [-1, 1]:
+		Geo.box(_helmet, Vector3(0.091 * side, 0.06, 0.023), Vector3(0.029, 0.075, 0.048), rubber, false)
+		Geo.box(_helmet, Vector3(0.12 * side, 0.114, 0.074), Vector3(0.036, 0.028, 0.039), brass, false)
+	var axis := Basis(Vector3.RIGHT, PI / 2)
+	Geo.cylinder(_helmet, Vector3(0, 0.128, -0.17), 0.043, 0.072, rubber, axis)
+	Geo.cylinder(_helmet, Vector3(0, 0.128, -0.201), 0.0435, 0.012, brass, axis)
+	var glass := ProcTex.emissive(Color("fff3dc"), 3.3) if headlamp_on else ProcTex.flat(Color("302e27"), 0.22, 0.54)
+	_glass = Geo.cylinder(_helmet, Vector3(0, 0.128, -0.21), 0.032, 0.01, glass, axis)
 	_lamp = SpotLight3D.new()
-	_lamp.position = Vector3(0, head_y + 0.06, -0.19)
+	_lamp.position = Vector3(0, 0.128, -0.224)
 	_lamp.light_color = Color(1.0, 0.95, 0.85)
 	_lamp.light_energy = 6.0
 	_lamp.spot_range = 30.0
 	_lamp.spot_angle = 18.0
 	_lamp.visible = headlamp_on
 	_lamp.shadow_enabled = false
-	add_child(_lamp)
+	_helmet.add_child(_lamp)
 
 
 ## Фигура человека (Universal Base Characters, Quaternius, CC0) в тёмной робе, руки опущены.
@@ -77,6 +96,12 @@ func _build_worker() -> float:
 			var pg := skel.get_bone_global_pose(skel.get_bone_parent(b)).basis.get_rotation_quaternion()
 			var turn := Quaternion(Vector3.BACK, deg_to_rad(ARM_DOWN) * float(side[1]))
 			skel.set_bone_pose_rotation(b, pg.inverse() * turn * pg * skel.get_bone_pose_rotation(b))
+		_skel = skel
+		for bone in ["Head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "spine_03"]:
+			var index := skel.find_bone(bone)
+			if index >= 0:
+				var basis := skel.get_bone_global_pose(skel.get_bone_parent(index)).basis.get_rotation_quaternion()
+				_bones[bone] = [index, basis, skel.get_bone_pose_rotation(index)]
 	var box := Geo.mesh_bounds(m)
 	var k := HEIGHT / maxf(box.size.y, 0.001)
 	m.scale = Vector3.ONE * k
@@ -98,7 +123,34 @@ const SUIT := preload("res://scripts/props/worker_suit.gdshader")
 var _suit: ShaderMaterial
 
 
+func _pose(bone: String, rotation: Quaternion) -> void:
+	if not _bones.has(bone):
+		return
+	var spec: Array = _bones[bone]
+	var basis: Quaternion = spec[1]
+	_skel.set_bone_pose_rotation(spec[0], basis.inverse() * rotation * basis * spec[2])
+
+
+func _breathe(delta: float) -> void:
+	_time += delta
+	var inhale := sin(_time * 1.95)
+	# Медленно прислушивается и резко возвращает голову прямо.
+	var cycle := fmod(_time, 8.6)
+	var turn := smoothstep(1.0, 4.25, cycle) - smoothstep(6.6, 6.93, cycle)
+	var yaw := 0.47 * turn if not headlamp_on else 0.09 * turn
+	var tilt := 0.19 * turn
+	_helmet.rotation = Vector3(-0.02 * inhale, yaw, tilt)
+	_pose("Head", Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.FORWARD, tilt))
+	_pose("spine_03", Quaternion(Vector3.RIGHT, 0.022 * inhale))
+	_pose("upperarm_l", Quaternion(Vector3.RIGHT, 0.043 * inhale - 0.065))
+	_pose("upperarm_r", Quaternion(Vector3.RIGHT, -0.034 * inhale - 0.11 * turn))
+	_pose("lowerarm_l", Quaternion(Vector3.RIGHT, 0.125 + 0.022 * inhale))
+	_pose("lowerarm_r", Quaternion(Vector3.RIGHT, 0.15 + 0.28 * turn))
+
+
 func _process(delta: float) -> void:
+	if is_visible_in_tree() and _skel:
+		_breathe(delta)
 	if _gone or player == null:
 		return
 	# Смотрит и светит на обходчика.
@@ -114,10 +166,12 @@ func _vanish() -> void:
 	_gone = true
 	Game.play_at(Sfx.click(), global_position + Vector3(0, 1.8, 0), 2.0)
 	# Каска остаётся на полу — там, где он стоял.
-	var helmet := Geo.sphere(get_parent(), Vector3(global_position.x, Level.FLOOR_Y, global_position.z), 0.16, ProcTex.flat(Color(0.75, 0.6, 0.1), 0.5))
-	(helmet.mesh as SphereMesh).is_hemisphere = true
-	helmet.rotation = Vector3(0.5, randf() * TAU, 0.3)
-	helmet.add_to_group("day_objects")
+	_lamp.hide()
+	_glass.material_override = ProcTex.flat(Color("302e27"), 0.22, 0.54)
+	_helmet.reparent(get_parent())
+	_helmet.global_position = global_position + Vector3.UP * 0.015
+	_helmet.rotation = Vector3(0.38, randf() * TAU, 0.32)
+	_helmet.add_to_group("day_objects")
 	if player.global_position.distance_to(global_position) < 25.0:
 		Game.add_fear(15.0)
 		Game.say_once("double", tr("Его фонарь погас — и никого. Только каска. Жёлтая. Как моя."), Game.THOUGHT, 4.5)

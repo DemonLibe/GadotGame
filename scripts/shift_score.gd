@@ -1,0 +1,76 @@
+class_name ShiftScore
+extends AudioStreamPlayer
+## Three arrangements of the same sixteen bars. One transport keeps the transients aligned.
+const TRACKS := ["window", "depth", "pursuit"]
+const FLOOR_DB := -70.0
+static var _sounds := {}
+var mix := AudioStreamSynchronized.new()
+var target := Vector3(-7, -21, FLOOR_DB)
+var _level := Vector3.ZERO
+var _duck := 0.0
+
+
+func _ready() -> void:
+	bus = "Music"
+	mix.stream_count = TRACKS.size()
+	for i in TRACKS.size():
+		mix.set_sync_stream(i, effect(TRACKS[i]))
+		mix.set_sync_stream_volume(i, FLOOR_DB)
+	stream = mix
+	play()
+
+
+func _exit_tree() -> void:
+	stop()
+
+
+static func effect(id: String) -> AudioStream:
+	if not _sounds.has(id):
+		_sounds[id] = load("res://sounds/shift/%s.ogg" % id)
+	return _sounds[id]
+
+
+func underground(main: Main) -> void:
+	var p := main.player
+	var fear := clampf(Game.fear / Achievements.fear_max(), 0, 1)
+	var below := p.position.y < Level.FLOOR_Y + 5.0
+	var danger := main.stalker.is_chasing() or main.collapsing
+	var chase := -9.0 if danger else lerpf(FLOOR_DB, -21.0, smoothstep(0.52, 1.0, fear))
+	target = Vector3(-28 if below else -12, -14 if below else -29, chase)
+	if main._in_lower:
+		target.x = -20
+		target.y = -10
+	if danger:
+		target.x = FLOOR_DB
+	var dialogue := main.dispatcher.speaking or main.phone._voice.playing or main.surveillance.active
+	if dialogue or p.listening or p.hiding:
+		_duck = 0.45
+	if main.story_quiet() or main.ambience.is_silent():
+		target = Vector3.ONE * FLOOR_DB
+	elif Game.ended:
+		target = Vector3(-11, -33, FLOOR_DB)
+
+
+func archive(place: int, voice: bool, waiting: bool, wake: float, ending: String) -> void:
+	match place:
+		0, 1: target = Vector3(-23, -15, FLOOR_DB)
+		2: target = Vector3(-32, -15, lerpf(-55.0, -11.0, wake))
+		3: target = Vector3(FLOOR_DB, -19, -20)
+		4: target = Vector3(-12, -24, FLOOR_DB)
+		5: target = Vector3(-16, -24, FLOOR_DB)
+	if waiting:
+		target = Vector3.ONE * FLOOR_DB
+	if not ending.is_empty():
+		target = Vector3(-9, FLOOR_DB, FLOOR_DB) if ending == "home" else Vector3(FLOOR_DB, -9, -17)
+	if voice:
+		_duck = 0.35
+
+
+func _process(delta: float) -> void:
+	_duck = maxf(0, _duck - delta)
+	for i in 3:
+		var gain := db_to_linear(target[i])
+		var rate := (3.4 if i == 2 else 1.3) if gain > _level[i] else (14.0 if target[i] == FLOOR_DB else 3.2)
+		_level[i] = lerpf(_level[i], gain, 1.0 - exp(-delta * rate))
+		mix.set_sync_stream_volume(i, maxf(FLOOR_DB, linear_to_db(_level[i])))
+	volume_db = move_toward(volume_db, -14.0 if _duck > 0 else 0.0, delta * (94 if _duck > 0 else 12))

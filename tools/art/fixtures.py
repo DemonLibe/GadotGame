@@ -315,6 +315,8 @@ def oval(x,y,z,rx,ry,rz,c):
 transit.build(box, tube, oval, save)
 import channel
 channel.build(box, tube, oval, save)
+import railway
+railway.build(box, tube, save)
 
 # Each mesh has its own origin. Lay the reusable modules out only in the working file.
 for i,o in enumerate(bpy.context.scene.objects):

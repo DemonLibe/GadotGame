@@ -1842,8 +1842,8 @@ msgstr "Language"
 msgid "ключи "
 msgstr "keys "
 
-msgid "WASD — идти        Shift — бежать        Мышь — смотреть\nC / Ctrl — присесть        Space — прыжок, в шкафу — задержать дыхание\nE — действие (удерживать: люк, генератор, щиток, фильтр)\nR — крутить ручку фонаря (треск слышно)        G — бросить болт (отвлечь)\nW / S на лестнице — вверх / вниз        Q — осмотреть предмет\n1–7 или колесо мыши — предмет в руках (та же клавиша — убрать)\nЛКМ — использовать предмет        F — налобный фонарь        Esc — пауза\nПульт — A / D камеры, F свет, R вызов поезда, E выход"
-msgstr "WASD — move        Shift — run        Mouse — look\nC / Ctrl — crouch        Space — jump or hold your breath in a locker\nE — interact (hold at a hatch, generator, panel or filter)\nR — crank the headlamp (noisy)        G — throw a bolt to distract\nW / S on the ladder — up / down        Q — inspect item\n1–7 or mouse wheel — select item (press same key to put it away)\nLeft-click — use item        F — headlamp        Esc — pause\nPanel — A / D cameras, F lights, R call train, E exit"
+msgid "WASD — идти        Shift — бежать        Мышь — смотреть\nC / Ctrl — присесть        Space — прыжок, в шкафу — задержать дыхание\nE — действие (удерживать: люк, генератор, щиток, фильтр)\nR — крутить ручку фонаря (треск слышно)        G — бросить болт (отвлечь)\nQ — осмотр     ПКМ / V — пеленг     Пробел на дрезине — тормоз\n1–7 или колесо мыши — предмет в руках (та же клавиша — убрать)\nЛКМ — использовать предмет        F — налобный фонарь        Esc — пауза\nПульт — A / D камеры, F свет, R вызов поезда, E выход"
+msgstr "WASD — move        Shift — run        Mouse — look\nC / Ctrl — crouch        Space — jump or hold your breath in a locker\nE — interact (hold at a hatch, generator, panel or filter)\nR — crank the headlamp (noisy)        G — throw a bolt to distract\nQ — inspect     RMB / V — bearing     Space on trolley — brake\n1–7 or mouse wheel — select item (press same key to put it away)\nLeft-click — use item        F — headlamp        Esc — pause\nPanel — A / D cameras, F lights, R call train, E exit"
 
 msgid "Пап, я не спала. Слышала, как ты уходил.\n\nЗвонок не починили. Ты стучи как всегда, три раза. Я один раз изнутри. Только не сразу открывай, дай мне до двери дойти. Я пока медленно.\n\nА когда мне сделают операцию, давай наперегонки от лифта. Я тебе дам фору.\n\nМаша\n\nP.S. Фонарик на обороте. Это тебе."
 msgstr "Dad, I was awake. I heard you leave.\n\nThey still haven't fixed the doorbell. Knock three times like you always do. I'll knock once from inside. Just wait a bit before you open it. I'm still slow.\n\nAfter the operation let's race from the lift. I'll give you a head start.\n\nMasha\n\nP.S. There's a torch on the back. It's for you."
@@ -2642,3 +2642,75 @@ msgstr "The footsteps stopped. Return to door 48."
 
 msgid "Вы — красная стрелка. Золотые точки ведут к пролому."
 msgstr "Red arrow = you. Gold dots lead to the breach."
+
+msgid " м"
+msgstr " m"
+
+msgid "%d м"
+msgstr "%d m"
+
+msgid "%d км/ч   ·   W / S — рычаг   ·   Пробел — тормоз"
+msgstr "%d km/h   ·   W / S   Pump   ·   Space   Brake"
+
+msgid "E — сойти · W / S — рычаг · Пробел — тормоз"
+msgstr "E — dismount · W / S   Pump · Space   Brake"
+
+msgid "Генератор"
+msgstr "Generator"
+
+msgid "Дверь № 48"
+msgstr "Door 48"
+
+msgid "Дверь"
+msgstr "Door"
+
+msgid "Движение рядом"
+msgstr "Movement nearby"
+
+msgid "Держи ПКМ или V. Зелёная лампа ведёт к цели, красная указывает на существо."
+msgstr "Hold RMB or V. Green points the way to your objective. Red tracks a creature."
+
+msgid "Журнал"
+msgstr "Ledger"
+
+msgid "Завал"
+msgstr "Cave-in"
+
+msgid "Заглуши дизель"
+msgstr "Stop the generator"
+
+msgid "Зажми R для проверки динамо"
+msgstr "Hold R to test the crank"
+
+msgid "К станции"
+msgstr "Back to the station"
+
+msgid "Лестница"
+msgstr "Ladder"
+
+msgid "ПЕЛЕНГ  08"
+msgstr "BEARING  08"
+
+msgid "Паутина"
+msgstr "Web"
+
+msgid "Пеленг разряжен. Подзаряди фонарь ручкой R."
+msgstr "The finder is out of power. Hold R to recharge the lamp."
+
+msgid "Платформа"
+msgstr "Platform"
+
+msgid "Решётка"
+msgstr "Gate"
+
+msgid "Телефон"
+msgstr "Telephone"
+
+msgid "Музыка игры и меню"
+msgstr "Game and menu music"
+
+msgid "Жетон Седьмого"
+msgstr "The Seventh's token"
+
+msgid "4 + ЛКМ — доложить по рации"
+msgstr "4 + LMB — report by radio"

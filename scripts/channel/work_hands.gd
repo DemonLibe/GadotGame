@@ -3,6 +3,7 @@ extends Node3D
 ## Два запястья привязаны к камере. Предмет в правой руке, действие выполняется левой.
 var right: Node3D
 var left: Node3D
+var _throw := 0.0
 var _gesture := 0.0
 var _recoil := 0.0
 var _t := 0.0
@@ -48,6 +49,10 @@ func _make(mirror: bool) -> Node3D:
 
 func reach() -> void:
 	_gesture = 0.47
+
+
+func toss() -> void:
+	_throw = 0.37
 
 
 func kick() -> void:
@@ -96,6 +101,20 @@ func pose(p: Player, delta: float) -> void:
 	_t += delta
 	_gesture = maxf(0, _gesture - delta)
 	_recoil = move_toward(_recoil, 0, delta * 5.5)
+	_throw = maxf(0.0, _throw - delta)
+	p._hand.visible = not inspecting and not p.climbing
+	if p.climbing:
+		# На каждой следующей скобе руки меняются местами. Остановка прерывает взмах.
+		var phase := p.global_position.y * PI / Ladder.RUNG_STEP
+		for i in 2:
+			var hand := left if i == 0 else right
+			var side := -1 if i == 0 else 1
+			var u := phase + PI * i
+			hand.show()
+			hand.position = Vector3(0.166 * side, -0.095 + 0.153 * cos(u), -0.385 + maxf(0, sin(u)) * 0.103)
+			hand.rotation = Vector3(-0.19, 0, side * 0.27)
+		return
+	right.rotation = Vector3.ZERO
 	var held := p.held()
 	if _item != held:
 		_lift = 1.0
@@ -113,10 +132,30 @@ func pose(p: Player, delta: float) -> void:
 	if held in ["filter", "map"]:
 		right.position.x += 0.107
 	var press := sin(PI * _gesture / 0.47)
-	if p.cranking or p.climbing:
-		press = 0.74 + 0.22 * sin(_t * (12.0 if p.cranking else 4.1))
+	if p.cranking:
+		press = 0.74 + 0.22 * sin(_t * 12.0)
 	elif p._target and is_instance_valid(p._target) and Input.is_action_pressed("interact") and not p.input_locked:
 		press = maxf(press, 0.77)
 	left.visible = not inspecting and press>0.03
 	left.position = Vector3(-0.27 + press * 0.187, -0.42 + press * 0.34, -0.27 - 0.266 * press) + wrist
-	left.rotation.z = press * -0.39
+	left.rotation = Vector3(0, 0, press * -0.39)
+	if p.cranking:
+		left.position.x += 0.075 * cos(_t * 12.0)
+		left.rotation.z -= 0.31 * sin(_t * 12.0)
+	elif p.riding != null and _throw <= 0.0:
+		_grip(left, p.riding, true)
+		if not right.visible:
+			_grip(right, p.riding, false)
+	elif _throw > 0.0 and not inspecting:
+		var swing := _throw / 0.37
+		left.show()
+		left.position = Vector3(-0.27 + swing * 0.19, -0.43 + swing * 0.39, -0.21 - swing * 0.37)
+		left.rotation.z = -swing * 0.88
+
+
+## Руки остаются на рукоятях даже при повороте камеры.
+func _grip(hand: Node3D, cart: Trolley, is_left: bool) -> void:
+	hand.show()
+	hand.position = to_local(cart.hand_grip(is_left))
+	var tilt := 0.0 if is_left and cart.braking else -PI * 0.5
+	hand.rotation = (global_basis.inverse() * cart.global_basis * Basis(Vector3.BACK, tilt if is_left else -tilt)).get_euler()

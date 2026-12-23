@@ -2,6 +2,7 @@ extends Node3D
 ## Восьмая смена открывается с монитора. Не вызываем start_day, save_day и выдачу наград.
 enum Place { DEPOT, SHELTER, FLOOD, DUCT, OLD_STATION, HOME }
 var player := Player.new()
+var score := ShiftScore.new()
 var room: ChannelRoom
 var place := 0
 var ready_to_leave := false
@@ -48,6 +49,7 @@ func _ready() -> void:
 	world.environment = _env
 	add_child(world)
 	add_child(player)
+	add_child(score)
 	player.camera.current = true
 	player.reset_for_day(Vector3.ZERO, 0, 100)
 	player.has_radio = true
@@ -145,6 +147,7 @@ func _load_place(index: int) -> void:
 		room.queue_free()
 	player.hands.stop(player)
 	place = index
+	player.floor_sound = ["steel", "tile", "water", "steel", "tile", "boards"][index]
 	_clock = 0
 	_wait_time = 0
 	_wake = 0
@@ -268,6 +271,7 @@ func _use(action: String) -> void:
 			lower.tween_callback(func():
 				ready_to_leave = true
 				player.speed_mult = 1.0
+				player.floor_sound = "tile"
 				_goal.text = tr("Доберись до двери с надписью «Вентиляция».")
 				_effect(Sfx.unlock()))
 		"stop":
@@ -348,6 +352,7 @@ func _finish(waited: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	score.archive(place, _voice.playing, waiting, _wake, ending)
 	_clock += delta
 	_caption_time -= delta
 	if _caption_time <= 0:

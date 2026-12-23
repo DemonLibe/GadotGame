@@ -40,6 +40,7 @@ var _anim: AnimationPlayer
 var _cfg: Dictionary = {}
 var _goal := Vector3.ZERO
 var _chasing := false
+var _stride := 0.0
 var _unseen := 0.0
 var _search := 0.0
 var _lit_hunt := 0.0
@@ -180,6 +181,7 @@ func hide_now() -> void:
 
 ## Охота: появиться в pos и искать обходчика. day — номер смены (3–5), от него зависит злость.
 func hunt(pos: Vector3, day: int) -> void:
+	_stride = 0.0
 	_cfg = HUNT[day] if HUNT.has(day) else HUNT[clampi(day, 3, 5)]
 	appear(pos, "hunt", float(_cfg["length"]))
 	add_to_group("creatures")  # пауки разбегаются и от него
@@ -375,12 +377,18 @@ func _hunt_update(delta: float) -> void:
 	var speed := float(_cfg["run"] if _chasing else _cfg["walk"]) * speed_k
 	if go.length() > 0.3:
 		var step := go.normalized() * minf(speed * delta, go.length())
+		var before := global_position
 		var next := global_position + step
 		if level == null or level.is_walkable(next) or not level.is_walkable(global_position):
 			global_position = next
 		else:
 			var axis := level.axis_at(global_position)
 			global_position += axis * signf(step.dot(axis)) * step.length()
+		_stride += global_position.distance_to(before)
+		var length := 1.46 if _chasing else 1.05
+		if _stride >= length:
+			_stride -= length
+			Game.play_at(ShiftScore.effect("footfall"), global_position + Vector3.UP * 0.17, -3.0 if _chasing else -8.0)
 		look_at(global_position + go.normalized(), Vector3.UP)
 		_anim.play(RUN if _chasing or not _anim.has_animation(WALK) else WALK, 0.2)
 		_anim.speed_scale = clampf(speed / 3.0, 0.6, 1.5)

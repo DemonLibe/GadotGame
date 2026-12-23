@@ -56,17 +56,16 @@ const ITEM_NAMES := ["Горелка", "Фильтр", "Батарейка", "Р
 
 const BEAM_SHADER := """
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
-uniform float length = 9.0;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 uniform float intensity = 0.07;
 varying float along;
 void vertex() {
-	along = VERTEX.y / length + 0.5;  // 0 у фонаря, 1 на дальнем конце
+	along = 1.0 - UV.y;  // 0 у фонаря, 1 на дальнем конце
 }
 void fragment() {
-	float edge = pow(abs(dot(NORMAL, VIEW)), 1.5);
+	float edge = pow(clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 1.5);
 	ALBEDO = vec3(1.0, 0.93, 0.8);
-	ALPHA = intensity * (1.0 - along) * edge;
+	ALPHA = intensity * (1.0 - smoothstep(0.0, 1.0, along)) * smoothstep(0.0, 0.11, along) * edge;
 }
 """
 
@@ -140,6 +139,10 @@ var _models := {}
 var _flame: CPUParticles3D
 var _torch_light: OmniLight3D
 var _flame_sound: AudioStreamPlayer
+var floor_sound := ""  # Переопределение для комнат архива.
+var _foot := 0
+var bearing: Bearing
+var listening := false
 var _step_sound: AudioStreamPlayer
 var _click_sound: AudioStreamPlayer
 var _rung_sound: AudioStreamPlayer
@@ -208,7 +211,7 @@ func _ready() -> void:
 	AirEffects.emit(flashlight,Vector3(0,0,-2.5),AirEffects.Mode.DUST)
 
 	_flame_sound = _sound(Sfx.flame(), -10.0)
-	_step_sound = _sound(Sfx.step(), -14.0)
+	_step_sound = _sound(ShiftScore.effect("boards0"), -14.0)
 	_click_sound = _sound(Sfx.click(), -6.0)
 	_rung_sound = _sound(Sfx.rung(), -12.0)
 	_crank_sound = _sound(Sfx.crank(), -9.0)
@@ -306,9 +309,11 @@ func make_model(item: String) -> Node3D:
 func _make_beam() -> MeshInstance3D:
 	var length := 9.0
 	var cone := CylinderMesh.new()
-	cone.height = length
+	# Не пересекаем ближнюю плоскость камеры даже при быстром повороте.
+	var start := 0.52
+	cone.height = length - start
 	cone.top_radius = tan(deg_to_rad(flashlight.spot_angle)) * length
-	cone.bottom_radius = 0.03
+	cone.bottom_radius = start * tan(deg_to_rad(flashlight.spot_angle))
 	cone.radial_segments = 24
 	cone.rings = 1
 	cone.cap_top = false
@@ -317,13 +322,12 @@ func _make_beam() -> MeshInstance3D:
 	shader.code = BEAM_SHADER
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
-	mat.set_shader_parameter("length", length)
 	var beam := MeshInstance3D.new()
 	beam.mesh = cone
 	beam.material_override = mat
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Ось цилиндра (Y) разворачиваем вперёд (-Z), узкий конец — у фонаря.
-	beam.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0, -length / 2))
+	beam.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0, -(length + start) / 2))
 	return beam
 
 
@@ -535,6 +539,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			cycle(1)
 
 
+func _surface() -> String:
+	if not floor_sound.is_empty():
+		return floor_sound
+	if speed_mult < 0.9:
+		return "water"
+	if global_position.y > Level.FLOOR_Y + 5.0:
+		return "boards"
+	if global_position.z < Level.TUN_Z0:
+		return "steel" if absf(global_position.x - Level.TUN_CX) < 0.79 else "grit"
+	return "tile"
+
+
 func _physics_process(delta: float) -> void:
 	if climbing:
 		_climb(delta)
@@ -554,7 +570,7 @@ func _physics_process(delta: float) -> void:
 	# Бег тратит выносливость; выдохся — бежать нельзя, пока не отдышишься.
 	crouching = duct or (Input.is_action_pressed("crouch") and not input_locked)
 	head.position.y = move_toward(head.position.y, HEAD_CROUCH if crouching else HEAD_STAND, delta * 4.0)
-	var running := Input.is_action_pressed("run") and input.length() > 0.1 and not _exhausted and not input_locked and not crouching and not cranking
+	var running := Input.is_action_pressed("run") and input.length() > 0.1 and not _exhausted and not input_locked and not crouching and not cranking and not listening
 	if running:
 		ran_today = true
 		stamina = maxf(0.0, stamina - STAMINA_RUN * delta)
@@ -572,7 +588,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 		stamina -= STAMINA_JUMP
 		_stamina_wait = STAMINA_DELAY
-	var speed := (RUN_SPEED if running else (CROUCH_SPEED if crouching or cranking else WALK_SPEED)) * speed_mult
+	var speed := (RUN_SPEED if running else (CROUCH_SPEED if crouching or cranking or listening else WALK_SPEED)) * speed_mult
 	velocity.x = move_toward(velocity.x, dir.x * speed, 20.0 * delta)
 	velocity.z = move_toward(velocity.z, dir.z * speed, 20.0 * delta)
 	if not is_on_floor():
@@ -581,6 +597,7 @@ func _physics_process(delta: float) -> void:
 	# Приземление слышно.
 	if is_on_floor() and not _was_on_floor and _fall_speed > 3.0:
 		Game.make_noise(global_position, NOISE_LAND)
+		Game.play_ui(ShiftScore.effect("landing"), -10.0 if _fall_speed < 6.0 else -5.0)
 	if is_on_floor():
 		_fall_speed = 0.0
 	_was_on_floor = is_on_floor()
@@ -592,9 +609,11 @@ func _physics_process(delta: float) -> void:
 		_bob += delta * hspeed * PI / STEP_LENGTH
 		_bob_amp = move_toward(_bob_amp, 1.0, delta * 4.0)
 		if _step_acc >= STEP_LENGTH:
-			_step_acc = 0.0
-			_step_sound.pitch_scale = randf_range(0.85, 1.1)
-			_step_sound.volume_db = -22.0 if crouching else -14.0
+			_step_acc = fmod(_step_acc, STEP_LENGTH)
+			_foot = (_foot + randi_range(1, 2)) % 3
+			_step_sound.stream = ShiftScore.effect(_surface() + str(_foot))
+			_step_sound.pitch_scale = randf_range(0.95, 1.05)
+			_step_sound.volume_db = -23.0 if crouching else (-9.0 if running else -14.0)
 			_step_sound.play()
 			footstep.emit()
 			var noise := NOISE_CROUCH if crouching else (NOISE_RUN if running else NOISE_WALK)
@@ -620,9 +639,13 @@ func _ride_update(delta: float) -> void:
 		return
 	velocity = Vector3.ZERO
 	crouching = false
-	global_position = riding.global_position + Vector3(0, 0.47, 0)
+	head.position.y = move_toward(head.position.y, 1.43, delta * 3.0)
+	global_position = riding.global_position + Vector3(0, 0.48, 0.9)
+	var stop: bool = not input_locked and Input.is_action_pressed("jump")
+	riding.brake(stop, delta)
+	camera.position = Vector3(sin(riding._phase) * 0.011, -absf(sin(riding._phase)) * 0.032, 0) * absf(riding.speed) / riding.MAX_SPEED
 	var push := 0.0
-	if not input_locked:
+	if not input_locked and not stop:
 		push = Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
 	var can := not _exhausted
 	if push != 0.0 and can:
@@ -695,6 +718,7 @@ func _hide_update(delta: float) -> void:
 func start_climb(ladder) -> void:
 	if climbing:
 		return
+	_step_acc = 0.0
 	_ladder = ladder
 	climbing = true
 	velocity = Vector3.ZERO
@@ -733,7 +757,8 @@ func _climb(delta: float) -> void:
 		_step_acc += absf(up) * speed * delta
 		_bob += delta * PI * 1.5
 		if _step_acc >= RUNG_STEP:
-			_step_acc = 0.0
+			_step_acc = fmod(_step_acc, RUNG_STEP)
+			_rung_sound.stream = Sfx.rung()
 			_rung_sound.pitch_scale = randf_range(0.9, 1.1)
 			_rung_sound.play()
 			Game.make_noise(global_position, NOISE_RUNG)
@@ -766,7 +791,6 @@ func _process(delta: float) -> void:
 	_sync_flashlight(delta)
 	_update_burner(delta)
 	_update_interaction(delta)
-	hands.pose(self,delta)
 	if speed_mult < 0.94:
 		body.stain(delta*0.095,false)
 	if hud:
@@ -906,6 +930,13 @@ func _update_interaction(delta: float) -> void:
 				_target.hold_cancel()
 		if _target is Spider:
 			Game.say_once("spider_first", tr("Паук... Говорили, они тут безобидные. Только паутину плетут без конца."))
+	hands.pose(self, delta)
+	if bearing:
+		bearing.update(self, delta)
+		if listening and not Settings.get_value("immersive"):
+			prompt = bearing.caption
+			if not bearing.local_action:
+				prompt += "   ·   " + (tr("%d м") % roundi(bearing.distance))
 	if hud:
 		hud.set_prompt(tr("Мышь — вращать   /   Q — убрать") if hands.inspecting else prompt)
 		hud.set_hold(hold)
@@ -951,6 +982,7 @@ func throw_bolt() -> void:
 			Game.say_once("no_bolts", tr("Болтов нет — коробки у стен тоннеля."), Game.SYSTEM, 3.0)
 		return
 	bolts -= 1
+	hands.toss()
 	var b := Bolt.new()
 	get_tree().current_scene.add_child(b)
 	var fwd := -camera.global_transform.basis.z

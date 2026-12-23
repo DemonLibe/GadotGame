@@ -173,6 +173,7 @@ var _net_seed := 0            # сеть тоннелей в эту смену (
 var _net_fresh := false       # сеть только что собрана при загрузке — первой смене пересобирать не нужно
 var _budget := {}             # расходники и существа на смену (по размеру открытой сети)
 var ambience: Ambience
+var score := ShiftScore.new()
 var phone: WallPhone
 var pump: TaskDevice
 var _reported := false   # в финале доложил диспетчеру, где он
@@ -212,6 +213,9 @@ func _ready() -> void:
 
 	player = Player.new()
 	add_child(player)
+	player.bearing = Bearing.new()
+	player.bearing.main = self
+	player.camera.add_child(player.bearing)
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup_hotbar(player, not debug_flag("noicons"))
@@ -270,6 +274,7 @@ func _ready() -> void:
 	ambience = Ambience.new()
 	ambience.player = player
 	add_child(ambience)
+	add_child(score)
 
 	menu = Menu.new()
 	add_child(menu)
@@ -334,6 +339,7 @@ func _process(delta: float) -> void:
 		return
 	if not busy:
 		Game.shift_seconds += delta
+	score.underground(self)
 	if not busy and not collapsing:
 		concourse.train.tick(delta, player)
 	# Капли где-то в темноте.
@@ -1089,6 +1095,7 @@ func start_day(d: int, retry := false) -> void:
 		if d == 5:
 			Game.say(tr("На втором пути загорелся сигнал. Вход в вестибюль за лестницей."), Game.SYSTEM, 5.0)
 		if d == 1:
+			Game.say(tr("Держи ПКМ или V. Зелёная лампа ведёт к цели, красная указывает на существо."), Game.SYSTEM, 5.5)
 			Game.say(tr("Рация в руке (4) и ЛКМ — спросить диспетчера, куда идти. Шуметь внизу не стоит: приседай (C)."), Game.SYSTEM, 6.0)
 
 
@@ -1244,6 +1251,14 @@ func _spawn_storerooms(d: int) -> void:
 		bones.rotation.y = lower.rng.randf() * TAU
 		add_child(bones)
 		_lower_pickup("key", number, spot + bones.basis * Vector3(0.35, 0.03, -0.2), "", "key%d" % number)
+
+
+func _first_pickup(kind: String) -> Pickup:
+	for n in get_tree().get_nodes_in_group("day_objects"):
+		var p := n as Pickup
+		if p and p.kind == kind and not p.is_queued_for_deletion():
+			return p
+	return null
 
 
 ## Предмет в старой линии. id — чтобы после провала смены уже подобранное не появилось снова.
@@ -2361,14 +2376,6 @@ func _count_pickups(kind: String) -> int:
 		if p and p.kind == kind and not p.is_queued_for_deletion():
 			n += 1
 	return n
-
-
-func _first_pickup(kind: String) -> Pickup:
-	for n in get_tree().get_nodes_in_group("day_objects"):
-		var p := n as Pickup
-		if p and p.kind == kind and not p.is_queued_for_deletion():
-			return p
-	return null
 
 
 func _smoke_test() -> void:

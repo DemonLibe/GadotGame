@@ -36,7 +36,7 @@ func throw(from: Vector3, dir: Vector3) -> void:
 func _on_hit(_body: Node) -> void:
 	if linear_velocity.length() < 1.0:
 		return
-	Game.play_at(Sfx.clank(), global_position, -2.0 if not _landed else -10.0)
+	Game.play_at(ShiftScore.effect("bolt"), global_position, -2.0 if not _landed else -10.0)
 	if not _landed:
 		_landed = true
 		Game.make_noise(global_position, NOISE)

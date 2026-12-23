@@ -419,6 +419,10 @@ func _setup_input() -> void:
 	_bind("crouch", [KEY_C, KEY_CTRL])
 	_bind("slot_8", [KEY_8])
 	_bind("tasks", [KEY_TAB])
+	_bind("listen", [KEY_V])
+	var listen := InputEventMouseButton.new()
+	listen.button_index = MOUSE_BUTTON_RIGHT
+	InputMap.action_add_event("listen", listen)
 	_bind("diary", [KEY_J])
 	if not InputMap.has_action("burn"):
 		InputMap.add_action("burn")
