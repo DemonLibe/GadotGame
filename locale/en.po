@@ -2750,3 +2750,144 @@ msgstr " · interference"
 
 msgid "На стыках слышу четыре удара колёс. Между ними кто-то бежит."
 msgstr "Four wheels over each joint. Someone is running between the beats."
+
+msgid "Авария на восьмом пути. По списку вывели сорок семь человек. Счётчик у выхода показал сорок восемь."
+msgstr "Accident on track eight. We evacuated forty-seven people. The exit counter read forty-eight."
+
+msgid "Снимок восемьдесят шестого года. Вон я, у турникета. Даже скол на каске мой."
+msgstr "A photo from nineteen eighty-six. That’s me at the gate. Even the chip on the helmet is mine."
+
+msgid "Пап, у тебя билетик на двоих. Ты обещал, что поедешь со мной."
+msgstr "Dad, your ticket is for two. You promised to ride with me."
+
+msgid "Дежурный, распишитесь за сменщика. Без подписи состав дальше не пойдёт."
+msgstr "Sign for your relief, officer. This train goes no further without your signature."
+
+msgid "Папа, у двери двое. Я поставила стакан на пол. Только у одного от шагов вода дрожит."
+msgstr "Dad, there are two of you outside. I put a glass on the floor. Only one of you makes the water shake."
+
+msgid "Пап, я его больше не слышу. Давай сегодня дойдём до школы пешком?"
+msgstr "Dad, I can’t hear him anymore. Can we walk to school today?"
+
+msgid "Восьмой, когда будешь выходить, придержи турникет. В прошлый раз он тебя дважды посчитал."
+msgstr "Eight, hold the gate on your way out. Last time it counted you twice."
+
+msgid "05:49    /    ВЫБЫЛИ ОБА"
+msgstr "05:49    /    BOTH CHECKED OUT"
+
+msgid "I · ВВОД"
+msgstr "I · MAIN"
+
+msgid "I — подать питание"
+msgstr "I — main power"
+
+msgid "II · ШЛЮЗ"
+msgstr "II · LOCK"
+
+msgid "II — цепь шлюза"
+msgstr "II — airlock circuit"
+
+msgid "III · ФОТО"
+msgstr "III · PHOTO"
+
+msgid "III — проявитель"
+msgstr "III — photo developer"
+
+msgid "АРХИВ СЛУЖБЫ БЕЗОПАСНОСТИ"
+msgstr "SECURITY ARCHIVE"
+
+msgid "БИЛЕТ НА ДВОИХ"
+msgstr "TICKET FOR TWO"
+
+msgid "Билет 048. Двое. Обратный проезд не предусмотрен."
+msgstr "Ticket 048. Two passengers. No return journey."
+
+msgid "Бумага ещё белая. Включи только I и III."
+msgstr "The paper is still blank. Switch on I and III only."
+
+msgid "В конверте два места. Кладу туда билет и снимок.\nНа обороте проступает штамп «ВЫБЫЛИ ОБА»."
+msgstr "Two slots in the envelope. I slip in the ticket and the photo.\nA stamp appears on the back. BOTH CHECKED OUT."
+
+msgid "В конце вагона два рычага. Разорви билет или пробей его для двоих."
+msgstr "Two levers at the far end of the car. Tear up the ticket or punch it for two."
+
+msgid "ВАГОН 0340"
+msgstr "CAR 0340"
+
+msgid "Впервые за тридцать лет часы прошли 05:48. У выхода щёлкнул счётчик. Сорок семь."
+msgstr "For the first time in thirty years the clock ticked past 05:48. The counter clicked at the exit. Forty-seven."
+
+msgid "ДОМ НАД СТАНЦИЕЙ"
+msgstr "ABOVE THE STATION"
+
+msgid "Забрать снимок"
+msgstr "Take the photo"
+
+msgid "Заменить сохранение восьмой смены?"
+msgstr "Overwrite your Shift 8 save?"
+
+msgid "Иди к двери квартиры 48 в конце коридора."
+msgstr "Go to apartment 48 at the end of the hall."
+
+msgid "НЕ ОСТАВЛЯЙ ПОСТ"
+msgstr "STAY AT YOUR POST"
+
+msgid "На восьмом этаже найди почтовый ящик № 48. Он слева."
+msgstr "Find mailbox 48 on the eighth floor. It's on your left."
+
+msgid "На обороте снимка моя подпись.\nВ графе «кого оставили» — Маша."
+msgstr "My signature is on the back.\nUnder “Left behind” it says Masha."
+
+msgid "ОТДЕЛ 08    /    УЧЁТ ЭВАКУИРОВАННЫХ"
+msgstr "DEPT. 08    /    EVACUEE REGISTER"
+
+msgid "Открыть ящик № 48"
+msgstr "Open mailbox 48"
+
+msgid "ПО СПИСКУ\n047"
+msgstr "ON FILE\n047"
+
+msgid "ПОЧТА   /   8 ЭТАЖ"
+msgstr "MAIL   /   FLOOR 8"
+
+msgid "ПРОБИТЬ"
+msgstr "PUNCH"
+
+msgid "Перегрузка. Отключи II для снимка или III для шлюза."
+msgstr "Overload. Turn off II for the photo or III for the airlock."
+
+msgid "Половина билета осталась в чужой руке."
+msgstr "Someone else is still holding the other half of the ticket."
+
+msgid "Пробить билет № 48"
+msgstr "Punch ticket 48"
+
+msgid "РАЗОРВАТЬ"
+msgstr "TEAR"
+
+msgid "Разорвать билет № 48"
+msgstr "Tear up ticket 48"
+
+msgid "Снимок у тебя. Оставь включёнными I и II для выхода."
+msgstr "You've got the photo. Leave I and II on to get out."
+
+msgid "Справа проявился кадр 48. Забери его до переключения питания."
+msgstr "Frame 48 has appeared on the right. Take it before you switch the power."
+
+msgid "У щита включи I и II для шлюза. Для проявки снимка нужны только I и III."
+msgstr "Switch on I and II for the airlock. Use only I and III to develop the photo."
+
+msgid "Уведомление о пропаже. Особая примета — сколотая каска.\nВместо фотографии белый прямоугольник."
+msgstr "Missing person. Distinguishing mark — a chipped hard hat.\nThere's a white rectangle where the photo should be."
+
+msgid "ШЛЮЗ  /  НАСОСНАЯ"
+msgstr "AIRLOCK  /  PUMP ROOM"
+
+msgid "Шлюз открыт. Обойди щит и выйди через дверь за ним."
+msgstr "Airlock open. Go around the panel and through the door behind it."
+
+msgid "Продолжить «Пятый канал»"
+msgstr "Continue Channel Five"
+
+msgid "Смена 8 с начала"
+msgstr "Restart Shift 8"

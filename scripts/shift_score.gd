@@ -74,10 +74,13 @@ func archive(place: int, voice: bool, waiting: bool, wake: float, ending: String
 		3: target = Vector3(FLOOR_DB, -19, -20)
 		4: target = Vector3(-12, -24, FLOOR_DB)
 		5: target = Vector3(-16, -24, FLOOR_DB)
+		6: target = Vector3(-18, -16, FLOOR_DB)
+		7: target = Vector3(-14, -25, -18)
+		8: target = Vector3(-19, -13, FLOOR_DB)
 	if waiting:
 		target = Vector3.ONE * FLOOR_DB
 	if not ending.is_empty():
-		target = Vector3(-9, FLOOR_DB, FLOOR_DB) if ending == "home" else Vector3(FLOOR_DB, -9, -17)
+		target = Vector3(-9, FLOOR_DB, FLOOR_DB) if ending in ["home", "released"] else Vector3(FLOOR_DB, -9, -17)
 	if voice:
 		_duck = 0.35
 

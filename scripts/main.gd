@@ -2665,14 +2665,8 @@ func _smoke_test() -> void:
 		low_ok = false
 	fail_day("смоук")
 	await get_tree().create_timer(10.5).timeout
-	player.global_position = lower.center(lower.goal) + Vector3.UP * 0.05
-	signal_story.door.interact(player)
-	await get_tree().create_timer(2.1).timeout
-	player.global_position = lower.center(LowerLine.ENTRY)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	if Game.answered_door or Game.has_open_task("door"):
-		print("SMOKE FAIL: отойти от двери молча")
+	if not Game.answered_door or Game.has_open_task("door") or signal_story.phase != SignalStory.Phase.DONE:
+		print("SMOKE FAIL: потерян ответ у двери после провала")
 		low_ok = false
 	var bag := _first_pickup("bag")
 	if _count_pickups("relic") != relics_before - 1:
@@ -2687,6 +2681,19 @@ func _smoke_test() -> void:
 	player.global_position = LowerLine.MOUTH + Vector3(0, 0.1, 0)
 	await get_tree().create_timer(0.5).timeout
 	low_ok = low_ok and Meta.money == money_low + carried and player.loot == 0 and not busy
+	# Второе решение проверяем в новой смене. Повтор после провала сохраняет первое.
+	start_day(3)
+	await get_tree().create_timer(5.5).timeout
+	lower = level.lower
+	player.global_position = lower.center(lower.goal) + Vector3.UP * 0.05
+	signal_story.door.interact(player)
+	await get_tree().create_timer(2.1).timeout
+	player.global_position = lower.center(LowerLine.ENTRY)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if Game.answered_door or Game.has_open_task("door"):
+		print("SMOKE FAIL: отойти от двери молча")
+		low_ok = false
 	start_day(4)
 	await get_tree().create_timer(5.5).timeout
 	low_ok = low_ok and _first_pickup("token") != null and lower.contains(_first_pickup("token").global_position)

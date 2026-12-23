@@ -1,6 +1,11 @@
 extends Node3D
 ## Восьмая смена открывается с монитора. Не вызываем start_day, save_day и выдачу наград.
-enum Place { DEPOT, SHELTER, FLOOD, DUCT, OLD_STATION, HOME }
+enum Place { DEPOT, SHELTER, FLOOD, DUCT, OLD_STATION, HOME, RECORDS, CAR, HALL }
+# Первые шесть индексов остаются прежними, путь проходит через архив и вагон.
+const NEXT := [1, 6, 3, 4, 7, -1, 2, 8, 5]
+var photo := false
+var stamped := false
+var returned := false
 var player := Player.new()
 var score := ShiftScore.new(8)
 var room: ChannelRoom
@@ -84,7 +89,16 @@ func _ready() -> void:
 	_menu.resume.connect(_resume)
 	_menu.main_menu.connect(_return)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	_load_place(Place.DEPOT)
+	var entry := Game.read_episode() if Game.resume_archive else {}
+	Game.resume_archive = false
+	if not entry.is_empty():
+		photo = entry.get("photo", false) == true
+		stamped = entry.get("stamped", false) == true
+		returned = entry.get("returned", false) == true
+		mask_on = entry.place in [Place.RECORDS, Place.FLOOD, Place.DUCT]
+		player.battery = clampf(entry.battery, 0, 100)
+		player.batteries = clampi(entry.cells, 0, Player.MAX_BATTERIES)
+	_load_place(entry.get("place", Place.DEPOT))
 
 
 func _exit_tree() -> void:
@@ -147,7 +161,9 @@ func _load_place(index: int) -> void:
 		room.queue_free()
 	player.hands.stop(player)
 	place = index
-	player.floor_sound = ["steel", "tile", "water", "steel", "tile", "boards"][index]
+	Game.write_episode({"place": place, "photo": photo, "stamped": stamped, "returned": returned,
+		"battery": player.battery, "cells": player.batteries})
+	player.floor_sound = ["steel", "tile", "water", "steel", "tile", "boards", "tile", "steel", "boards"][index]
 	_clock = 0
 	_wait_time = 0
 	_wake = 0
@@ -159,7 +175,7 @@ func _load_place(index: int) -> void:
 	_roster.text = ""
 	_voice.stop()
 	_prompt.text = ""
-	room = ChannelRoom.new()
+	room = EvidenceRoom.new() if place >= Place.RECORDS else ChannelRoom.new()
 	add_child(room)
 	var start := room.build(index)
 	room.used.connect(_use)
@@ -173,11 +189,11 @@ func _load_place(index: int) -> void:
 	player.global_position = start
 	player.velocity = Vector3.ZERO
 	player.rotation = Vector3.ZERO
-	player.debug_look(-0.035, [0.0, 0.0, 0.0, 0.0, PI, 0.36][place])
-	_env.fog_density = [0.039, 0.022, 0.041, 0.05, 0.012, 0.012][index]
-	_env.ambient_light_energy = [0.19, 0.12, 0.21, 0.11, 0.29, 0.14][index]
-	Game.fear = [19.0, 24.0, 52.0, 67.0, 9.0, 34.0][index]
-	var names := [tr("ДЕПО"), tr("УБЕЖИЩЕ ГО"), tr("ЗАТОПЛЕННАЯ СТАНЦИЯ"), tr("ВЕНТИЛЯЦИЯ"), tr("ПРОЛЕТАРСКАЯ   /   1986"), tr("КВАРТИРА 48")]
+	player.debug_look(-0.035, [0.0, 0.0, 0.0, 0.0, PI, 0.36, 0.0, 0.0, 0.0][place])
+	_env.fog_density = [0.039, 0.022, 0.041, 0.05, 0.012, 0.012, 0.026, 0.022, 0.027][index]
+	_env.ambient_light_energy = [0.19, 0.12, 0.21, 0.11, 0.29, 0.14, 0.21, 0.16, 0.23][index]
+	Game.fear = [19.0, 24.0, 52.0, 67.0, 9.0, 34.0, 38.0, 43.0, 61.0][index]
+	var names := [tr("ДЕПО"), tr("УБЕЖИЩЕ ГО"), tr("ЗАТОПЛЕННАЯ СТАНЦИЯ"), tr("ВЕНТИЛЯЦИЯ"), tr("ПРОЛЕТАРСКАЯ   /   1986"), tr("КВАРТИРА 48"), tr("АРХИВ СЛУЖБЫ БЕЗОПАСНОСТИ"), tr("ВАГОН 0340"), tr("ДОМ НАД СТАНЦИЕЙ")]
 	_header.text = tr("СМЕНА 08") + "    /    " + names[place]
 	match place:
 		Place.DEPOT:
@@ -198,6 +214,21 @@ func _load_place(index: int) -> void:
 			mask_on = false
 			_sound(Sfx.hum())
 			_speak("d_last", tr("Поезд прибывает на первый путь. Пассажиров с детьми просим выйти через квартиру номер сорок восемь."))
+		Place.RECORDS:
+			_goal.text = tr("У щита включи I и II для шлюза. Для проявки снимка нужны только I и III.")
+			_sound(Sfx.hum())
+			_speak("d_count", tr("Авария на восьмом пути. По списку вывели сорок семь человек. Счётчик у выхода показал сорок восемь."))
+		Place.CAR:
+			_goal.text = tr("В конце вагона два рычага. Разорви билет или пробей его для двоих.")
+			_sound(ShiftScore.effect("rolling"))
+			if photo:
+				_speak("m_paper", tr("Пап, у тебя билетик на двоих. Ты обещал, что поедешь со мной."))
+			else:
+				_speak("d_copy", tr("Дежурный, распишитесь за сменщика. Без подписи состав дальше не пойдёт."))
+		Place.HALL:
+			_goal.text = tr("На восьмом этаже найди почтовый ящик № 48. Он слева.")
+			_sound(Sfx.wind())
+			_speak("m_letter", tr("Папа, у двери двое. Я поставила стакан на пол. Только у одного от шагов вода дрожит."))
 		Place.HOME:
 			_goal.text = tr("На записи Маша спала здесь. Теперь кровать пуста. Постучи в дверь № 48.")
 			_sound(Sfx.wind())
@@ -236,6 +267,9 @@ func _note(line: String, seconds := 3.8) -> void:
 
 func _use(action: String) -> void:
 	if busy or not room.points.has(action):
+		return
+	if room is EvidenceRoom and action not in ["door", "hatch"]:
+		_evidence(action, room)
 		return
 	if action == "door" or action == "hatch":
 		if ready_to_leave:
@@ -307,6 +341,55 @@ func _use(action: String) -> void:
 				Game.play_at(Sfx.scrape(), Vector3(0, 1, -1.02), -5)
 
 
+func _evidence(action: String, area: EvidenceRoom) -> void:
+	match action:
+		"main", "gate", "lamp":
+			area.flip(action)
+			_effect(Sfx.click())
+			ready_to_leave = area.breakers == 3
+			if ready_to_leave:
+				_effect(Sfx.unlock())
+				_goal.text = tr("Шлюз открыт. Обойди щит и выйди через дверь за ним.")
+			elif area.breakers == 5 and not photo:
+				_effect(Sfx.hiss(), -12)
+				_goal.text = tr("Справа проявился кадр 48. Забери его до переключения питания.")
+			elif area.breakers == 7:
+				_effect(Sfx.sparks())
+				_goal.text = tr("Перегрузка. Отключи II для снимка или III для шлюза.")
+			elif photo:
+				_goal.text = tr("Снимок у тебя. Оставь включёнными I и II для выхода.")
+			else:
+				_goal.text = tr("У щита включи I и II для шлюза. Для проявки снимка нужны только I и III.")
+		"film":
+			if not area.screen.visible:
+				_note(tr("Бумага ещё белая. Включи только I и III."))
+				return
+			photo = true
+			area.consume(action)
+			area.screen.hide()
+			_effect(Sfx.paper())
+			_speak("p_frame", tr("Снимок восемьдесят шестого года. Вон я, у турникета. Даже скол на каске мой."))
+			_goal.text = tr("Снимок у тебя. Оставь включёнными I и II для выхода.")
+		"stamp", "tear":
+			stamped = action == "stamp"
+			area.consume(action)
+			_effect(Sfx.clank() if stamped else Sfx.paper())
+			_note(tr("Билет 048. Двое. Обратный проезд не предусмотрен.") if stamped else tr("Половина билета осталась в чужой руке."))
+			_next()
+		"post":
+			area.consume(action)
+			_effect(Sfx.paper())
+			returned = stamped and photo
+			if returned:
+				_roster.text = tr("В конверте два места. Кладу туда билет и снимок.\nНа обороте проступает штамп «ВЫБЫЛИ ОБА».")
+			elif photo:
+				_roster.text = tr("На обороте снимка моя подпись.\nВ графе «кого оставили» — Маша.")
+			else:
+				_roster.text = tr("Уведомление о пропаже. Особая примета — сколотая каска.\nВместо фотографии белый прямоугольник.")
+			ready_to_leave = true
+			_goal.text = tr("Иди к двери квартиры 48 в конце коридора.")
+
+
 func _shelter_goal() -> void:
 	ready_to_leave = roster and mask_on
 	if ready_to_leave:
@@ -328,7 +411,7 @@ func _next() -> void:
 	else:
 		_effect(Sfx.clank(), -7)
 	change.tween_property(_fade, "color:a", 1.0, 0.48)
-	change.tween_callback(_load_place.bind(place + 1))
+	change.tween_callback(_load_place.bind(NEXT[place]))
 
 
 func _finish(waited: bool) -> void:
@@ -337,14 +420,19 @@ func _finish(waited: bool) -> void:
 	player.hands.stop(player)
 	player.input_locked = true
 	_clock = 0
-	ending = "home" if waited else "relief"
+	ending = ("released" if returned else "home") if waited else "relief"
+	Game.write_episode({})
 	_ui.move_child(_fade, 1)
 	room.flat.worker.visible = not waited
 	room.flat.set_home(waited)
 	_kit.hide()
 	_header.text = tr("05:48    /    ОБА ДОМА") if waited else tr("06:00    /    СМЕНА ПРИНЯТА")
 	_goal.text = tr("Маша завязала мне шнурок. В списке эвакуации осталась одна строка на двоих.") if waited else tr("В 06:00 за меня расписались. Из прихожей слышно, как Маша называет его папой.")
-	if waited:
+	if ending == "released":
+		_header.text = tr("05:49    /    ВЫБЫЛИ ОБА")
+		_goal.text = tr("Впервые за тридцать лет часы прошли 05:48. У выхода щёлкнул счётчик. Сорок семь.")
+		_speak("m_return", tr("Пап, я его больше не слышу. Давай сегодня дойдём до школы пешком?"))
+	elif waited:
 		_speak("m_home", tr("Папа. Я сама дошла."))
 	else:
 		_speak("p_home", tr("Принял смену. Можешь идти домой."))
@@ -374,7 +462,9 @@ func _process(delta: float) -> void:
 		_prompt.text = player._target.get_prompt(player)
 	if mask_on:
 		_visor.material.set_shader_parameter("breath", 0.26 + sin(_clock * 2.7) * 0.18)
-	if place == Place.FLOOD:
+	if room is EvidenceRoom:
+		room.animate(delta, player)
+	elif place == Place.FLOOD:
 		_water_noise(delta)
 		var z := clampf(player.position.z - 3.1, -11, 11)
 		var patrol := Vector3(sin(_clock * 1.52) * 1.85, room.pool.position.y - 0.236, z + cos(_clock))

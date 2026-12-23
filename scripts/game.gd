@@ -31,6 +31,8 @@ const THOUGHT := Color(0.93, 0.91, 0.84)
 const WHISPER := Color(0.62, 0.64, 0.75)
 const SYSTEM := Color(0.6, 0.86, 0.6)
 const CHANNEL_PATH := "user://channel_05.cfg"
+const EPISODE_FILE := "user://archive_room.cfg"
+var resume_archive := false
 var tape_found := false
 var lost_shifts := 0
 const SAVE_PATH := "user://hope_light.cfg"
@@ -66,6 +68,26 @@ func _ready() -> void:
 	if tape.load(CHANNEL_PATH) == OK:
 		tape_found = bool(tape.get_value("archive","found",false))
 		lost_shifts = maxi(0,int(tape.get_value("archive","losses",0)))
+
+
+func read_episode() -> Dictionary:
+	var file := ConfigFile.new()
+	if file.load(EPISODE_FILE) != OK:
+		return {}
+	var data = file.get_value("archive", "entry", {})
+	if not data is Dictionary or not data.get("place") is int or data.place < 1 or data.place > 8:
+		return {}
+	if not data.get("battery") is float or not is_finite(data.battery) or not data.get("cells") is int:
+		return {}
+	return data
+
+
+func write_episode(entry: Dictionary) -> void:
+	var file := ConfigFile.new()
+	file.set_value("archive", "entry", entry)
+	var tmp := EPISODE_FILE + ".tmp"
+	if file.save(tmp) != OK or DirAccess.rename_absolute(tmp, EPISODE_FILE) != OK:
+		push_error("Cannot save episode")
 
 
 ## Запись камеры живёт отдельно от текущей смены, в том числе при повторном просмотре.

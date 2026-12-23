@@ -86,7 +86,7 @@ func _physics_process(delta: float) -> void:
 	var compact := camera.global_position.y > 8.0
 	var scene := get_tree().current_scene
 	if scene and scene.scene_file_path.ends_with("archive.tscn"):
-		compact = scene.place in [1, 3, 5]
+		compact = scene.place in [1, 3, 5, 6, 7, 8]
 	_room.room_size = 0.29 if compact else 0.83
 	_room.wet = 0.075 if compact else 0.22
 	_room.predelay_msec = 12.0 if compact else 66.0

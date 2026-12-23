@@ -84,6 +84,19 @@ func _run() -> void:
 	await _press("door", 0, -5.24)
 	await create_timer(1.7).timeout
 	_check(main.mask_on and main._visor.visible, "Маска")
+	_check(main.place == 6 and game.read_episode().place == 6, "Архив и контрольная точка")
+	await _press("film", 1.1, -0.75)
+	_check(not main.photo, "Непроявленная карточка")
+	await _press("main", -1.43, -0.75)
+	await _press("lamp", 0.06, -0.75)
+	_check(main.room.screen.visible and not main.ready_to_leave, "Проявитель")
+	await _press("gate", -0.68, -0.75)
+	_check(not main.ready_to_leave and not main.room.screen.visible, "Перегрузка")
+	await _press("lamp", 0.06, -0.75)
+	_check(main.ready_to_leave, "Питание шлюза")
+	await _press("door", 0, -4.5)
+	await create_timer(1.7).timeout
+	_check(main.place == 2, "Выход в насосную")
 	player.hold("map")
 	_check(player.held() != "map", "В архиве оказалась карта основной смены")
 	player.hold("radio")
@@ -116,7 +129,14 @@ func _run() -> void:
 	await create_timer(3.5).timeout
 	Input.action_release("move_forward")
 	await create_timer(0.7).timeout
-	_check(main.place == 5, "Посадка в вагон")
+	_check(main.place == 7, "Посадка в вагон")
+	await _press("tear", -0.12, -4.84)
+	await create_timer(1.2).timeout
+	_check(main.place == 8 and not main.stamped, "Лестничная площадка")
+	await _press("post", -0.11, 0)
+	await _press("door", 0, -3.84)
+	await create_timer(1.65).timeout
+	_check(main.place == 5, "Квартира")
 	_check(main.room.flat.empty_bed.visible and not main.room.flat.bed.visible, "На кровати уже спят")
 	await _press("knock", 0, -3.22)
 	player.position = Vector3(0.7, 0.02, 2.7)
@@ -138,6 +158,54 @@ func _run() -> void:
 	await create_timer(main._pattern_time + 0.35).timeout
 	await _press("knock", 0, -3.22)
 	_check(main.ending == "relief", "Вторая развязка")
+	_check(game.read_episode().is_empty(), "Сброс после финала")
+	main.queue_free()
+	await process_frame
+	await process_frame
+	main = load("res://scenes/archive.tscn").instantiate()
+	root.add_child(main)
+	current_scene = main
+	player = main.player
+	main._load_place(6)
+	await _press("main", -1.43, -0.75)
+	await _press("lamp", 0.06, -0.75)
+	await _press("film", 1.12, -0.75)
+	_check(main.photo and not main.room.screen.visible, "Не забран снимок")
+	main._load_place(7)
+	await _press("stamp", 0.12, -4.84)
+	await create_timer(1.2).timeout
+	main.queue_free()
+	await process_frame
+	await process_frame
+	# Нельзя затереть сохранение быстрым повторным нажатием Enter.
+	var menu = load("res://scripts/menu.gd").new()
+	root.add_child(menu)
+	menu.show_main(4)
+	await process_frame
+	await process_frame
+	menu._restart_archive()
+	await process_frame
+	await process_frame
+	_check(root.gui_get_focus_owner() == menu._buttons.get_child(0) and menu._buttons.get_child(0).text == "Назад", "Фокус при перезапуске")
+	await _key("ui_cancel")
+	_check(menu._mode == "main" and game.read_episode().get("place") == 8, "Отмена перезапуска")
+	for button in menu._buttons.get_children():
+		if button.text == "Продолжить «Пятый канал»":
+			button.pressed.emit()
+	_check(game.resume_archive, "Нет продолжения эпизода")
+	menu.queue_free()
+	await process_frame
+	main = load("res://scenes/archive.tscn").instantiate()
+	root.add_child(main)
+	current_scene = main
+	player = main.player
+	_check(main.place == 8 and main.photo and main.stamped, "Потерян билет при загрузке")
+	await _press("post", -0.11, 0)
+	await _press("door", 0, -3.84)
+	await create_timer(1.65).timeout
+	await _press("knock", 0, -3.22)
+	await create_timer(main._pattern_time + 8.4).timeout
+	_check(main.ending == "released", "Третья развязка")
 	_check(before == FileAccess.get_file_as_bytes(game.SAVE_PATH), "Изменилось сохранение")
 	main.queue_free()
 	for i in 26:

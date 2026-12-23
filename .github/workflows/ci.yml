@@ -44,10 +44,10 @@ jobs:
           fi
           grep -Fxq "SMOKE OK" smoke.log || { echo "::error::Smoke test did not finish"; exit 1; }
 
-      - name: Check cameras, transit and both endings of shift eight
+      - name: Check cameras, transit and all endings of shift eight
         run: |
           set -eo pipefail
-          for test in transit channel regressions signal work; do
+          for test in transit channel regressions signal work voices; do
             XDG_DATA_HOME="$(mktemp -d)" timeout 180 godot --headless --fixed-fps 30 --script "tools/art/check_${test}.gd" 2>&1 |
               sed -e '/^ERROR: Parameter "m" is null\.$/d' \
                   -e '/mesh_get_surface_count (servers\/rendering\/dummy\/storage\/mesh_storage\.h:/d' |

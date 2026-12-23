@@ -91,6 +91,20 @@ func _ready() -> void:
 	visible = false
 
 
+func _open_archive(resume_episode: bool) -> void:
+	Game.resume_archive = resume_episode
+	archive.emit()
+
+
+func _restart_archive() -> void:
+	_mode = "confirm"
+	_show_box()
+	_sub.text = tr("Заменить сохранение восьмой смены?")
+	_button("Назад", show_main.bind(_saved_day))
+	_button("Смена 8 с начала", _open_archive.bind(false))
+	_focus_first()
+
+
 func show_main(saved_day: int) -> void:
 	_mode = "main"
 	_saved_day = saved_day
@@ -103,7 +117,11 @@ func show_main(saved_day: int) -> void:
 		_button(tr("Продолжить — смена %d") % saved_day, func(): continue_game.emit())
 	_button("Новая игра", _start_over)
 	if Game.tape_found:
-		_button("Смена 8  /  Пятый канал",func(): archive.emit())
+		if not Game.read_episode().is_empty():
+			_button("Продолжить «Пятый канал»", _open_archive.bind(true))
+			_button("Смена 8 с начала", _restart_archive)
+		else:
+			_button("Смена 8  /  Пятый канал", _open_archive.bind(false))
 	_button("Настройки", open_settings)
 	_button("Управление", _toggle_controls)
 	_button("Достижения", open_achievements)

@@ -1,0 +1,215 @@
+class_name EvidenceRoom
+extends ChannelRoom
+## Помещения на пути из убежища. Все источники, включая экран проявителя, живут одну комнату.
+var breakers := 0
+var screen: MeshInstance3D
+var counter: Label3D
+var witness: Double
+var passengers: Array[Node3D] = []
+var car_lamps: Array[OmniLight3D] = []
+var _red_light: OmniLight3D
+var _apparition := false
+var _clock := 0.0
+var _place: int
+
+
+func build(index: int) -> Vector3:
+	_place = index
+	match index:
+		6:
+			_records()
+			return Vector3(0, 0.03, 5.3)
+		7:
+			_carriage()
+			return Vector3(0, 0.03, 5.78)
+		_:
+			_landing()
+			return Vector3(0, 0.03, 4.65)
+
+
+func _records() -> void:
+	_hall(4.4, 6.4, 3.65, "linoleum", "paint_wall")
+	for side in [-1, 1]:
+		for z in [-4.7, -2.72, 0.69, 2.67, 4.65]:
+			var shelf := Vector3(side * 3.91, 0, z)
+			ExtModels.fixture(self, "records_rack", shelf, -side * PI / 2)
+			Geo.solid(self, shelf + Vector3.UP * 1.08, Vector3(0.61, 2.16, 1.54))
+		for z in [1.32, 3.96]:
+			var shelf := Vector3(side * 1.88, 0, z)
+			ExtModels.fixture(self, "archive_shelf", shelf, -side * PI / 2)
+			Geo.solid(self, shelf + Vector3.UP, Vector3(0.66, 2.0, 2.0))
+		var x: float = side * 2.94
+		Geo.cylinder(self, Vector3(x, 3.19, 0), 0.076, 12.8, _iron, _axis)
+		poster(self, Vector3(x, 1.83, -6.36), 0, tr("НЕ ОСТАВЛЯЙ ПОСТ"))
+	_lamp(Vector3(0, 3.21, 3.9), "66868c", 6, 2.2)
+	_lamp(Vector3(0, 3.21, -1.32), "ffd59c", 6, 2.5, true)
+	_lamp(Vector3(0, 3.21, -5.7), "992d22", 4, 1.85)
+	_exit_door(-6.4, tr("ШЛЮЗ  /  НАСОСНАЯ"))
+	# Свободные обходы щита справа и слева.
+	Geo.box(self, Vector3(0, 1.23, -2.74), Vector3(3.83, 2.46, 0.39), _steel)
+	Geo.box(self, Vector3(0, 1.24, -2.523), Vector3(3.63, 2.24, 0.041), _iron, false)
+	_sign(Vector3(0, 2.685, -2.59), 3.75, tr("ОТДЕЛ 08    /    УЧЁТ ЭВАКУИРОВАННЫХ"))
+	ExtModels.fixture(self, "exit_counter", Vector3(-0.49, 1.97, -2.48))
+	counter = Geo.label(self, Vector3(-0.49, 1.965, -2.319), "0 4 8", 0, 54, Color("ffce79"), false, 0.004)
+	counter.font = HudWidgets.mono()
+	Geo.fit_label(counter, 0.53)
+	Geo.label(self, Vector3(-1.355, 1.97, -2.48), tr("ПО СПИСКУ\n047"), 0, 44, Color("e1d3ac"), false, 0.0025).font = HudWidgets.mono()
+	var ids := ["main", "gate", "lamp"]
+	var captions := [tr("I · ВВОД"), tr("II · ШЛЮЗ"), tr("III · ФОТО")]
+	var actions := [tr("I — подать питание"), tr("II — цепь шлюза"), tr("III — проявитель")]
+	for i in 3:
+		var at := Vector3(-1.43 + 0.745 * i, 1.162, -2.45)
+		_lever(ids[i], actions[i], at)
+		var tag := Geo.label(self, at + Vector3(0, -0.416, 0.105), captions[i], 0, 38, Color("ffd998"), false, 0.002)
+		tag.font = HudWidgets.oswald(600)
+		Geo.fit_label(tag, 0.572)
+	Geo.box(self, Vector3(1.122, 1.413, -2.457), Vector3(1.053, 1.342, 0.117), _gold, false)
+	Geo.box(self, Vector3(1.122, 1.432, -2.388), Vector3(0.96, 1.229, 0.038), _iron, false)
+	Geo.label(self, Vector3(1.115, 0.585, -2.392), "17.10.1986    /    05:48", 0, 33, Color("fbd086"), false, 0.002).font = HudWidgets.mono()
+	_point("film", tr("Забрать снимок"), Vector3(1.122, 1.41, -2.325), Vector3(0.95, 1.1, 0.14))
+	_developer()
+	_red_light = OmniLight3D.new()
+	_red_light.position = Vector3(1.14, 1.812, -1.75)
+	_red_light.light_color = Color("fb3216")
+	_red_light.omni_range = 2.5
+	add_child(_red_light)
+	_red_light.hide()
+
+
+func _developer() -> void:
+	# Фотокарточка сделана той же моделью обходчика в отдельном мире. Рендерится один раз.
+	var plate := SubViewport.new()
+	plate.size = Vector2i(336, 424)
+	plate.own_world_3d = true
+	plate.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(plate)
+	var cam := Camera3D.new()
+	cam.environment = Environment.new()
+	cam.environment.background_mode = Environment.BG_COLOR
+	cam.environment.background_color = Color("ada792")
+	cam.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	cam.environment.ambient_light_color = Color("b0b3bd")
+	cam.environment.ambient_light_energy = 0.86
+	cam.position = Vector3(0, 1.461, 1.29)
+	cam.fov = 43
+	plate.add_child(cam)
+	var subject := Double.new()
+	subject.headlamp_on = false
+	subject.rotation.y = PI
+	plate.add_child(subject)
+	subject.remove_from_group("day_objects")
+	subject.set_process(false)
+	var lamp := DirectionalLight3D.new()
+	lamp.rotation = Vector3(-0.53, 0.5, 0)
+	plate.add_child(lamp)
+	for j in 10:
+		Geo.box(subject, Vector3(0, 1.05 + j * 0.1, 0.345), Vector3(1.2, 0.012, 0.02), _iron, false)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_texture = plate.get_texture()
+	material.albedo_color = Color("efd6aa")
+	screen = MeshInstance3D.new()
+	var frame := QuadMesh.new()
+	frame.size = Vector2(0.912, 1.15)
+	frame.material = material
+	screen.mesh = frame
+	screen.position = Vector3(1.122, 1.445, -2.355)
+	add_child(screen)
+	screen.hide()
+
+
+func flip(id: String) -> void:
+	var bit: int = {"main": 1, "gate": 2, "lamp": 4}[id]
+	breakers ^= bit
+	var lever: Array = _switches[id]
+	var on := (breakers & bit) != 0
+	lever[0].material_override = ProcTex.emissive(Color("58ffd2") if on else Color("ff5927"), 2.4)
+	create_tween().tween_property(lever[1], "position:y", 1.099 if on else 1.232, 0.145)
+	_red_light.visible = breakers == 5
+	screen.visible = breakers == 5 and points.has("film")
+	counter.text = "0 4 7" if breakers == 3 else "0 4 8"
+
+
+func _carriage() -> void:
+	ExtModels.fixture(self, "night_car", Vector3.ZERO, PI / 2, 35)
+	Geo.solid(self, Vector3(0, -0.096, 0), Vector3(2.85, 0.192, 14.4))
+	for side in [-1, 1]:
+		Geo.solid(self, Vector3(side * 1.342, 1.1, 0), Vector3(0.125, 2.2, 14.48))
+		Geo.solid(self, Vector3(0, 1.1, side * 7.12), Vector3(2.85, 2.2, 0.13))
+		for z in [-3.6, 3.6]:
+			for d in [-0.365, 0.365]:
+				ExtModels.fixture(self, "night_leaf", Vector3(side * 1.43, 0, z + d), -side * PI / 2)
+		for z in [-5.62, -1.81, -0.45, 1.55, 5.4]:
+			var at := Vector3(side * 1.015, 0, z)
+			Geo.solid(self, at + Vector3.UP * 0.576, Vector3(0.88, 1.15, 0.56))
+			var style := "cap" if z < 0 else "scarf"
+			var body := ExtModels.fixture(self, "rider_" + style, at, -side * PI / 2)
+			var face := ExtModels.fixture(body, "face_" + style, Vector3(0, 1.046, 0.081))
+			face.rotation.x = 0.56
+			passengers.append(face)
+	for z in [-5, -2.5, 0, 2.5, 5]:
+		var light := OmniLight3D.new()
+		light.light_color = Color("9bdee5")
+		light.position = Vector3(0, 2.06, z)
+		light.omni_range = 3.1
+		light.light_energy = 1.9
+		add_child(light)
+		car_lamps.append(light)
+	Geo.box(self, Vector3(0, 1.03, -6.77), Vector3(1.9, 2.06, 0.086), _iron, false)
+	_sign(Vector3(0, 1.96, -6.624), 1.832, tr("БИЛЕТ НА ДВОИХ"))
+	_lever("stamp", tr("Пробить билет № 48"), Vector3(0.46, 1.21, -6.63))
+	_lever("tear", tr("Разорвать билет № 48"), Vector3(-0.46, 1.21, -6.63))
+	for s in [-1, 1]:
+		var label := Geo.label(self, Vector3(s * 0.46, 0.72, -6.54), tr("РАЗОРВАТЬ") if s < 0 else tr("ПРОБИТЬ"), 0, 38, Color("fadb82"), false, 0.003)
+		label.font = HudWidgets.oswald(600)
+		Geo.fit_label(label, 0.715)
+
+
+func _landing() -> void:
+	_hall(1.94, 5.8, 3.25, "linoleum", "paint_wall")
+	for s in [-1, 1]:
+		Geo.box(self, Vector3(s * 1.91, 0.613, 0), Vector3(0.045, 1.226, 11.6), ProcTex.flat(Color("265851")), false)
+		Geo.box(self, Vector3(s * 1.87, 1.257, 0), Vector3(0.066, 0.059, 11.6), _gold, false)
+		for z in [-3.94, 1.35, 3.98]:
+			ExtModels.fixture(self, "maintenance_leaf", Vector3(s * 1.849, 0, z - s * 0.62), -s * PI / 2)
+			ExtModels.fixture(self, "latch", Vector3(s * 1.797, 1.066, z + s * 0.474), -s * PI / 2)
+			Geo.label(self, Vector3(s * 1.765, 1.697, z), str(41 + [-3.94, 1.35, 3.98].find(z) * 2 + (1 if s > 0 else 0)), -s * 90, 50, Color("f4d099"))
+	_lamp(Vector3(0, 3.07, 3.98), "ffc87b", 5, 1.8)
+	_lamp(Vector3(0, 3.07, -3.72), "e96b4a", 5.7, 2.63, true)
+	Geo.box(self, Vector3(0, 0.018, 0), Vector3(1.14, 0.024, 11.5), ProcTex.flat(Color("85382a")), false)
+	for x in [-0.49, 0.49]:
+		Geo.box(self, Vector3(x, 0.034, 0), Vector3(0.026, 0.005, 11.5), _gold, false)
+	_sign(Vector3(-1.718, 2.26, -0.92), 2.6, tr("ПОЧТА   /   8 ЭТАЖ"), PI / 2)
+	for i in 8:
+		var at := Vector3(-1.728, 1.726 - (i / 4) * 0.53, -1.87 + (i % 4) * 0.558)
+		var slot := Geo.box(self, at, Vector3(0.25, 0.48, 0.515), _steel, false)
+		Geo.box(slot, Vector3(0.128, 0.092, 0), Vector3(0.012, 0.054, 0.357), _iron, false)
+		Geo.label(slot, Vector3(0.135, -0.083, 0), str(41 + i), 90, 45, Color("fae3b2"))
+		if i == 7:
+			Geo.box(slot, Vector3(0.159, 0.082, 0), Vector3(0.089, 0.025, 0.272), _gold, false)
+			_point("post", tr("Открыть ящик № 48"), at + Vector3.RIGHT * 0.188, Vector3(0.25, 0.51, 0.55))
+	_exit_door(-5.8, tr("КВАРТИРА 48"))
+	witness = Double.new()
+	witness.headlamp_on = false
+	witness.position = Vector3(0, 0.034, -4.46)
+	witness.rotation.y = PI
+	add_child(witness)
+
+
+func animate(delta: float, p: Player) -> void:
+	_clock += delta
+	if _place == 7:
+		var eyes := p.camera.global_position
+		for i in passengers.size():
+			var face := passengers[i]
+			var local := (face.get_parent() as Node3D).to_local(eyes) - face.position
+			var k := smoothstep(0.25, 1.26, 3.4 - p.position.z - i * 0.21)
+			face.rotation.x = lerpf(0.56, -0.19, k)
+			face.rotation.y = clampf(atan2(local.x, local.z), -1.19, 1.19) * k
+		for lamp in car_lamps:
+			lamp.light_energy = 0.07 if p.position.z < lamp.position.z - 1.6 else 1.88 + 0.09 * sin(_clock * 8.0)
+	elif _place == 8 and not _apparition and p.position.z < 0.78:
+		_apparition = true
+		p.flicker(0.41)
+		witness.hide()
+		Game.play_at(Sfx.creak(), Vector3(0, 1.5, 3.8))

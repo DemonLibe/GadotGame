@@ -91,7 +91,7 @@ func radio_pressed(day: int) -> void:
 			return
 		var calls: Array = _hints.get("lie", [])
 		if not calls.is_empty():
-			speak([calls[_false_calls % calls.size()]])
+			speak(["d_turnstile" if _false_calls == 0 else calls[(_false_calls - 1) % calls.size()]])
 			_false_calls += 1
 			Game.add_fear(4.0)
 			Game.make_noise(player.global_position, 10.0)
