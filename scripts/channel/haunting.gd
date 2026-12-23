@@ -12,6 +12,7 @@ var _last_segment := -1
 var _rest := 0.0
 var _pace := 0.0
 var _prints: Array[Node3D] = []
+var _echo_prints: Array[Node3D] = []
 var _step := 0
 var _chair: Tween
 var _passenger: Double
@@ -41,6 +42,8 @@ func reset(retry: bool) -> void:
 	_main.post.chair.rotation.y = 0.0
 	if is_instance_valid(_passenger):
 		_passenger.queue_free()
+	for mark in _echo_prints:
+		mark.hide()
 	for mark in _prints:
 		mark.hide()
 	_step = 0
@@ -69,6 +72,20 @@ func _track() -> void:
 	mark.show()
 	mark.global_position = pos + Vector3.UP * 0.011 + p.basis.x * (0.092 if _step % 2 == 0 else -0.092)
 	mark.rotation.y = p.rotation.y
+	# Обратный след появляется позади на прямом участке, не в стенах штолен.
+	if Game.day >= 3 and _step % 36 < 9 and absf(pos.x - Level.TUN_CX) < 0.79 and pos.z < -74 and absf(p.basis.z.z) > 0.92:
+		var second: Node3D
+		if _echo_prints.size() < 9:
+			second = mark.duplicate() as Node3D
+			add_child(second)
+			_echo_prints.append(second)
+		else:
+			second = _echo_prints[_step % 9]
+		second.show()
+		second.global_position = mark.global_position + p.basis.z * 1.68 + p.basis.x * 0.46
+		second.rotation.y = mark.rotation.y + PI
+		if _step % 36 == 4:
+			Game.play_at(ShiftScore.effect("water1"), second.global_position, -7)
 	_step += 1
 
 
@@ -118,6 +135,13 @@ func _process(delta: float) -> void:
 	if _main.stalker.visible and _main.stalker.mode == "hunt":
 		_sabotage()
 		return
+	if p.riding and p.riding.speed < -4.0 and Game.day in [3, 4, 5] and not _main.stalker.visible:
+		var behind := Vector3(Level.TUN_CX, Level.FLOOR_Y, pos.z + 13.0)
+		if _main.level.is_walkable(behind) and _roll("rail", 1.0):
+			Game.play_at(ShiftScore.effect("joint"), behind, 2.0)
+			_main.stalker.hunt(behind, Game.day)
+			Game.say_once("rail_hunt", tr("На стыках слышу четыре удара колёс. Между ними кто-то бежит."))
+			return
 	if local.z > -18.3 and local.z < -8.5 and absf(local.x) < 2.0 and hall._moving and _roll("belt", 0.51):
 		hall.reverse_left = 3.6
 		Game.play_at(Sfx.scrape(), pos, -3.0)

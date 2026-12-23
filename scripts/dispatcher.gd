@@ -22,6 +22,9 @@ var _hints := {}      # поручение → id подсказки; "lie" → 
 var _collapse: Array = []
 var _collapse_reply: Array = []
 var _collapse_i := 0
+const CHANNELS := [8, 47, 48]
+var channel := 8
+var _false_calls := 0
 var collapse_mode := false  # тоннель рушится: диспетчер требует доклада
 var _voice := ""
 var _closing := false
@@ -67,8 +70,35 @@ func _load_lines() -> void:
 
 
 ## ЛКМ с рацией в руке: доклад, если всё сделано, иначе — подсказка диспетчера.
+func tune() -> void:
+	channel = CHANNELS[(CHANNELS.find(channel) + 1) % CHANNELS.size()]
+	_static.play()
+	Game.say(channel_label(), Game.SYSTEM, 2.4)
+
+
+func channel_label() -> String:
+	match channel:
+		47: return tr("47 · резерв · подсказка за 3% заряда")
+		48: return tr("48 · исходящий вызов из кв. 48")
+	return tr("08 · диспетчер · T — сменить канал")
+
+
 func radio_pressed(day: int) -> void:
 	if _closing:
+		return
+	if channel == 48:
+		if speaking or _closing:
+			return
+		var calls: Array = _hints.get("lie", [])
+		if not calls.is_empty():
+			speak([calls[_false_calls % calls.size()]])
+			_false_calls += 1
+			Game.add_fear(4.0)
+			Game.make_noise(player.global_position, 10.0)
+			Game.write_foreign(tr("Приём. Восьмой на месте. А ты кто?"))
+		return
+	if channel == 47 and collapse_mode:
+		Game.say(tr("Для доклада выбери канал 08 клавишей T."), Game.SYSTEM)
 		return
 	if collapse_mode:
 		collapse_mode = false
@@ -87,6 +117,15 @@ func radio_pressed(day: int) -> void:
 		return
 	if _token == _story_briefing_token:
 		return
+	if channel == 47:
+		if Game.all_done():
+			Game.say(tr("Для доклада выбери канал 08 клавишей T."), Game.SYSTEM)
+		elif player.battery >= 3.0:
+			player.battery -= 3.0
+			hint(day, true)
+		else:
+			Game.say(tr("Резервная частота требует 3% заряда. Крути R."), Game.SYSTEM)
+		return
 	if day == 2 and not _shift_two_recording_heard:
 		briefing(day)
 		return
@@ -97,7 +136,7 @@ func radio_pressed(day: int) -> void:
 
 
 ## Подсказка по ближайшему невыполненному поручению. С четвёртой смены отвечает иногда не он.
-func hint(day: int) -> void:
+func hint(day: int, clean := false) -> void:
 	var kind := Game.first_open_task()
 	if kind == "knock":
 		Game.say(tr("Ключ «08» на станции у входа в тоннель. Нужно три отдельных нажатия E."), Game.SYSTEM, 5.0)
@@ -112,7 +151,7 @@ func hint(day: int) -> void:
 		Game.say(tr("Пролом справа у ПК %d. На карте (5) отмечена старая платформа.") % Level.BREACH_PK, Game.SYSTEM, 5.0)
 		return
 	var lies: Array = _hints.get("lie", [])
-	if day >= 4 and not lies.is_empty() and randf() < 0.35:
+	if not clean and day >= 4 and not lies.is_empty() and randf() < 0.35:
 		var token := _token + 1
 		await speak([lies.pick_random()])
 		if token == _token:
@@ -173,6 +212,8 @@ func report_shift(day: int) -> void:
 
 
 func reset_shift() -> void:
+	channel = 8
+	_false_calls = 0
 	stop()
 	_closing = false
 	_last = []

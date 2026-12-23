@@ -7,6 +7,7 @@ var main: Main
 var threat := false
 var caption := ""
 var local_action := false
+var _static := 0.0
 var distance := 0.0
 var waypoint := Vector3.ZERO
 var needle: Node3D
@@ -78,7 +79,9 @@ func update(p: Player, delta: float) -> void:
 		sample(p)
 	var dir := p.global_basis.inverse() * (waypoint - p.global_position)
 	var bearing := atan2(-dir.x, -dir.z) if Vector2(dir.x, dir.z).length() > 0.18 else 0.0
-	_angle = lerp_angle(_angle, bearing, 1.0 - exp(-delta * 12.0))
+	# Вблизи и на спокойном пульсе направление всегда точное.
+	var drift := sin(_elapsed * 2.7) * 0.34 + sin(_elapsed * 7.1) * 0.16
+	_angle = lerp_angle(_angle, bearing + drift * _static, 1.0 - exp(-delta * 12.0))
 	needle.rotation.z = _angle + sin(_elapsed * 43.0) * (0.058 if threat else 0.009)
 	if local_action:
 		return
@@ -120,7 +123,12 @@ func sample(p: Player) -> void:
 	_green.material_override = _off if threat else _on
 	_red.material_override = _alarm if threat else _off
 	_readout.modulate = Color("ff7752") if threat else Color("8affe0")
+	_static = 0.0
+	if Settings.get_value("interference") and distance > 5.0:
+		_static = smoothstep(0.35, 0.88, Game.fear / Achievements.fear_max())
 	_readout.text = "— — —" if local_action else ("%04d" % mini(9999, roundi(distance))) + tr(" м")
+	if _static > 0.4:
+		_readout.text = "≈ " + str(roundi(distance / 5.0) * 5) + tr(" м")
 
 
 func _objective(p: Player) -> Vector3:

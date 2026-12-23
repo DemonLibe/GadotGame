@@ -2723,3 +2723,30 @@ msgstr "Always show the work sheet"
 
 msgid "E — дверь   ·   держи E и тяни мышью"
 msgstr "E — door   ·   hold E and drag"
+
+msgid "47 · резерв · подсказка за 3% заряда"
+msgstr "47 · backup · hint costs 3% charge"
+
+msgid "48 · исходящий вызов из кв. 48"
+msgstr "48 · outgoing call from apt. 48"
+
+msgid "08 · диспетчер · T — сменить канал"
+msgstr "08 · dispatch · T to retune"
+
+msgid "Приём. Восьмой на месте. А ты кто?"
+msgstr "Come in. Eight is here. Who are you?"
+
+msgid "Для доклада выбери канал 08 клавишей T."
+msgstr "Press T to select channel 08 to report."
+
+msgid "Резервная частота требует 3% заряда. Крути R."
+msgstr "Backup needs 3% charge. Hold R."
+
+msgid "Сложный режим — помехи пеленга при страхе"
+msgstr "Hard mode — fear disrupts the receiver"
+
+msgid " · помехи"
+msgstr " · interference"
+
+msgid "На стыках слышу четыре удара колёс. Между ними кто-то бежит."
+msgstr "Four wheels over each joint. Someone is running between the beats."

@@ -41,6 +41,10 @@ var _cfg: Dictionary = {}
 var _goal := Vector3.ZERO
 var _chasing := false
 var _stride := 0.0
+var _trace := Vector3.ZERO
+var _noise_weight := 0.0
+var _sweep := 0.0
+var _turn := 1.0
 var _unseen := 0.0
 var _search := 0.0
 var _lit_hunt := 0.0
@@ -182,6 +186,10 @@ func hide_now() -> void:
 ## Охота: появиться в pos и искать обходчика. day — номер смены (3–5), от него зависит злость.
 func hunt(pos: Vector3, day: int) -> void:
 	_stride = 0.0
+	_trace = Vector3.ZERO
+	_noise_weight = 0
+	_sweep = 0
+	_turn = 1.0 if (Game.network_seed & 1) else -1.0
 	_cfg = HUNT[day] if HUNT.has(day) else HUNT[clampi(day, 3, 5)]
 	appear(pos, "hunt", float(_cfg["length"]))
 	add_to_group("creatures")  # пауки разбегаются и от него
@@ -201,13 +209,20 @@ func hunt(pos: Vector3, day: int) -> void:
 
 ## Шум: если услышал — идёт туда.
 func _on_noise(pos: Vector3, radius: float) -> void:
-	if mode != "hunt" or _chasing:
+	if mode != "hunt" or (_chasing and _unseen < 0.25):
 		return
 	if level and not level.same_floor(global_position, pos):
 		return
-	if global_position.distance_to(pos) <= radius * float(_cfg["hear"]):
-		_goal = pos
-		_search = float(_cfg["search"])
+	var distance := global_position.distance_to(pos)
+	if distance > radius * float(_cfg["hear"]):
+		return
+	var weight := radius / (1.0 + distance * 0.07)
+	if weight < _noise_weight:
+		return
+	_noise_weight = weight
+	_goal = Vector3(pos.x, global_position.y, pos.z)
+	_search = float(_cfg["search"])
+	_sweep = 0.0
 
 
 func _say(stream: AudioStream) -> void:
@@ -263,6 +278,7 @@ func _process(delta: float) -> void:
 
 
 func _hunt_update(delta: float) -> void:
+	_noise_weight = move_toward(_noise_weight, 0, delta * 6.5)
 	_life -= delta
 	var head := global_position + Vector3(0, 1.7, 0)
 	var to_player := player.global_position - global_position
@@ -344,12 +360,10 @@ func _hunt_update(delta: float) -> void:
 		var r: float = sight[1] if player.has_light() else sight[0]
 		if player.crouching and not player.has_light():
 			r *= 0.6
-		sees = dist < r and player.is_looking_at(head, -1.0)
-		# В старой линии кирпичные стены: видит только по прямой.
-		if sees and level and level.lower.contains(global_position):
-			var q := PhysicsRayQueryParameters3D.create(head, player.camera.global_position, 1 | Geo.WALL_LAYER)
-			q.exclude = [player.get_rid()]
-			sees = get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+		# Присев, можно прокрасться за спиной. Бег, свет и близкий контакт выдают.
+		var facing := -global_basis.z.dot(to_player.normalized())
+		var exposed := dist < 2.5 or facing > -0.25 or not player.crouching or player.has_light()
+		sees = exposed and absf(player.global_position.y - global_position.y) < 2.6 and dist < r and player.is_looking_at(head, -1.0)
 	if sees:
 		if not _chasing:
 			_say(Sfx.stalker_roar())
@@ -357,15 +371,21 @@ func _hunt_update(delta: float) -> void:
 		_chasing = true
 		_unseen = 0.0
 		_goal = player.global_position
+		_trace = Vector3(player.velocity.x, 0, player.velocity.z).limit_length(4.0)
+		_sweep = 0
+		_noise_weight = 0
 	elif _chasing:
+		# Ищет по последней видимой скорости. Обход за углом сбивает со следа.
+		if is_zero_approx(_unseen) and level:
+			var predicted := _goal + _trace * 0.85
+			if level.is_walkable(predicted):
+				_goal = predicted
 		_unseen += delta
-		if not player.hiding and _unseen < 1.5:
-			_goal = player.global_position  # ещё слышит, куда побежал
 		if _unseen > 3.0:
 			_chasing = false
 			_search = float(_cfg["search"])
 	# Поймал.
-	if dist < CATCH_RANGE and not player.hiding:
+	if dist < CATCH_RANGE and sees:
 		_catch()
 		return
 	# Шаг к цели по проходам (через развилку, если цель в другой штольне).
@@ -375,6 +395,8 @@ func _hunt_update(delta: float) -> void:
 	var go := target - global_position
 	go.y = 0.0
 	var speed := float(_cfg["run"] if _chasing else _cfg["walk"]) * speed_k
+	if player.riding and dist < 23 and absf(player.riding.speed) > 3.0:
+		speed = maxf(speed, minf(absf(player.riding.speed) + 1.2, 7.8) * speed_k)
 	if go.length() > 0.3:
 		var step := go.normalized() * minf(speed * delta, go.length())
 		var before := global_position
@@ -400,9 +422,13 @@ func _hunt_update(delta: float) -> void:
 		if _search <= 0.0 and not _chasing:
 			_vanish(false)
 			return
-		if level and randf() < delta * 0.5:
+		_sweep += delta
+		rotate_y(_turn * cos(_sweep * 3.1) * 1.6 * delta)
+		if level and _sweep > 1.85:
+			_sweep = 0
 			var axis := level.axis_at(global_position)
-			var q := global_position + axis * randf_range(-6.0, 6.0)
+			var q := global_position + axis * _turn * 4.2
+			_turn = -_turn
 			if level.is_walkable(q):
 				_goal = q
 	if _life <= 0.0 and not _chasing:

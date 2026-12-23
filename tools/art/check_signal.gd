@@ -88,6 +88,25 @@ func _run() -> void:
 	Input.action_release("listen")
 	main.stalker.hide_now()
 	await create_timer(0.4).timeout
+	var radio = main.dispatcher
+	radio.stop()
+	radio.tune()
+	var charge = p.battery
+	radio.radio_pressed(3)
+	_check(radio.channel == 47 and is_equal_approx(p.battery, charge - 3.0), "Резервная частота")
+	radio.stop()
+	radio.tune()
+	radio.radio_pressed(3)
+	_check(radio._false_calls == 1 and game.has_open_task("return"), "Подмена диспетчера")
+	radio.tune()
+	radio.stop()
+	_check(radio.channel == 8, "Возврат к диспетчеру")
+	main.stalker.hunt(p.position + Vector3.FORWARD * 13, 3)
+	var sound = main.stalker.position + Vector3.FORWARD * 4
+	main.stalker._on_noise(sound, 16)
+	main.stalker._on_noise(p.position, 2)
+	_check(main.stalker._goal.is_equal_approx(sound), "Громкий стук теряется за тихим шагом")
+	main.stalker.hide_now()
 	_check(not dial.visible, "Прибор не убран")
 	trolley.interact(p)
 	Input.action_press("move_forward")

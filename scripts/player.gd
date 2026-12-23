@@ -802,6 +802,8 @@ func _process(delta: float) -> void:
 		for i in ITEMS.size():
 			if Input.is_action_just_pressed("slot_%d" % (i + 1)):
 				select(i)
+		if held() == "radio" and has_radio and dispatcher is Dispatcher and Input.is_action_just_pressed("tune"):
+			dispatcher.tune()
 		if Input.is_action_just_pressed("flashlight"):
 			toggle_light()
 		if Input.is_action_just_pressed("throw"):
@@ -972,12 +974,16 @@ func _update_interaction(delta: float) -> void:
 				_target.hold_cancel()
 		if _target is Spider:
 			Game.say_once("spider_first", tr("Паук... Говорили, они тут безобидные. Только паутину плетут без конца."))
+	if prompt.is_empty() and not input_locked and held() == "radio" and has_radio and dispatcher is Dispatcher:
+		prompt = dispatcher.channel_label()
 	hands.pose(self, delta)
 	if bearing:
 		bearing.update(self, delta)
 		if listening and not Settings.get_value("immersive"):
 			prompt = bearing.caption
-			if not bearing.local_action:
+			if bearing._static > 0.4:
+				prompt += tr(" · помехи")
+			elif not bearing.local_action:
 				prompt += "   ·   " + (tr("%d м") % roundi(bearing.distance))
 	if hud:
 		hud.set_prompt(tr("Мышь — вращать   /   Q — убрать") if hands.inspecting else prompt)

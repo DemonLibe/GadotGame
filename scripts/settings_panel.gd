@@ -29,6 +29,7 @@ func _ready() -> void:
 	_heading("Управление")
 	_slider("mouse_sens", "Чувствительность мыши", 0.2, 3.0, 0.05, func(v): return "%.2f×" % v)
 	_check("invert_y", "Инвертировать по вертикали")
+	_check("interference", "Сложный режим — помехи пеленга при страхе")
 	_heading("Звук")
 	_slider("master", "Общая громкость", 0.0, 1.0, 0.05, _percent)
 	_slider("voice", "Голос диспетчера", 0.0, 1.0, 0.05, _percent)

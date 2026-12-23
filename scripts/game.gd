@@ -464,6 +464,7 @@ func _setup_input() -> void:
 	_bind("tasks", [KEY_TAB])
 	_bind("lean_left", [KEY_Z])
 	_bind("lean_right", [KEY_X])
+	_bind("tune", [KEY_T])
 	_bind("listen", [KEY_V])
 	var listen := InputEventMouseButton.new()
 	listen.button_index = MOUSE_BUTTON_RIGHT

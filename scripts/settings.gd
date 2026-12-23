@@ -17,6 +17,7 @@ const DEFAULTS := {
 	"music": 0.7,         # музыка игры и меню
 	"brightness": 1.0,
 	"grain": true,        # плёночное зерно
+	"interference": false,
 	"pin_tasks": false,
 	"immersive": false,   # «Погружение»: без путевого листа, табличек и подсказок на экране — всё в дневнике
 	"fullscreen": false,

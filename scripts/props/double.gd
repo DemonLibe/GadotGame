@@ -16,6 +16,9 @@ var _helmet := Node3D.new()
 var _skel: Skeleton3D
 var _bones := {}
 var _time := 0.0
+var _echo: Array[Vector3] = []
+var _sample := 0.0
+var _echo_pose := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -139,8 +142,23 @@ func _breathe(delta: float) -> void:
 	var turn := smoothstep(1.0, 4.25, cycle) - smoothstep(6.6, 6.93, cycle)
 	var yaw := 0.47 * turn if not headlamp_on else 0.09 * turn
 	var tilt := 0.19 * turn
-	_helmet.rotation = Vector3(-0.02 * inhale, yaw, tilt)
-	_pose("Head", Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.FORWARD, tilt))
+	if player and _time < 7.0:
+		_sample += delta
+		if _sample >= 0.08:
+			_sample = fmod(_sample, 0.08)
+			_echo.append(Vector3(player.head.rotation.x, player.head.position.x, float(player.has_light())))
+			if _echo.size() > 12:
+				_echo_pose = _echo.pop_front()
+				_lamp.visible = headlamp_on and _echo_pose.z > 0
+				_glass.visible = _lamp.visible
+		yaw = -_echo_pose.y * 1.45
+		tilt = _echo_pose.y * 0.57
+	elif player:
+		_echo_pose = _echo_pose.move_toward(Vector3.ZERO, delta * 4.0)
+		_lamp.visible = headlamp_on
+		_glass.visible = true
+	_helmet.rotation = Vector3(-0.02 * inhale + _echo_pose.x * 0.5, yaw, tilt)
+	_pose("Head", Quaternion(Vector3.RIGHT, _echo_pose.x * 0.5) * Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.FORWARD, tilt))
 	_pose("spine_03", Quaternion(Vector3.RIGHT, 0.022 * inhale))
 	_pose("upperarm_l", Quaternion(Vector3.RIGHT, 0.043 * inhale - 0.065))
 	_pose("upperarm_r", Quaternion(Vector3.RIGHT, -0.034 * inhale - 0.11 * turn))
