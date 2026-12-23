@@ -77,11 +77,11 @@ func _records() -> void:
 
 
 func _developer() -> void:
-	# Фотокарточка сделана той же моделью обходчика в отдельном мире. Рендерится один раз.
+	# Фотокарточка сделана той же моделью обходчика в отдельном мире.
 	var plate := SubViewport.new()
 	plate.size = Vector2i(336, 424)
 	plate.own_world_3d = true
-	plate.render_target_update_mode = SubViewport.UPDATE_ONCE
+	plate.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(plate)
 	var cam := Camera3D.new()
 	cam.environment = Environment.new()
@@ -116,6 +116,9 @@ func _developer() -> void:
 	screen.position = Vector3(1.122, 1.445, -2.355)
 	add_child(screen)
 	screen.hide()
+	# При продолжении из меню скелет обходчика не готов в первом кадре.
+	# Дожидаемся его отрисовки, обновляем снимок ещё раз и замораживаем.
+	RenderingServer.frame_post_draw.connect(plate.set_update_mode.bind(SubViewport.UPDATE_ONCE), CONNECT_ONE_SHOT)
 
 
 func flip(id: String) -> void:
