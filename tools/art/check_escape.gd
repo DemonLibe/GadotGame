@@ -59,8 +59,12 @@ func _run() -> void:
 			break
 	Input.action_release("move_forward")
 	_check(m.collapsing and m.stalker.is_chasing(),"Нет погони после решётки")
+	_check(m.stalker._anchors.size() == 2, "Отсутствует каска или ремни")
 	p.flashlight_on = true
 	await create_timer(6.2).timeout
+	for index in m.stalker._anchors:
+		var anchor = m.stalker._anchors[index]
+		_check(anchor.transform.is_equal_approx(anchor.get_parent().get_bone_global_pose(index)), "Нарушена привязка к скелету")
 	_check(m.stalker._flash_delay > 0 and p.health == 100,"Луч не остановил погоню")
 	p.flashlight_on = false
 	await create_timer(10.0).timeout

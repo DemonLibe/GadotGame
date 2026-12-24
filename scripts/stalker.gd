@@ -39,6 +39,7 @@ var _anim: AnimationPlayer
 # Охота.
 var _cfg: Dictionary = {}
 var _goal := Vector3.ZERO
+var _anchors := {}
 var _chasing := false
 var _recoil := 0.0
 var _flash_delay := 0.0
@@ -105,6 +106,7 @@ func _build_creature() -> Node3D:
 	add_child(model)
 	_gear(skeleton, "joint15", "broken_lamp")
 	_gear(skeleton, "joint3", "harness_08")
+	skeleton.skeleton_updated.connect(_follow_bones.bind(skeleton))
 	model.rotation.y = MODEL_YAW
 	var skin := ProcTex.model_skin("res://models/other/other_albedo.png", Color(0.72, 0.66, 0.64), 0.65)
 	skin.rim_enabled = true
@@ -121,15 +123,23 @@ func _gear(rig: Skeleton3D, bone: String, fixture: String) -> void:
 	var index := rig.find_bone(bone)
 	if index < 0:
 		return
-	var anchor := BoneAttachment3D.new()
+	# В шаблонах экспорта 4.3 BoneAttachment3D повторно отключает сигнал.
+	# Следуем итоговой позе только при обновлении скелета.
+	var anchor := Node3D.new()
 	rig.add_child(anchor)
-	anchor.bone_idx = index
+	anchor.transform = rig.get_bone_global_pose(index)
+	_anchors[index] = anchor
 	var kit := ExtModels.fixture(anchor, fixture)
 	# Исходный скелет в сантиметрах, экспорт обвеса — в метрах.
 	var rest := rig.global_transform.basis * rig.get_bone_global_rest(index).basis
 	kit.basis = rest.inverse() * global_transform.basis * kit.basis
 	if bone == "joint15":
 		Geo.sphere(kit, Vector3(-.063,.12,.277),.028,ProcTex.emissive(Color("ff9637"),2.6))
+
+
+func _follow_bones(rig: Skeleton3D) -> void:
+	for index in _anchors:
+		_anchors[index].transform = rig.get_bone_global_pose(index)
 
 
 func _build_angler() -> Node3D:
