@@ -69,9 +69,8 @@ func _run() -> void:
 	p.position = Vector3(l.TUN_CX,l.FLOOR_Y+.05,-45)
 	await create_timer(.5).timeout
 	_check(not m.stalker.visible and not m.stalker.is_chasing(),"Не отпускает на станции")
+	m.dispatcher.stop()
 	m.queue_free()
-	for i in 35:
-		await process_frame
-		OS.delay_msec(15)
+	await process_frame
 	print("ESCAPE FAILED" if failed else "ESCAPE OK")
-	quit(1 if failed else 0)
+	await load("res://scripts/main.gd")._quit_after_audio(self, 1 if failed else 0)
