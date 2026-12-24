@@ -98,6 +98,9 @@ func radio_pressed(day: int) -> void:
 			Game.write_foreign(tr("Приём. Восьмой на месте. А ты кто?"))
 		return
 	if channel == 47 and collapse_mode:
+		if Game.filed_by_hand:
+			Game.say(tr("47 · Нашёл доклад за вторую смену. Под ним зачёркнутое время. Кто тогда говорил?"), Game.WHISPER)
+			return
 		Game.say(tr("47 · Лестница свободна. На 08 уже передают твой голос."), Game.WHISPER)
 		return
 	if collapse_mode:
@@ -196,6 +199,9 @@ func report_shift(day: int) -> void:
 		return
 	_closing = true
 	stop()
+	if day == 2:
+		Game.filed_by_hand = false
+		Game.write_foreign(tr("03:40. Подпись совпала. Голос тоже."))
 	Game.report("return")
 	var token := _token
 	await _say_line(_report_id, token)

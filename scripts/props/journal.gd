@@ -24,12 +24,24 @@ func _ready() -> void:
 func get_prompt(_player) -> String:
 	if Game.ended:
 		return ""
+	if Game.day == 2 and Game.all_done() and Game.has_open_task("return"):
+		return tr("E — вычеркнуть чужую подпись и расписаться")
 	if Game.day == Game.LAST_DAY - 1 and Game.all_done():
 		return tr("E — оставить записку и закончить смену")
 	return tr("Журнал смен — E: что осталось сделать")
 
 
 func interact(_player) -> void:
+	if Game.day == 2 and Game.all_done():
+		if not Game.has_open_task("return"):
+			return
+		_player.dispatcher.stop()
+		Game.filed_by_hand = true
+		Game.play_at(Sfx.paper(),global_position)
+		Game.write_diary(tr("Зачеркнул 03:40. Подписал своим временем. Рацию так и не включил."))
+		Game.report("return")
+		Game.end_day_requested.emit()
+		return
 	if Game.day == 2 and not Game.all_done():
 		Game.say_once("shift_two_signature", tr("В журнале: «Смена №2 сдана. 03:40». Подпись моя. Даже вторая буква смазана, как у меня всегда. А я только заступил."), Game.THOUGHT)
 	# После пятой смены докладывать некому: смену закрывает запись в журнале.

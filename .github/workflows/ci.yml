@@ -47,7 +47,7 @@ jobs:
       - name: Check the prologue, pursuit, transit and all endings of shift eight
         run: |
           set -eo pipefail
-          for test in curtain escape transit channel regressions signal work voices; do
+          for test in curtain choices escape transit channel regressions signal work voices; do
             XDG_DATA_HOME="$(mktemp -d)" timeout 180 godot --headless --fixed-fps 30 --script "tools/art/check_${test}.gd" 2>&1 |
               sed -e '/^ERROR: Parameter "m" is null\.$/d' \
                   -e '/mesh_get_surface_count (servers\/rendering\/dummy\/storage\/mesh_storage\.h:/d' |

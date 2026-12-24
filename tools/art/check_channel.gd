@@ -77,6 +77,13 @@ func _run() -> void:
 	await _press("door", 0, -13.1)
 	_check(not main.busy, "Открыта запертая дверь")
 	await _press("power", 1.48, -4.78)
+	_check(not main.ready_to_leave, "Не введён стук в раннем эпизоде")
+	await _press("glass",1.48,-4.78)
+	await create_timer(.17).timeout
+	await _press("glass",1.48,-4.78)
+	await create_timer(.64).timeout
+	await _press("glass",1.48,-4.78)
+	_check(main.ready_to_leave and main._rhythm.y > main._rhythm.x, "Не записан ритм в депо")
 	await _press("door", 0, -13.1)
 	await _arrive()
 	await _press("list", -0.6, -0.79)
@@ -135,6 +142,9 @@ func _run() -> void:
 	await _press("tear", -0.12, -4.84)
 	await _arrive()
 	_check(main.place == 8 and not main.stamped, "Лестничная площадка")
+	_check(main.room._floor_display.text == "↑  04", "Начальный этаж")
+	await create_timer(2.0).timeout
+	_check(main.room._floor_display.text == "↑  08" and main.room.witness.visible, "Не изменился этаж")
 	await _press("post", -0.11, 0)
 	await _press("door", 0, -3.84)
 	await _arrive()

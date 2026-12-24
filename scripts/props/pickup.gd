@@ -4,6 +4,7 @@ extends StaticBody3D
 ## канистра с топливом или жетон пропавшего обходчика.
 
 var kind := "ammo"  # ammo / pistol / fuel / token / bolts / fuse / relays / relic / bag / key / medkit / battery
+var drain: Node3D
 var amount := 4
 var title := ""  # находка из старой линии: что это
 var on_taken: Callable  # вызывается, когда предмет подобран целиком
@@ -80,10 +81,9 @@ func _ready() -> void:
 			Geo.box(self, Vector3(0, 0.2, 0.135), Vector3(0.22, 0.12, 0.02), ProcTex.flat(Color(0.2, 0.19, 0.13), 0.95), false)
 			Geo.collider_box(self, Vector3(0.45, 0.35, 0.3), Vector3(0, 0.17, 0))
 		"token":
-			var brass := ProcTex.flat(Color(0.7, 0.55, 0.25), 0.35, 0.9)
-			Geo.cylinder(self, Vector3(0, 0.005, 0), 0.035, 0.006, brass)
-			Geo.box(self, Vector3(0.05, 0.003, 0), Vector3(0.06, 0.002, 0.004), ProcTex.flat(Color(0.3, 0.3, 0.3), 0.6, 0.8), false)
-			Geo.collider_box(self, Vector3(0.25, 0.1, 0.25), Vector3(0, 0.05, 0))
+			drain = preload("res://scripts/props/token_drain.gd").new()
+			add_child(drain)
+			Geo.collider_box(self, Vector3(.88,.31,.8), Vector3(0,.105,0))
 		_:
 			var box := ProcTex.flat(Color(0.3, 0.35, 0.2), 0.8)
 			Geo.box(self, Vector3(0, 0.05, 0), Vector3(0.16, 0.1, 0.1), box, false)
@@ -141,6 +141,9 @@ func get_prompt(_player) -> String:
 		"fuel":
 			return tr("E — взять канистру с топливом")
 		"token":
+			match drain.phase:
+				drain.Phase.PUMPING: return tr("E — выключить насос под решёткой")
+				drain.Phase.RISING: return tr("Под решёткой поднимается вода")
 			return tr("E — поднять жетон")
 		"bolts":
 			return tr("E — взять болты (%d)") % amount
@@ -217,6 +220,11 @@ func interact(player) -> void:
 		_gone()
 		return
 	if kind == "token":
+		if drain.phase != drain.Phase.OPEN:
+			drain.stop_motor()
+			return
+		drain.take()
+		drain.reparent(get_parent())
 		Game.play_at(Sfx.pickup(), global_position, -6.0)
 		Game.report("token")
 		Game.say(tr("На жетоне Седьмого адрес. Улица и дом стёрты. Квартира 48. На обороте — «Я ответил. Он вошёл»."), Game.THOUGHT, 5.0)

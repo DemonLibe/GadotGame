@@ -4,6 +4,8 @@ enum Place { DEPOT, SHELTER, FLOOD, DUCT, OLD_STATION, HOME, RECORDS, CAR, HALL 
 # Первые шесть индексов остаются прежними, путь проходит через архив и вагон.
 const NEXT := [1, 6, 3, 4, 7, -1, 2, 8, 5]
 # Отдельный снимок истории для этой записи камеры. Новая игра не меняет старую плёнку.
+var _tapped := 0
+var _last_tap := 0.0
 var _rhythm := Vector2.ZERO
 var _visitor := false
 var _prior := ""
@@ -253,6 +255,8 @@ func _load_place(index: int) -> void:
 				room.create_tween().tween_property(room.witness, "rotation:y", PI, 2.2).set_delay(2.0)
 			_sound(Sfx.wind())
 			_speak("m_letter", tr("Папа, у двери двое. Я поставила стакан на пол. Только у одного от шагов вода дрожит."))
+			room.reveal_time = _speaking
+			room.create_tween().tween_callback(Game.play_at.bind(Sfx.step(),Vector3(0,0,-4),-2.0)).set_delay(5.6)
 		Place.HOME:
 			_goal.text = tr("На записи Маша спала здесь. Теперь кровать пуста. Постучи в дверь № 48.")
 			_sound(Sfx.wind())
@@ -303,6 +307,21 @@ func _use(action: String) -> void:
 			_effect(Sfx.clank(), -9)
 			_note(_goal.text, 2.4)
 		return
+	if action == "glass":
+		# В ранней записи камера ещё не слышала домашнего стука.
+		_effect(Sfx.door_tap())
+		if _tapped > 0:
+			_rhythm[_tapped-1] = clampf(_clock - _last_tap,.16,1.8)
+		_last_tap = _clock
+		_tapped += 1
+		if _tapped < 3:
+			room.points.glass.hint = tr("Постучать по стеклу") + "   %d / 3" % _tapped
+			return
+		room.consume("glass")
+		Game.play_at(Sfx.door_tap(true), Vector3(-2,1.3,-7))
+		ready_to_leave = true
+		_goal.text = tr("Открой дверь в убежище в конце депо.")
+		return
 	if action == "pump" and _drag > 0.0:
 		_note(tr("Рука не достаёт до рубильника. Меня тянут под воду."), 2.4)
 		return
@@ -311,6 +330,15 @@ func _use(action: String) -> void:
 	match action:
 		"power":
 			_effect(Sfx.sparks(), -4)
+			if not Game.has_recorded_knock():
+				_goal.text = tr("Свет за стеклом. Повтори свой стук трижды.")
+				var panel := Vector3(1.49,1.30,-6.11)
+				var cover := StandardMaterial3D.new()
+				cover.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				cover.albedo_color = Color(.47,.81,.94,.46)
+				Geo.box(room, panel, Vector3(.66,.79,.02),cover,false)
+				room._point("glass",tr("Постучать по стеклу"),panel,Vector3(.68,.81,.08))
+				return
 			Game.play_at(Sfx.door_tap(), Vector3(-2, 1.3, -7))
 			ready_to_leave = true
 			_goal.text = tr("Открой дверь в убежище в конце депо.")

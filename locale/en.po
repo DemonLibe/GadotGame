@@ -3095,3 +3095,33 @@ msgstr "EMERGENCY BRAKE"
 
 msgid "Между снимком и прибытием поезда прошёл 21 день. Минутная стрелка не сдвинулась."
 msgstr "Twenty-one days between the photo and the train. The minute hand hasn’t moved."
+
+msgid "E — выключить насос под решёткой"
+msgstr "E — switch off the drain pump"
+
+msgid "Под решёткой поднимается вода"
+msgstr "Water is rising beneath the grate"
+
+msgid "Сдать смену по рации или в журнале"
+msgstr "Sign off by radio or in the logbook"
+
+msgid "E — вычеркнуть чужую подпись и расписаться"
+msgstr "E — cross out their signature and sign your name"
+
+msgid "Зачеркнул 03:40. Подписал своим временем. Рацию так и не включил."
+msgstr "I crossed out 03:40. Signed with the real time. Never keyed the radio."
+
+msgid "47 · Нашёл доклад за вторую смену. Под ним зачёркнутое время. Кто тогда говорил?"
+msgstr "47 · Found the shift two report. The time’s crossed out. Who made that call?"
+
+msgid "03:40. Подпись совпала. Голос тоже."
+msgstr "03:40. The signature matched. So did the voice."
+
+msgid "03:40. Зря ты зачеркнул. Я всё равно доложил за тебя."
+msgstr "03:40. No point crossing it out. I called it in for you anyway."
+
+msgid "Постучать по стеклу"
+msgstr "Tap the glass"
+
+msgid "Свет за стеклом. Повтори свой стук трижды."
+msgstr "Light behind the glass. Tap three times in your own rhythm."

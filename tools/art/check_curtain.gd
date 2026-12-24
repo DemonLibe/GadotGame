@@ -107,4 +107,4 @@ func _run() -> void:
 		await process_frame
 		OS.delay_msec(15)
 	print("CURTAIN FAILED" if failed else "CURTAIN OK")
-	quit(1 if failed else 0)
+	await load("res://scripts/main.gd")._quit_after_audio(self, 1 if failed else 0)

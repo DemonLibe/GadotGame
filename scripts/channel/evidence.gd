@@ -10,6 +10,8 @@ var car_lamps: Array[OmniLight3D] = []
 var _red_light: OmniLight3D
 var _needle: Node3D
 var _pilot: MeshInstance3D
+var reveal_time := 8.5
+var _floor_display: Label3D
 var _apparition := false
 var _clock := 0.0
 var _place: int
@@ -267,6 +269,9 @@ func _landing() -> void:
 			Geo.box(slot, Vector3(0.159, 0.082, 0), Vector3(0.089, 0.025, 0.272), _gold, false)
 			_point("post", tr("Открыть ящик № 48"), at + Vector3.RIGHT * 0.188, Vector3(0.25, 0.51, 0.55))
 	_exit_door(-5.8, tr("КВАРТИРА 48"))
+	Geo.box(self,Vector3(0,2.994,-5.58),Vector3(.92,.33,.09),_iron,false)
+	_floor_display = Geo.label(self,Vector3(0,2.994,-5.51),"↑  04",0,46,Color("ffb64c"),false,.004)
+	_floor_display.font = HudWidgets.mono()
 	witness = Double.new()
 	witness.headlamp_on = false
 	witness.position = Vector3(0, 0.034, -4.46)
@@ -296,7 +301,10 @@ func animate(delta: float, p: Player) -> void:
 			_pulse = .04
 		_ripple.visible = _pulse < 1
 		_ripple.scale = Vector3.ONE * minf(1, _pulse)
-		if _apparition or _clock < 7.5 or p.position.z >= .78:
+		if _clock >= 1.68 and _floor_display.text != "↑  08":
+			_floor_display.text = "↑  08"
+			Game.play_at(Sfx.unlock(), _floor_display.global_position,-3.0)
+		if _apparition or _clock < reveal_time or p.position.z >= .78:
 			return
 		_apparition = true
 		p.flicker(0.41)

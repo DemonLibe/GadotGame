@@ -278,7 +278,10 @@ func _escape(p: Vector3) -> void:
 		door.prompt = tr("Изнутри кто-то держит ручку")
 		door.approach()
 		play_pattern(Vector3.ZERO, 0.0, true)
-		Game.write_foreign(tr("Скажи ему, где ты. Он откроет с твоей стороны."))
+		if Game.filed_by_hand:
+			Game.write_foreign(tr("03:40. Зря ты зачеркнул. Я всё равно доложил за тебя."))
+		else:
+			Game.write_foreign(tr("Скажи ему, где ты. Он откроет с твоей стороны."))
 	var fraction := (p.z - Level.GRATE_Z) / (Level.TUN_Z0 - Level.GRATE_Z)
 	if _return_echo < 3 and fraction > [0.24, 0.53, 0.81][_return_echo]:
 		_return_echo += 1

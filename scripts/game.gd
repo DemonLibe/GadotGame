@@ -39,6 +39,7 @@ const SAVE_PATH := "user://hope_light.cfg"
 
 # Два интервала между тремя ударами. Старые сохранения получают ритм по умолчанию.
 const DEFAULT_KNOCK := Vector2(0.32, 0.78)
+var filed_by_hand := false
 var outcome := ""
 var home_signal := false
 var knock := DEFAULT_KNOCK
@@ -70,6 +71,11 @@ func _ready() -> void:
 	if tape.load(CHANNEL_PATH) == OK:
 		tape_found = bool(tape.get_value("archive","found",false))
 		lost_shifts = maxi(0,int(tape.get_value("archive","losses",0)))
+
+
+func has_recorded_knock() -> bool:
+	# На старых профилях ключ обязательно пройден до второй смены.
+	return home_signal or completed.has("knock") or _task_day > 1 or not outcome.is_empty() or not knock.is_equal_approx(DEFAULT_KNOCK)
 
 
 func read_episode() -> Dictionary:
@@ -163,7 +169,7 @@ func build_tasks(d: int) -> void:
 			valve_order.shuffle()
 		_pool_task(extra_task, d)
 	if d != FINAL_DAY:
-		_task("return", tr("Доложить диспетчеру по рации"), 1)
+		_task("return", tr("Сдать смену по рации или в журнале") if d == 2 else tr("Доложить диспетчеру по рации"), 1)
 	tasks_changed.emit()
 
 
@@ -314,6 +320,7 @@ func reset_story() -> void:
 	diary.clear()
 	gear.clear()
 	knock = DEFAULT_KNOCK
+	filed_by_hand = false
 	outcome = ""
 	home_signal = false
 	answered_door = false
@@ -335,6 +342,7 @@ func save_day(d: int, active := true) -> void:
 	cf.set_value("progress", "knock", knock)
 	cf.set_value("progress", "home_signal", home_signal)
 	cf.set_value("progress", "outcome", outcome)
+	cf.set_value("progress", "filed_by_hand", filed_by_hand)
 	cf.set_value("progress", "answered_door", answered_door)
 	# Сначала записать новую копию целиком. Старый файл остаётся при ошибке записи.
 	var tmp := SAVE_PATH + ".tmp"
@@ -378,6 +386,7 @@ func load_day() -> int:
 			notes_read[str(k)] = true
 	var items = cf.get_value("progress", "gear", {})
 	gear = items if items is Dictionary else {}
+	filed_by_hand = bool(cf.get_value("progress", "filed_by_hand", false))
 	outcome = str(cf.get_value("progress", "outcome", ""))
 	home_signal = bool(cf.get_value("progress", "home_signal", false))
 	var rhythm = cf.get_value("progress", "knock", DEFAULT_KNOCK)
