@@ -289,7 +289,8 @@ func _pursue(delta: float) -> void:
 		_rush += 19.0
 		_say(Sfx.stalker_roar())
 	var burst := _rush <= 17.7 and _rush >= 12.9
-	var speed := 4.5 if burst else lerpf(2.24, 4.65, smoothstep(13.0, 39.0, gap))
+	# При обвале шаг ускоряется до 4,68 м/с, бег до 7,56. Дрезина быстрее обоих.
+	var speed := 7.25 if burst else lerpf(4.20, 6.30, smoothstep(11.0, 35.0, gap))
 	_goal = target
 	_move_to_goal(delta, speed)
 

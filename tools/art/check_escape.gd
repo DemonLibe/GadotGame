@@ -51,7 +51,11 @@ func _run() -> void:
 	game.report("generator")
 	p.position = Vector3(l.TUN_CX,l.FLOOR_Y+.05,l.GRATE_Z+2.55)
 	p.rotation = Vector3.ZERO
+	# Даже если ползун вышел из бокового хода, он должен убежать от гнезда.
+	var crawler = m.spawn_crawler(Vector3(l.TUN_CX,l.FLOOR_Y,l.GRATE_Z+7.0))
+	crawler.state = "chase"
 	await create_timer(.65).timeout
+	_check(crawler.state == "retreat" and crawler.position.z > l.GRATE_Z+7.0, "Ползун не испугался решётки")
 	Input.action_press("move_forward")
 	for i in 1200:
 		await physics_frame
@@ -67,9 +71,22 @@ func _run() -> void:
 		_check(anchor.transform.is_equal_approx(anchor.get_parent().get_bone_global_pose(index)), "Нарушена привязка к скелету")
 	_check(m.stalker._flash_delay > 0 and p.health == 100,"Луч не остановил погоню")
 	p.flashlight_on = false
-	await create_timer(10.0).timeout
-	_check(p.health < 100 and p.health > 0,"Ожидание без последствий")
+	for i in 120:
+		if p.health < 100:
+			break
+		await create_timer(.1).timeout
+	_check(p.health == 58 and m.stalker._recoil > 0,"Первый удар преследователя")
 	print("HEALTH ", p.health)
+	p.rotation.y = PI
+	Input.action_press("run")
+	Input.action_press("move_forward")
+	await create_timer(2.2).timeout
+	Input.action_release("move_forward")
+	Input.action_release("run")
+	var gap: float = p.global_position.distance_to(m.stalker.global_position)
+	print("SPRINT ", gap)
+	_check(gap > 10.0 and p.health == 58, "Нет времени оторваться после удара")
+	p.velocity = Vector3.ZERO
 	p.position = Vector3(l.TUN_CX,l.FLOOR_Y+.05,-45)
 	await create_timer(.5).timeout
 	_check(not m.stalker.visible and not m.stalker.is_chasing(),"Не отпускает на станции")

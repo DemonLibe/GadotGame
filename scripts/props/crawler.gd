@@ -17,7 +17,7 @@ var _unstuck := Unstuck.new()  # обход углов и колонн, чтоб
 var level: Level
 var speed := 2.2
 var hp := 2
-var state := "wander"  # wander / investigate / chase
+var state := "wander"  # wander / investigate / chase / retreat
 var _dead := false
 var _cooldown := 0.0
 var _think := 0.0
@@ -61,7 +61,7 @@ func _ready() -> void:
 
 ## Слух: шаги, бег, выстрел, вдох в шкафу.
 func _on_noise(pos: Vector3, radius: float) -> void:
-	if _dead or state == "chase":
+	if _dead or state in ["chase", "retreat"]:
 		return
 	if global_position.distance_to(pos) > radius or (level and not level.same_floor(global_position, pos)):
 		return
@@ -95,8 +95,10 @@ func _physics_process(delta: float) -> void:
 			s *= 0.45
 		"investigate":
 			s *= 0.8
+		"retreat":
+			s *= 1.55
 	# Свет его не убивает, но заставляет ползти медленнее.
-	if player.is_lighting(global_position + Vector3(0, 0.5, 0)):
+	if state != "retreat" and player.is_lighting(global_position + Vector3(0, 0.5, 0)):
 		s *= 0.45
 		if randf() < 0.01:
 			_hiss.play()
@@ -122,7 +124,9 @@ func _physics_process(delta: float) -> void:
 	if not _anim.current_animation.begins_with("Attack"):
 		_anim.play("Run" if moving else "Idle", 0.2)
 		_anim.speed_scale = clampf(v.length() / 2.0, 0.6, 1.6) if moving else 1.0
-	if state == "chase" and dist < ATTACK_RANGE and _cooldown <= 0.0:
+	if state == "chase" and dist < ATTACK_RANGE and _cooldown <= 0.0 \
+			and absf(player.global_position.y - global_position.y) < 1.5 \
+			and _clear(global_position + Vector3.UP * 0.5, player.camera.global_position):
 		_cooldown = 1.3
 		_anim.speed_scale = 1.0
 		_anim.play("Attack_000" if randf() < 0.5 else "Attack_001", 0.1)
@@ -135,6 +139,17 @@ func _physics_process(delta: float) -> void:
 
 ## Видит ли он обходчика.
 func _perceive() -> void:
+	# Пока открывается гнездо, ползуны бегут от решётки в сторону станции.
+	# По пути назад их снова можно встретить, но за спиной у игрока они не кусают.
+	if Game.day == Game.FINAL_DAY and global_position.z < Level.GRATE_Z + 26.0 \
+			and (state == "retreat" or player.global_position.z < Level.GRATE_Z + 6.0) \
+			and absf(global_position.x - Level.TUN_CX) <= Level.TUN_HW + 0.5:
+		if state != "retreat":
+			_hiss.play()
+		state = "retreat"
+		_wait = 0.0
+		_goal = Vector3(Level.TUN_CX, Level.FLOOR_Y, Level.GRATE_Z + 28.0)
+		return
 	if player.global_position.y > Level.FLOOR_Y + 5.0:
 		if state == "chase":
 			_lose()
