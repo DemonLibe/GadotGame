@@ -6,6 +6,7 @@ const OPEN_TIME := 1.3
 
 var ladder: Ladder
 var is_open := false
+var _swing: Tween
 var _progress := 0.0
 
 
@@ -21,11 +22,14 @@ func _ready() -> void:
 
 
 func set_open(value: bool, animate := false) -> void:
+	if _swing:
+		_swing.kill()
 	is_open = value
 	_progress = 0.0
 	var target := deg_to_rad(-100.0) if value else 0.0
 	if animate:
-		create_tween().tween_property(self, "rotation:x", target, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_swing = create_tween()
+		_swing.tween_property(self, "rotation:x", target, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	else:
 		rotation.x = target
 

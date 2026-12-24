@@ -115,4 +115,4 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	_time += delta
-	worker.rotation.y = 0.046 * sin(_time * 1.6)
+	worker.rotation.z = .016 * sin(_time * 1.6)

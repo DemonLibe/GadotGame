@@ -63,3 +63,18 @@ func interact(_player) -> void:
 		Game.say(tr("Всё сделано. Осталось доложить диспетчеру по рации (рацию в руки — ЛКМ)."), Game.SYSTEM, 5.0)
 	else:
 		Game.say(tr("Смена не закончена. Осталось: ") + Game.remaining_text() + ".", Game.SYSTEM, 5.0)
+
+
+func show_wire() -> void:
+	var lead := Node3D.new()
+	add_child(lead)
+	lead.add_to_group("day_objects")
+	lead.position = Vector3(-.26,.891,.07)
+	var copper := ProcTex.flat(Color("ba5120"),.29,.61)
+	var rubber := ProcTex.flat(Color("a02a16"))
+	var facing := Basis(Vector3.BACK,PI/2)
+	Geo.cylinder(lead,Vector3(-.102,0,0),.014,.29,rubber,facing)
+	Geo.cylinder(lead,Vector3(.071,.018,0),.04,.132,rubber,facing)
+	Geo.cylinder(lead,Vector3(.16,.018,0),.013,.09,copper,facing)
+	for i in 4:
+		Geo.cylinder(lead,Vector3(-.27,0,.005*i-.01),.003,.059,copper,facing.rotated(Vector3.UP,(i-1.5)*.24))

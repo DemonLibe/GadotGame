@@ -16,6 +16,7 @@ var _ready_to_leave := false
 var _leaving := false
 var _bowl := Node3D.new()
 var _lamp: OmniLight3D
+var _call := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
@@ -27,6 +28,12 @@ func _ready() -> void:
 	add_child(world)
 	add_child(flat)
 	flat.worker.hide()
+	add_child(_call)
+	_call.bus = "Voice"
+	_call.stream = load(Game.voice_path("m_call"))
+	_call.play()
+	for side in [-1,1]:
+		ExtModels.fixture(flat,"work_boot",Vector3(.85+side*.12,.008,-4.33),PI + .17*side)
 	add_child(room)
 	add_child(player)
 	player.camera.current = true
@@ -64,7 +71,10 @@ func _ready() -> void:
 	_task.text = tr("Отнеси Маше ужин. Тарелка на комоде у лампы.")
 	_prompt = ChannelRoom.caption(_ui, .61, 19, Color("ffcd84"))
 	_answer = ChannelRoom.caption(_ui, .81, 22)
-	_answer.text = tr("— Пап, у тебя опять шнурок развязался. Я вижу.")
+	_answer.text = tr("Папа?.. Папа, ты где?")
+	_call.finished.connect(func():
+		if room.points.has("dinner") and not _leaving:
+			_answer.text = tr("— Пап, у тебя опять шнурок развязался. Я вижу."))
 	ChannelRoom.caption(_ui, .5, 23).text = "·"
 	ChannelRoom.caption(_ui, .946, 15, Color("bbc0bb")).text = tr("WASD — идти    /    E — действие    /    Esc — сразу на смену")
 	_ui.add_child(_fade)

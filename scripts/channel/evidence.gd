@@ -5,7 +5,8 @@ var breakers := 0
 var screen: MeshInstance3D
 var counter: Label3D
 var witness: Double
-var passengers: Array[Node3D] = []
+const Rider := preload("res://scripts/channel/rider.gd")
+var passengers: Array[Rider] = []
 var car_lamps: Array[OmniLight3D] = []
 var _red_light: OmniLight3D
 var _needle: Node3D
@@ -14,6 +15,7 @@ var reveal_time := 8.5
 var _floor_display: Label3D
 var _apparition := false
 var _clock := 0.0
+var _blink := 0.0
 var _place: int
 var express := false
 var _streaks: Array[Node3D] = []
@@ -178,10 +180,12 @@ func _carriage() -> void:
 			if express:
 				continue
 			var style: String = ["cap","scarf","clerk","nurse"][passengers.size() % 4]
-			var body := ExtModels.fixture(self, "rider_" + style, at, -side * PI / 2)
-			var face := ExtModels.fixture(body, "face_" + style, Vector3(0, 1.046, 0.081))
-			face.rotation.x = 0.56
-			passengers.append(face)
+			var rider := Rider.new()
+			add_child(rider)
+			rider.position = at
+			rider.rotation.y = -side * PI / 2
+			rider.setup(style,passengers.size())
+			passengers.append(rider)
 	for z in [-5, -2.5, 0, 2.5, 5]:
 		var light := OmniLight3D.new()
 		light.light_color = Color("9bdee5")
@@ -216,12 +220,17 @@ func ticket(stamped: bool) -> void:
 		if stamped:
 			Geo.sphere(half, Vector3(.10,.047,.006), .021, _iron)
 		elif i == 1:
-			var rip := create_tween().set_parallel()
-			rip.tween_property(half,"position",Vector3(.65,-.67,1.03),.9)
-			rip.tween_property(half,"rotation:z",-1.7,.9)
-	for i in passengers.size():
-		if stamped and i % 2 == 0:
-			passengers[i].get_parent().hide()
+			passengers[passengers.size()/2].accept(half)
+	if stamped:
+		# В одном окне гаснет свет. Когда он вернётся, соседнего пассажира уже нет.
+		var blink := create_tween()
+		blink.tween_callback(passengers[0].hide).set_delay(.4)
+		blink.tween_callback(Game.play_at.bind(Sfx.step(),passengers[0].global_position)).set_delay(.26)
+		var vacant := Geo.box(self,Vector3(-.88,.54,-5.62),Vector3(.24,.016,.155),paper,false)
+		Geo.sphere(vacant,Vector3(.075,.012,.02),.018,_iron)
+		vacant.hide()
+		blink.tween_callback(vacant.show)
+		_blink = .72
 
 
 func _glass() -> void:
@@ -288,13 +297,11 @@ func animate(delta: float, p: Player) -> void:
 			strip.position.z = fposmod(strip.position.z + 10 + delta*8.6,20) - 10
 		var eyes := p.camera.global_position
 		for i in passengers.size():
-			var face := passengers[i]
-			var local := (face.get_parent() as Node3D).to_local(eyes) - face.position
-			var k := smoothstep(0.25, 1.26, 3.4 - p.position.z - i * 0.21)
-			face.rotation.x = lerpf(0.56, -0.19, k)
-			face.rotation.y = clampf(atan2(local.x, local.z), -1.19, 1.19) * k
+			var k := smoothstep(.25,1.26,3.4 - p.position.z - i*.21)
+			passengers[i].animate(delta,eyes,k)
+		_blink = maxf(0,_blink-delta)
 		for lamp in car_lamps:
-			lamp.light_energy = 0.07 if p.position.z < lamp.position.z - 1.6 else 1.88 + 0.09 * sin(_clock * 8.0)
+			lamp.light_energy = 0.07 if p.position.z < lamp.position.z - 1.6 or (_blink > 0 and lamp.position.z < -2) else 1.88 + 0.09 * sin(_clock * 8.0)
 	elif _place == 8:
 		_pulse += delta * 2.6
 		if _pulse >= 1.0 and p.velocity.length() > .5 and p.is_on_floor():
@@ -310,3 +317,15 @@ func animate(delta: float, p: Player) -> void:
 		p.flicker(0.41)
 		witness.hide()
 		Game.play_at(Sfx.creak(), Vector3(0, 1.5, 3.8))
+
+
+func trace_report(signed_by_hand: bool, cut: bool) -> void:
+	var note := Geo.box(self,Vector3(.46,2.02,-2.31),Vector3(.535,.41,.014),ProcTex.flat(Color("e5cf99")),false)
+	note.name = "Report"
+	note.rotation.z = -.07
+	Geo.label(note,Vector3(0,.122,.01),"17.10.1986",0,35,Color("442515"),false,.0019)
+	Geo.label(note,Vector3(0,0,.01),"03:40",0,42,Color("442515"),false,.0026).font = HudWidgets.hand()
+	if signed_by_hand:
+		Geo.box(note,Vector3(0,0,.013),Vector3(.32,.016,.005),_red,false,Basis(Vector3.BACK,.13))
+	var status := Geo.label(note,Vector3(0,-.122,.01),tr("ОБРЫВ") if cut else tr("ЛИНИЯ 08"),0,34,Color("7e1d10"),false,.0021)
+	status.font = HudWidgets.mono()

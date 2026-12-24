@@ -100,6 +100,8 @@ func _run() -> void:
 				await _press("bed", -.74, .6)
 		_check(main._done, "Исход " + item)
 		await create_timer(4.5).timeout
+		if item == "home":
+			_check(is_instance_valid(main._lace) and main._lace.tied and main._lace._camera.current,"Шнурок")
 		main.queue_free()
 		await process_frame
 	load("res://scripts/ext_models.gd").clear_templates()

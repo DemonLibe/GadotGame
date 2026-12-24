@@ -15,6 +15,8 @@ var _reflection: Double
 var _lamp: OmniLight3D
 var _ticket: MeshInstance3D
 var _voice: AudioStreamPlayer
+var _lace: Node3D
+var _dot: Label
 
 
 func _ready() -> void:
@@ -23,8 +25,11 @@ func _ready() -> void:
 	_ui.layer = 5
 	_line = ChannelRoom.caption(_ui, .84, 23)
 	_prompt = ChannelRoom.caption(_ui, .60, 19, Color("ffd288"))
-	var dot := ChannelRoom.caption(_ui, .5, 23)
-	dot.text = "·"
+	_dot = ChannelRoom.caption(_ui, .5, 23)
+	_dot.text = "·"
+	_voice = AudioStreamPlayer.new()
+	_voice.bus = "Voice"
+	add_child(_voice)
 	var start := Vector3(0,.04,3.55)
 	match branch:
 		"train":
@@ -35,10 +40,7 @@ func _ready() -> void:
 			_ticket = Geo.box(self, Vector3(-.86,.53,1.52), Vector3(.32,.048,.43), ProcTex.flat(Color("ba6b42")), false)
 			Geo.box(_ticket,Vector3(0,.026,0),Vector3(.19,.008,.1),ProcTex.flat(Color("fbe7c4")),false)
 			room._point("book", tr("Поднять тетрадь"), _ticket.position, Vector3(.57,.53,.74))
-			_voice = AudioStreamPlayer.new()
-			_voice.bus = "Voice"
 			_voice.stream = load(Game.voice_path("p_report"))
-			add_child(_voice)
 			_reflection = Double.new()
 			_reflection.headlamp_on = false
 			_reflection.position = Vector3(0,0,-5.51)
@@ -105,7 +107,17 @@ func _gate() -> void:
 
 func _pencil() -> void:
 	_ticket = Geo.box(self,Vector3(0,.05,-4.92),Vector3(.38,.008,.52),ProcTex.flat(Color("fff3dc")),false)
-	var note := Geo.label(_ticket, Vector3(0,.009,0),tr("ШНУРОК!"),0,42,Color("193360"),false,.0016)
+	var blue := ProcTex.flat(Color("213975"))
+	var path := PackedVector2Array([Vector2(-.11,-.16),Vector2(.016,-.16),Vector2(.012,-.037),Vector2(.13,.027),Vector2(.136,.076),Vector2(-.12,.08),Vector2(-.11,-.16)])
+	for j in 3:
+		path.append_array([Vector2(-.032,-.116+.035*j),Vector2(.043,-.092+.035*j)])
+	for j in range(1,path.size()):
+		if j in [7,9,11]:
+			continue
+		var a := Vector3(path[j-1].x,.008,path[j-1].y)
+		var b := Vector3(path[j].x,.008,path[j].y)
+		Geo.cylinder(_ticket,(a+b)*.5,.004,a.distance_to(b),blue,Basis(Quaternion(Vector3.UP,a.direction_to(b))))
+	var note := Geo.label(_ticket,Vector3(0,.012,.118),tr("ПАПА"),0,41,Color("193360"),false,.0012)
 	note.rotation.x = -PI/2
 	note.font = HudWidgets.hand()
 	Geo.cylinder(_ticket,Vector3(.04,.021,.167),.014,.29,ProcTex.flat(Color("2649ed")),Basis(Vector3.BACK,1.27))
@@ -124,7 +136,7 @@ func _use(id: String) -> void:
 			Game.play_ui(Sfx.paper())
 			_voice.play()
 			player.cover_mouth = true
-			_line.text = tr("Из динамика мой голос. Закрываю рот ладонью — он тоже стихает. [Пробел]")
+			_line.text = tr("Из динамика мой голос. Он переводит дыхание вместе со мной.")
 			room.points.stop.collision_layer = 2
 			return
 		"stop":
@@ -144,8 +156,10 @@ func _use(id: String) -> void:
 			_line.text = tr("Он ушёл по рельсам. В его каске горит мой фонарь.")
 		"shoulder":
 			flat.worker.hide()
+			_voice.stream = load(Game.voice_path("p_home"))
+			_voice.play()
 			Game.play_ui(Sfx.door_tap(true))
-			_line.text = tr("— Пап, ты холодный. А тот был тёплый.")
+			_line.text = tr("Принял смену. Можешь идти домой.")
 		"pencil":
 			_ticket.hide()
 			Game.play_ui(Sfx.paper())
@@ -158,6 +172,12 @@ func _use(id: String) -> void:
 			room._point("bed",tr("Сесть у кровати"),Vector3(-2.2,.73,.60),Vector3(.96,1.13,1.82))
 			return
 		"bed":
+			_dot.hide()
+			player.hide()
+			_lace = preload("res://scripts/channel/shoelace.gd").new()
+			_lace.position = Vector3(-.84,.031,.78)
+			_lace.visitor = Game.answered_door
+			add_child(_lace)
 			if Game.answered_door:
 				flat.worker.hide()
 				Game.play_ui(Sfx.step())
@@ -165,7 +185,9 @@ func _use(id: String) -> void:
 			elif Meta.operation_paid():
 				_line.text = tr("— После больницы от лифта наперегонки. На этот раз без форы.")
 			else:
-				_line.text = tr("— Ты вернулся. Можно я ещё пять минут вот так тебя подержу?")
+				_voice.stream = load(Game.voice_path("m_morning"))
+				_voice.play()
+				_line.text = tr("Пап, у тебя опять спина затекла?")
 	_done = true
 	player.input_locked = true
 	player.hands.stop(player)
@@ -182,6 +204,10 @@ func _process(delta: float) -> void:
 		if not _done:
 			room.animate(delta,player)
 		if _reflection.visible and not _done:
+			if Input.is_action_pressed("jump"):
+				_line.text = tr("Под ладонью дрожат губы. В вагоне тишина.")
+			elif _time > 12.0:
+				_line.text = tr("[Пробел] Прикрыть рот ладонью")
 			_voice.volume_db = -34 if Input.is_action_pressed("jump") else -1
 			if not _voice.playing:
 				_voice.play()

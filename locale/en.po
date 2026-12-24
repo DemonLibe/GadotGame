@@ -3125,3 +3125,90 @@ msgstr "Tap the glass"
 
 msgid "Свет за стеклом. Повтори свой стук трижды."
 msgstr "Light behind the glass. Tap three times in your own rhythm."
+
+msgid "Проверить связь у входа в тоннель"
+msgstr "Test the line at the tunnel entrance"
+
+msgid "По желанию · за доплату"
+msgstr "Optional · extra pay"
+
+msgid "Помнишь, я в больнице заперлась в туалете? Мне было страшно. Все стучали и говорили, что не больно. А ты сел с той стороны на пол. Через щёлку были видны шнурки. Один развязанный.\n\nЯ сама вышла завязать.\n\nСначала под дверью было бело от твоего фонаря. А потом стало темно, и я разглядела твои ботинки.\n\nНа обороте — последний кусок чертежа."
+msgstr "Remember when I locked myself in the bathroom at the hospital? I was scared. Everyone kept knocking, saying it wouldn't hurt. You sat on the floor on the other side. I could see your shoelaces through the gap. One was untied.\n\nI came out to tie it myself.\n\nAt first it was all white under the door from your flashlight. Then it went dark, and I could make out your boots.\n\nOn the back is the last piece of the drawing."
+
+msgid "ДЕЖУРНЫЙ   08"
+msgstr "DUTY POST   08"
+
+msgid "E — выдернуть штекер 08"
+msgstr "E — unplug line 08"
+
+msgid "Наверху скрипит крышка. На табло над стеклом зажглась стрелка."
+msgstr "The hatch creaks overhead. An arrow lights up above the glass."
+
+msgid "Крышка захлопнулась. Голос за стеклом оборвался на полуслове."
+msgstr "The hatch slammed shut. The voice behind the glass cut out mid-sentence."
+
+msgid "Провод у меня в руке. За стеклом пусто."
+msgstr "The cable is in my hand. There's nobody behind the glass."
+
+msgid "В журнале лежит обрезанный провод. Медь ещё тёплая."
+msgstr "There's a cut wire in the logbook. The copper is still warm."
+
+msgid "Я оставил его внизу."
+msgstr "I left it downstairs."
+
+msgid "В трубке слышно, как я выдёргиваю провод. Ещё раз. И ещё."
+msgstr "I can hear myself ripping out the cable on the phone. Again. And again."
+
+msgid "Машиным почерком на квитанции — «Пап, я тоже добавила». Под скрепкой десять рублей."
+msgstr "On the receipt, in Masha's handwriting. “Dad, I chipped in too.” Ten rubles under the paper clip."
+
+msgid "На полях счёта Маша рисует календарь. Каждый день на одну клеточку меньше."
+msgstr "Masha draws a calendar in the margin of the bill. One square fewer every day."
+
+msgid "Маша у меня за спиной. А кто тогда у двери с моим билетом?"
+msgstr "Masha is behind me. Then who's at the door with my ticket?"
+
+msgid "Из динамика мой голос. Он переводит дыхание вместе со мной."
+msgstr "My voice on the PA. It takes a breath when I do."
+
+msgid "Под ладонью дрожат губы. В вагоне тишина."
+msgstr "I can feel my lips trembling against my hand. The carriage is silent."
+
+msgid "[Пробел] Прикрыть рот ладонью"
+msgstr "[Space] Cover your mouth"
+
+msgid "В больнице я сидел на полу. Она узнала меня по развязанному шнурку."
+msgstr "At the hospital I sat on the floor. She knew it was me by the untied shoelace."
+
+msgid "E — постучать в ответ"
+msgstr "E — knock back"
+
+msgid "E — прислушаться"
+msgstr "E — listen"
+
+msgid "В больнице из-под двери тоже било белым. Маша зажмурилась."
+msgstr "At the hospital, the same white glare under the door made Masha squeeze her eyes shut."
+
+msgid "Вижу край её тапочки, только если опущусь к самому полу."
+msgstr "I can just see the tip of her slipper if I get down to the floor."
+
+msgid "Журнал или рация"
+msgstr "Logbook or radio"
+
+msgid "Рация или журнал наверху"
+msgstr "Radio or logbook upstairs"
+
+msgid "Из-за стекла моим голосом — «%s»"
+msgstr "My voice behind the glass. “%s”"
+
+msgid "Сдать смену можно в журнале наверху или по каналу 08."
+msgstr "Sign off in the logbook upstairs or on channel 08."
+
+msgid "Место 48. В конце вагона светится компостер."
+msgstr "Seat 48. The ticket punch glows at the end of the carriage."
+
+msgid "ОБРЫВ"
+msgstr "LINE CUT"
+
+msgid "ЛИНИЯ 08"
+msgstr "LINE 08"

@@ -100,3 +100,49 @@ func release() -> void:
 	_shadows.visible = false
 	_light.light_color = Color(0.45, 0.71, 0.91)
 	_seam.emission = _light.light_color
+
+
+## Каждый следующий след выходит из-под закрытой двери и направлен к игроку.
+func wet_steps() -> void:
+	var wet := ProcTex.flat(Color("161e20"),.08,.38)
+	var trail := create_tween()
+	for i in 3:
+		var shoe := Node3D.new()
+		add_child(shoe)
+		var left := i % 2 == 0
+		shoe.position = Vector3(-.106 if left else .106,.019,.24+.225*i)
+		shoe.rotation.y = -.16 if left else .16
+		Geo.box(shoe,Vector3(0,0,-.077),Vector3(.091,.003,.064),wet,false)
+		for j in 5:
+			Geo.box(shoe,Vector3(0,0,.005+.021*j),Vector3(.099-.009*abs(j-2),.003,.014),wet,false)
+		shoe.hide()
+		trail.tween_interval(.42)
+		trail.tween_callback(shoe.show)
+		trail.tween_callback(Game.play_at.bind(Sfx.step(),shoe.global_position,-3.0))
+
+
+func slide_pencil() -> void:
+	var blue := ProcTex.flat(Color("184d8e"),.54)
+	var pencil := Geo.cylinder(self,Vector3(-.084,.033,.08),.013,.29,blue,Basis(Vector3.BACK,1.51))
+	Geo.cylinder(pencil,Vector3(0,.141,0),.014,.016,ProcTex.flat(Color("efd67a")))
+	Geo.cylinder(pencil,Vector3(0,-.154,0),.009,.02,ProcTex.flat(Color("efc389")))
+	var roll := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	roll.tween_property(pencil,"position:z",.57,1.75)
+	roll.tween_property(pencil,"rotation:y",TAU*3,1.75)
+	roll.chain().tween_callback(Game.play_at.bind(Sfx.click(),global_position,-6.0))
+
+
+func remember(crouched: bool, dark: bool) -> void:
+	# Луч закрывает щель. В темноте ребёнок снова подходит к двери.
+	_shadows.visible = dark
+	_light.light_energy = .16 if not dark else (1.55 if crouched else .72)
+	_seam.emission_energy_multiplier = .38 if not dark else (4.6 if crouched else 2.2)
+	_handle.rotation.z = -.37 if dark and crouched else 0.0
+
+
+func pulse_seam() -> void:
+	_seam.emission_energy_multiplier = 8.0
+	var state := _light.light_energy
+	create_tween().tween_callback(func():
+		if is_equal_approx(state,_light.light_energy):
+			_seam.emission_energy_multiplier = 4.6).set_delay(.13)

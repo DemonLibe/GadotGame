@@ -140,6 +140,9 @@ func _run() -> void:
 	await create_timer(0.7).timeout
 	_check(main.place == 7, "Посадка в вагон")
 	await _press("tear", -0.12, -4.84)
+	await create_timer(1.43).timeout
+	var rider = main.room.passengers[5]
+	_check(rider.ticket_half.get_parent() == rider.sleeve and rider.sleeve.rotation.x < -.95, "Оборванный билет")
 	await _arrive()
 	_check(main.place == 8 and not main.stamped, "Лестничная площадка")
 	_check(main.room._floor_display.text == "↑  04", "Начальный этаж")
@@ -157,7 +160,28 @@ func _run() -> void:
 	player.position = Vector3(0, 0.02, -3.22)
 	await create_timer(main._pattern_time + 8.4).timeout
 	_check(main.room.flat.bed.visible and not main.room.flat.empty_bed.visible, "Маша не вернулась")
-	_check(main.ending == "home", "Первая развязка")
+	_check(main.ending == "home" and not main.room.flat.worker.visible, "Первая развязка")
+	main.queue_free()
+	await process_frame
+	await process_frame
+	# То же ожидание, но билет на двоих без фотографии приводит гостя.
+	main = load("res://scenes/archive.tscn").instantiate()
+	root.add_child(main)
+	current_scene = main
+	player = main.player
+	main.stamped = true
+	main.photo = false
+	main._signed = true
+	main._cut = true
+	main._load_place(6)
+	_check(main.room.has_node("Report"), "Нет отметки в архиве")
+	main._load_place(8)
+	await _press("post", -.11, 0)
+	await _press("door", 0, -3.84)
+	await _arrive()
+	await _press("knock", 0, -3.22)
+	await create_timer(main._pattern_time + 8.4).timeout
+	_check(main.ending == "home" and main.room.flat.worker.visible, "Второе место без снимка")
 	main.queue_free()
 	await process_frame
 	await process_frame
@@ -186,8 +210,12 @@ func _run() -> void:
 	main._load_place(7)
 	main._rhythm = Vector2(.76,.38)
 	main._visitor = true
-	main._prior = "report"
+	main._cut = true
+	main._signed = true
+	main._prior = "home"
 	await _press("stamp", 0.12, -4.84)
+	await create_timer(.78).timeout
+	_check(not main.room.passengers[0].visible and main.room.passengers[5].visible, "Место не освободилось")
 	await _arrive()
 	main.queue_free()
 	await process_frame
@@ -215,7 +243,7 @@ func _run() -> void:
 	current_scene = main
 	player = main.player
 	_check(main.place == 8 and main.photo and main.stamped, "Потерян билет при загрузке")
-	_check(main._visitor and main._prior == "report" and main._rhythm.is_equal_approx(Vector2(.76,.38)), "Сбилась запись камеры")
+	_check(main._visitor and main._cut and main._signed and main._prior == "home" and main._rhythm.is_equal_approx(Vector2(.76,.38)), "Сбилась запись камеры")
 	await _press("post", -0.11, 0)
 	await _press("door", 0, -3.84)
 	await _arrive()

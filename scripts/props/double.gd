@@ -8,6 +8,7 @@ const LIFE := 14.0
 
 var player: Player
 var headlamp_on := true
+var reach := 0.0  # поднять рацию за стеклом поста
 var _life := LIFE
 var _lamp: SpotLight3D
 var _gone := false
@@ -165,11 +166,11 @@ func _breathe(delta: float) -> void:
 		_glass.visible = true
 	_helmet.rotation = Vector3(-0.02 * inhale + _echo_pose.x * 0.5, yaw, tilt)
 	_pose("Head", Quaternion(Vector3.RIGHT, _echo_pose.x * 0.5) * Quaternion(Vector3.UP, yaw) * Quaternion(Vector3.FORWARD, tilt))
-	_pose("spine_03", Quaternion(Vector3.RIGHT, 0.022 * inhale))
+	_pose("spine_03", Quaternion(Vector3.RIGHT, 0.022 * inhale - .12 * reach))
 	_pose("upperarm_l", Quaternion(Vector3.RIGHT, 0.043 * inhale - 0.065))
-	_pose("upperarm_r", Quaternion(Vector3.RIGHT, -0.034 * inhale - 0.11 * turn))
+	_pose("upperarm_r", Quaternion(Vector3.RIGHT, -0.034 * inhale - 0.11 * turn + .68 * reach))
 	_pose("lowerarm_l", Quaternion(Vector3.RIGHT, 0.125 + 0.022 * inhale))
-	_pose("lowerarm_r", Quaternion(Vector3.RIGHT, 0.15 + 0.28 * turn))
+	_pose("lowerarm_r", Quaternion(Vector3.RIGHT, 0.15 + 0.28 * turn + 1.48 * reach))
 
 
 func _process(delta: float) -> void:

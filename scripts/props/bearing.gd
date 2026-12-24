@@ -150,7 +150,14 @@ func _objective(p: Player) -> Vector3:
 	# В старой линии рация не берёт. Сначала выведи игрока через пролом.
 	if Game.all_done() and Game.has_open_task("return") and not main.level.lower.contains(pos):
 		local_action = true
-		caption = tr("4 + ЛКМ — доложить по рации")
+		if Game.day == 2:
+			if up:
+				local_action = false
+				caption = tr("Журнал или рация")
+				return main.journal.global_position
+			caption = tr("Рация или журнал наверху")
+		else:
+			caption = tr("4 + ЛКМ — доложить по рации")
 		return pos
 	if up or main.collapsing:
 		caption = tr("Лестница")
@@ -160,10 +167,6 @@ func _objective(p: Player) -> Vector3:
 		"generator":
 			caption = tr("Генератор")
 			return main.generator.global_position
-		"crank":
-			local_action = true
-			caption = tr("Зажми R для проверки динамо")
-			return pos
 		"inspect:end":
 			caption = tr("Завал")
 			return Vector3(Level.TUN_CX, Level.FLOOR_Y, main.day_limit())

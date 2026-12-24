@@ -30,10 +30,23 @@ func _run() -> void:
 	game.report("generator")
 	for i in 3:
 		m.signal_story.key.interact(m.player)
+	_check(game.all_done() and game.first_open_task() == "" and game.remaining_text() == "", "Extra work blocked report")
+	_check(m.dispatcher.line_occupied, "Interrupted fourth tap")
+	var required := 0
+	for task in game.tasks:
+		if not task.get("optional",false):
+			required += 1
+	_check(required == 4, "Too many required actions")
+	m.dispatcher.radio_pressed(1)
+	_check(game.has_open_task("return"), "Talked over the knock")
+	await create_timer(3.75).timeout
+	_check(not game.has_open_task("return") and not m.dispatcher.line_occupied, "Queued report lost")
+	_check(m.signal_story.key._lamps[3].emission_energy_multiplier > 1, "Missing answer")
 	game.report("webs")
 	var network = game.network_seed
 	m.start_day(1, true)
 	await create_timer(5.8).timeout
+	_check(not m.dispatcher.line_occupied and game.all_done(), "Blocked after retry")
 	_check(m.generator.running and m.player.has_radio, "Retry equipment")
 	_check(m.signal_story.key._count == 3 and not game.has_open_task("knock"), "Key")
 	_check(game.has_open_task("webs") and game.tasks_progress("webs") == 0, "Partial work")
@@ -71,4 +84,4 @@ func _run() -> void:
 		await process_frame
 		OS.delay_msec(15)
 	print("WORK FAILED" if failed else "WORK OK")
-	quit(1 if failed else 0)
+	await load("res://scripts/main.gd")._quit_after_audio(self,1 if failed else 0)

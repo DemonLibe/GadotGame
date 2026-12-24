@@ -1089,7 +1089,7 @@ func _refresh_tasks() -> void:
 	_tasks_shown_full = _tasks_full
 	var open := 0
 	for t in Game.tasks:
-		if not t["done"]:
+		if not t["done"] and not t.get("optional", false):
 			open += 1
 	_slip.stamp = tr("СМЕНА № %d") % Game.day
 	_slip.queue_redraw()
@@ -1097,10 +1097,15 @@ func _refresh_tasks() -> void:
 	var lines: PackedStringArray = []
 	var shown := 0
 	var hidden := 0
+	var side: PackedStringArray = []
 	for t in Game.tasks:
 		var text := str(t["text"])
 		if int(t["target"]) > 1:
 			text += " [%d/%d]" % [int(t["progress"]), int(t["target"])]
+		if t.get("optional", false):
+			if _tasks_full and not t["done"]:
+				side.append("＋ " + text + "   %d ₽" % Meta.task_pay(t.kind))
+			continue
 		if t["done"]:
 			if _tasks_full:
 				lines.append("[color=#%s][s]— %s[/s][/color]" % [faded, text])
@@ -1110,6 +1115,9 @@ func _refresh_tasks() -> void:
 			continue
 		lines.append("— " + text)
 		shown += 1
+	if not side.is_empty():
+		lines.append(tr("По желанию · за доплату"))
+		lines.append_array(side)
 	if open == 0 and Game.day < Game.FINAL_DAY:
 		lines.append(tr("Всё сделано. Доложить."))
 	if hidden > 0:

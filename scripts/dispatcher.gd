@@ -35,6 +35,8 @@ var speaking := false
 var _token := 0
 var _story_briefing_token := -1
 var _shift_two_recording_heard := false
+var line_occupied := false
+var _pending_report := false
 var lower: LowerLine  # в старой линии рация молчит
 var player: Node3D  # где обходчик: глубже RELAY_DEEP_Z без ретрансляторов связи нет
 ## Без ретрансляторов (если они — поручение смены) рация не берёт глубже этого пикета.
@@ -86,6 +88,12 @@ func channel_label() -> String:
 func radio_pressed(day: int) -> void:
 	if _closing:
 		return
+	if Game.line_cut and Game.has_open_task("escape"):
+		return
+	if line_occupied:
+		if channel == 8 and Game.all_done() and Game.has_open_task("return"):
+			_pending_report = true
+		return
 	if channel == 48:
 		if speaking or _closing:
 			return
@@ -122,7 +130,7 @@ func radio_pressed(day: int) -> void:
 		return
 	if channel == 47:
 		if Game.all_done():
-			Game.say(tr("Для доклада выбери канал 08 клавишей T."), Game.SYSTEM)
+			Game.say(tr("Сдать смену можно в журнале наверху или по каналу 08.") if day == 2 else tr("Для доклада выбери канал 08 клавишей T."), Game.SYSTEM)
 		elif player.battery >= 3.0:
 			player.battery -= 3.0
 			hint(day, true)
@@ -183,7 +191,7 @@ func briefing(day: int) -> void:
 ## Неожиданный вызов посреди смены. false — на этот день вызовов нет.
 func random_call(day: int) -> bool:
 	var calls: Array = _calls.get(str(day), [])
-	if _closing or calls.is_empty() or speaking:
+	if _closing or line_occupied or calls.is_empty() or speaking:
 		return false
 	speak(calls.pick_random())
 	return true
@@ -217,7 +225,17 @@ func report_shift(day: int) -> void:
 	shift_closed.emit()
 
 
+func release_line() -> void:
+	line_occupied = false
+	if _pending_report:
+		_pending_report = false
+		if Game.day == 1 and Game.all_done() and Game.has_open_task("return"):
+			report_shift(1)
+
+
 func reset_shift() -> void:
+	line_occupied = false
+	_pending_report = false
 	channel = 8
 	_false_calls = 0
 	stop()
@@ -286,7 +304,6 @@ func _say_line(id: String, token: int) -> void:
 		Game.say(tr("Обходчик: ") + text, COLOR, duration)
 	elif is_recording:
 		Game.say(tr("Запись, голос обходчика: ") + text, COLOR, duration)
-		Game.say_once("shift_two_recording", tr("Мой голос. И обещание про больницу. Я сказал это Маше дома, на кухне. Откуда у него запись?"), Game.THOUGHT)
 	else:
 		Game.say(tr("Диспетчер: ") + text, COLOR, duration)
 	await get_tree().create_timer(duration, false).timeout

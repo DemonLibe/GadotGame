@@ -92,8 +92,13 @@ func interact(_player) -> void:
 		Game.play_ui(Sfx.whisper(), -10.0)
 	var text := str(call[1])
 	Game.say(text, MASHA, maxf(duration, clampf(text.length() * 0.065, 6.0, 9.0)))
-	if call[0] == "m_phone_2":
-		Game.say_once("shift_two_courtyard", tr("Вчера, когда Маша ещё не спала, я был в тоннеле. Наверное, стекло бликовало. Надо спросить, когда вернусь."), Game.THOUGHT)
+	if Game.day == 6 and Game.line_cut and call[0] == "m_call":
+		Game.say(tr("В трубке слышно, как я выдёргиваю провод. Ещё раз. И ещё."),Game.THOUGHT)
+	if Game.day in [2, 4, 6] and call[0] != "m_eight":
+		if Meta.savings > 0:
+			Game.say_once("transfer",tr("Машиным почерком на квитанции — «Пап, я тоже добавила». Под скрепкой десять рублей."),Game.THOUGHT)
+		else:
+			Game.say_once("transfer",tr("На полях счёта Маша рисует календарь. Каждый день на одну клеточку меньше."),Game.THOUGHT)
 	if not _calls.is_empty():
 		_ring_again = maxf(9.0, duration + 1.0)
 

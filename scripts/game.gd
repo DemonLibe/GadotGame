@@ -40,6 +40,7 @@ const SAVE_PATH := "user://hope_light.cfg"
 # Два интервала между тремя ударами. Старые сохранения получают ритм по умолчанию.
 const DEFAULT_KNOCK := Vector2(0.32, 0.78)
 var filed_by_hand := false
+var line_cut := false
 var outcome := ""
 var home_signal := false
 var knock := DEFAULT_KNOCK
@@ -136,10 +137,10 @@ func build_tasks(d: int) -> void:
 	var taken: Array = []
 	match d:
 		1:
-			_task("knock", tr("Трижды нажать ключ «08» слева от входа в тоннель"), 3)
-			_task("crank", tr("Проверить динамо фонаря (держать R две секунды)"), 1)
-			_task("filters", tr("Сменить фильтр В-1 на станции, у генератора"), 1)
-			_task("webs", tr("Сжечь паутину в тоннеле"), 2)
+			_task("knock", tr("Проверить связь у входа в тоннель"), 3)
+			_task("crank", tr("Проверить динамо фонаря (держать R две секунды)"), 1, true)
+			_task("filters", tr("Сменить фильтр В-1 на станции, у генератора"), 1, true)
+			_task("webs", tr("Сжечь паутину в тоннеле"), 2, true)
 			taken = ["filters", "webs"]
 		2:
 			_task("sensor", tr("Перезагрузить датчик движения на 3-м пикете"), 1)
@@ -202,8 +203,8 @@ func reset_task(kind: String) -> void:
 	tasks_changed.emit()
 
 
-func _task(kind: String, text: String, target: int) -> void:
-	tasks.append({"kind": kind, "text": text, "target": target, "progress": 0, "done": false})
+func _task(kind: String, text: String, target: int, optional := false) -> void:
+	tasks.append({"optional": optional, "kind": kind, "text": text, "target": target, "progress": 0, "done": false})
 
 
 ## Добавляет поручение перед финальным «отметиться в журнале».
@@ -277,7 +278,7 @@ func has_open_task(kind: String) -> bool:
 ## Первое невыполненное поручение (для подсказки по рации).
 func first_open_task() -> String:
 	for t in tasks:
-		if t["kind"] != "return" and t["kind"] != "radio" and not t["done"]:
+		if not t.get("optional", false) and t["kind"] not in ["return", "radio"] and not t["done"]:
 			return str(t["kind"])
 	return ""
 
@@ -294,7 +295,7 @@ func notes_count() -> int:
 ## Всё, кроме «отметиться в журнале», выполнено.
 func all_done() -> bool:
 	for t in tasks:
-		if t["kind"] != "return" and not t["done"]:
+		if not t.get("optional", false) and t["kind"] != "return" and not t["done"]:
 			return false
 	return true
 
@@ -302,7 +303,7 @@ func all_done() -> bool:
 func remaining_text() -> String:
 	var parts: PackedStringArray = []
 	for t in tasks:
-		if t["kind"] != "return" and not t["done"]:
+		if not t.get("optional", false) and t["kind"] != "return" and not t["done"]:
 			parts.append(str(t["text"]).to_lower())
 	return ", ".join(parts)
 
@@ -320,6 +321,7 @@ func reset_story() -> void:
 	diary.clear()
 	gear.clear()
 	knock = DEFAULT_KNOCK
+	line_cut = false
 	filed_by_hand = false
 	outcome = ""
 	home_signal = false
@@ -343,6 +345,7 @@ func save_day(d: int, active := true) -> void:
 	cf.set_value("progress", "home_signal", home_signal)
 	cf.set_value("progress", "outcome", outcome)
 	cf.set_value("progress", "filed_by_hand", filed_by_hand)
+	cf.set_value("progress", "line_cut", line_cut)
 	cf.set_value("progress", "answered_door", answered_door)
 	# Сначала записать новую копию целиком. Старый файл остаётся при ошибке записи.
 	var tmp := SAVE_PATH + ".tmp"
@@ -386,6 +389,7 @@ func load_day() -> int:
 			notes_read[str(k)] = true
 	var items = cf.get_value("progress", "gear", {})
 	gear = items if items is Dictionary else {}
+	line_cut = bool(cf.get_value("progress", "line_cut", false))
 	filed_by_hand = bool(cf.get_value("progress", "filed_by_hand", false))
 	outcome = str(cf.get_value("progress", "outcome", ""))
 	home_signal = bool(cf.get_value("progress", "home_signal", false))

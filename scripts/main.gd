@@ -103,7 +103,7 @@ const NOTE_TEXTS := {
 	"n6": ["Седьмой. Для сменщика", "Если подойдёшь к старой платформе, увидишь свою дверь. У каждого своя. У меня была обита коричневым дерматином, дырка от санок внизу.\n\nЗа ней голос сына. Я ему ответил. Ночью жена позвонила на станцию и попросила меня больше не приходить.\n\nГоворит, я бужу мальчика каждые десять минут. Проверяю, дышит ли."],
 	"n7": ["Акт об отключении связи, 2001", "Стойка диспетчера демонтирована. Концы кабеля извлечены из шахты. Дежурный персонал переведён.\n\nАппарат на стене оставить. Отсутствие подключения не препятствует входящим вызовам.\n\nКарандашом на полях. С каждой смены он берёт по слову. «Приём». «Принял». «Идём». Ему осталось узнать, куда."],
 	"n8": ["Седьмой. Под обложкой", "У решётки он будет просить тебя назвать место. Скажешь — первым к лестнице доберётся он. Молчи.\n\nЕсли хочешь закрыть перегон совсем, собери все девять листков. На оборотах части чертежа. Совместишь по рваным краям — увидишь, где на правой стене за решёткой второй засов.\n\nОн запирается только с той стороны. Останешься там."],
-	"n9": ["Тетрадный лист в клетку", "Помнишь, я в больнице заперлась в туалете? Мне было страшно. Все стучали и говорили, что не больно. А ты сел с той стороны на пол. Через щёлку были видны шнурки. Один развязанный.\n\nЯ сама вышла завязать.\n\nЕсли услышишь меня в тоннеле, сделай так же. Сядь у двери. Выключи фонарик. Я долго иду, ты знаешь.\n\nНа обороте — последний кусок чертежа."],
+	"n9": ["Тетрадный лист в клетку", "Помнишь, я в больнице заперлась в туалете? Мне было страшно. Все стучали и говорили, что не больно. А ты сел с той стороны на пол. Через щёлку были видны шнурки. Один развязанный.\n\nЯ сама вышла завязать.\n\nСначала под дверью было бело от твоего фонаря. А потом стало темно, и я разглядела твои ботинки.\n\nНа обороте — последний кусок чертежа."],
 }
 
 ## Звонки на мёртвый телефон наверху: [id озвучки (голос Маши) или "", субтитр] — по одному на снятие трубки.
@@ -167,7 +167,10 @@ var ambience: Ambience
 var score := ShiftScore.new(Game.pending_day)
 var phone: WallPhone
 var pump: TaskDevice
-var _reported := false   # в финале доложил диспетчеру, где он
+var _reported := false
+const RelayPost := preload("res://scripts/props/relay_post.gd")
+var _post: RelayPost
+var _ambush_time := 0.0
 var _station_t := 0.0
 var _call_t := 0.0
 var curtain: Node3D
@@ -1022,6 +1025,12 @@ func start_day(d: int, retry := false) -> void:
 	signal_story.main = self
 	add_child(signal_story)
 	_reported = false
+	_ambush_time = 0.0
+	_post = null
+	if d <= Game.FINAL_DAY:
+		Game.line_cut = false
+	elif Game.line_cut:
+		journal.show_wire()
 	_station_t = 0.0
 	dispatcher.collapse_mode = false
 	# На третий день вагонетка уезжает в тоннель сама.
@@ -1094,6 +1103,8 @@ func start_day(d: int, retry := false) -> void:
 		player.debug_look(0.0, PI / 2)
 	if restored and d == 2 and below:
 		dispatcher.briefing(d)
+	elif d == 6 and Game.line_cut:
+		phone.ring([["m_call",tr("Папа?.. Папа, ты где?")]])
 	elif d in [2, 6] and not below:
 		phone.ring(PHONE_CALLS[d])
 	elif not retry and not restored and PHONE_CALLS.has(d):
@@ -1114,13 +1125,10 @@ func start_day(d: int, retry := false) -> void:
 		Game.say(DAY_THOUGHTS[d], Game.THOUGHT, 6.0)
 		if d <= Game.FINAL_DAY:
 			Game.say(tr("На столе шипит рация — диспетчер ждёт."), Game.SYSTEM, 3.5)
-		if d in [2,6,7] and not Meta.operation_paid():
+		if d in [1,2,6,7] and not Meta.operation_paid():
 			Game.say(tr("Снабжение принимает переводы для Маши. Осталось собрать %d ₽.") % (Meta.OPERATION_COST - Meta.savings), Game.SYSTEM, 4.5)
 		if d == 5:
 			Game.say(tr("На втором пути загорелся сигнал. Вход в вестибюль за лестницей."), Game.SYSTEM, 5.0)
-		if d == 1:
-			Game.say(tr("Держи ПКМ или V. Зелёная лампа ведёт к цели, красная указывает на существо."), Game.SYSTEM, 5.5)
-			Game.say(tr("Рация в руке (4) и ЛКМ — спросить диспетчера, куда идти. Шуметь внизу не стоит: приседай (C)."), Game.SYSTEM, 6.0)
 
 
 func end_day() -> void:
@@ -1373,6 +1381,10 @@ func ending() -> void:
 	if collapsing or busy:
 		return
 	collapsing = true
+	hatch.set_open(false)
+	_post = RelayPost.new()
+	signal_story.add_child(_post)
+	_post.disconnected.connect(_disconnect_line)
 	Game.tasks.clear()
 	Game.add_task("escape", tr("Вернуться к лестнице. Диспетчер вызывает на 08."), 1)
 	stalker.hide_now()
@@ -1418,20 +1430,44 @@ func _update_collapse(delta: float) -> void:
 		stalker.hide_now()
 		_ending_climb()
 		return
-	if not below or p.z < -47.0:
+	# Если промолчал, крышка остаётся закрытой до последних скоб.
+	if player.climbing and p.y > Level.ROOM_Y - 6.0 and not hatch.is_open:
+		hatch.set_open(true,true)
+		Game.play_at(Sfx.creak(), hatch.global_position)
+	if _reported and player.climbing:
+		_final_scene()
+		return
+	if not below or p.z < Level.TUN_Z0:
 		return
 	if stalker.mode == "pursuit":
 		stalker.hide_now()
-	# У станции: кто доложил — того уже ждут. Кто промолчал — у того есть минута на лестницу.
-	if _reported:
-		_final_scene()
-		return
-	if _station_t == 0.0:
-		player.climb_mult = 5.0
-		Game.say(tr("Наверх по лестнице — пока оно не пришло!"), Game.SYSTEM, 4.0)
+	_post.approach(_reported)
+	player.climb_mult = 5.0
 	_station_t += delta
-	if _station_t > 45.0 and not player.climbing:
+	if _reported:
+		if _ambush_time == 0.0:
+			hatch.set_open(true,true)
+			Game.play_at(Sfx.creak(),player.global_position + Vector3.UP*2)
+			Game.say(tr("Наверху скрипит крышка. На табло над стеклом зажглась стрелка."),Game.THOUGHT,3.8)
+		_ambush_time += delta
+		var deadline := 19.0 if Game.filed_by_hand else 13.0
+		if p.z > -36.5 or _ambush_time >= deadline:
+			_final_scene()
+	elif _station_t > 45.0 and not player.climbing:
 		_final_scene()
+
+
+func _disconnect_line() -> void:
+	if not collapsing:
+		return
+	Game.line_cut = true
+	dispatcher.collapse_mode = false
+	dispatcher.stop()
+	hatch.set_open(false,true)
+	journal.show_wire()
+	Game.write_diary(tr("Крышка захлопнулась. Голос за стеклом оборвался на полуслове.") if _reported else tr("Провод у меня в руке. За стеклом пусто."))
+	_reported = false
+	_station_t = 0.0
 
 
 func _drop_rock(pos: Vector3) -> void:
@@ -1493,9 +1529,12 @@ func _ending_climb() -> void:
 	player.input_locked = true
 	var to := journal.global_position - player.global_position
 	player.rotation.y = atan2(-to.x, -to.z)
-	Game.say(tr("Выбрался... Живой. В журнале смен — свежая запись. Моим почерком: «Смена сдана. Восьмой»."), Game.THOUGHT, 5.0)
+	if Game.line_cut:
+		Game.say(tr("В журнале лежит обрезанный провод. Медь ещё тёплая."),Game.THOUGHT,4.0)
+	else:
+		Game.say(tr("Выбрался... Живой. В журнале смен — свежая запись. Моим почерком: «Смена сдана. Восьмой»."), Game.THOUGHT, 5.0)
 	await get_tree().create_timer(3.0).timeout
-	Game.say(tr("Я этого не писал."), Game.THOUGHT, 3.0)
+	Game.say(tr("Я оставил его внизу.") if Game.line_cut else tr("Я этого не писал."), Game.THOUGHT, 3.0)
 	Game.play_at(Sfx.rung(), Vector3(Level.SHAFT_X, Level.ROOM_Y - 4.0, Level.SHAFT_Z), 0.0)
 	await get_tree().create_timer(1.2).timeout
 	Game.play_at(Sfx.rung(), Vector3(Level.SHAFT_X, Level.ROOM_Y - 3.0, Level.SHAFT_Z), 2.0)
@@ -1603,7 +1642,6 @@ func ending_home() -> void:
 	await get_tree().create_timer(1.5).timeout
 	Game.play_at(Sfx.unlock(), signal_story.door.global_position + Vector3.UP, -3.0)
 	await hud.fade_to(1.0, 2.0).finished
-	phone.play_voice("m_morning")
 	await _play_final("home")
 	Achievements.unlock("home")
 	_finish(tr("Концовка 4 из 4 — «По эту сторону»"))
@@ -2008,7 +2046,7 @@ func _spawn_task_devices(d: int) -> void:
 		marks.append([Vector3(Level.RIGHT_X, Level.FLOOR_Y, Level.OLD_BREACH_Z), tr("Пролом · ПК %d") % Level.BREACH_PK])
 	if d in [5, 7]:
 		marks.append([Vector3(Level.LEFT_X, Level.FLOOR_Y, Level.GRATE_Z - 28.0), "48"])
-	if Game.has_open_task("filters"):
+	if d > 1 and Game.has_open_task("filters"):
 		for vent in vents:
 			if vent.dirty:
 				marks.append([vent.global_position, tr("Фильтр"), "filters", vent])
@@ -2837,6 +2875,11 @@ func _smoke_test() -> void:
 		print("SMOKE FAIL: доклад при обвале")
 		_smoke_bad = true
 	player.global_position = Vector3(Level.TUN_CX, Level.FLOOR_Y + 0.1, -45.0)
+	await get_tree().create_timer(1.7).timeout
+	if not hatch.is_open or not collapsing or not _post._replied:
+		print("SMOKE FAIL: нет предупреждения у поста")
+		_smoke_bad = true
+	player.global_position = Vector3(0, Level.FLOOR_Y + 0.1, -36.0)
 	await _smoke_final("report", ["shoulder"])
 	# Генерация сети: на разных зёрнах — длина, штольни, сюжетные комнаты на своих глубинах, генераторные.
 	var net_ok := true

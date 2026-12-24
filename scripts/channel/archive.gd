@@ -10,6 +10,8 @@ var _rhythm := Vector2.ZERO
 var _visitor := false
 var _prior := ""
 var _paid := false
+var _cut := false
+var _signed := false
 var photo := false
 var stamped := false
 var returned := false
@@ -104,6 +106,8 @@ func _ready() -> void:
 	_visitor = entry.get("visitor",Game.answered_door) == true
 	_prior = str(entry.get("prior",Game.outcome))
 	_paid = entry.get("paid",Meta.operation_paid()) == true
+	_cut = entry.get("cut",Game.line_cut) == true
+	_signed = entry.get("signed",Game.filed_by_hand) == true
 	if not entry.is_empty():
 		photo = entry.get("photo", false) == true
 		stamped = entry.get("stamped", false) == true
@@ -176,7 +180,7 @@ func _load_place(index: int) -> void:
 	place = index
 	Game.write_episode({"place": place, "photo": photo, "stamped": stamped, "returned": returned,
 		"battery": player.battery, "cells": player.batteries,
-		"rhythm": _rhythm, "visitor": _visitor, "prior": _prior, "paid": _paid})
+		"rhythm": _rhythm, "visitor": _visitor, "prior": _prior, "paid": _paid, "cut": _cut, "signed": _signed})
 	player.floor_sound = ["steel", "tile", "water", "steel", "tile", "boards", "tile", "steel", "boards"][index]
 	_clock = 0
 	_wait_time = 0
@@ -239,9 +243,11 @@ func _load_place(index: int) -> void:
 		Place.RECORDS:
 			_goal.text = tr("На щите мигает аварийная лампа. За ним — шлюз.")
 			_sound(Sfx.hum())
+			if _signed or _cut:
+				room.trace_report(_signed,_cut)
 			_speak("d_count", tr("Авария на восьмом пути. По списку вывели сорок семь человек. Счётчик у выхода показал сорок восемь."))
 		Place.CAR:
-			_goal.text = tr("В конце вагона два рычага. Разорви билет или пробей его для двоих.")
+			_goal.text = tr("Место 48. В конце вагона светится компостер.")
 			_sound(ShiftScore.effect("rolling"))
 			if photo:
 				_speak("m_paper", tr("Пап, у тебя билетик на двоих. Ты обещал, что поедешь со мной."))
@@ -529,6 +535,15 @@ func _morning() -> void:
 	else:
 		var light := Color("ffce88") if ending == "released" else Color("96b4e8")
 		room.flat._light(Vector3(-2.87,2.1,1.15),light,3.6,6.6)
+		if stamped and not photo:
+			# Имя второго пассажира осталось пустым. До квартиры доехал тот, кто сел рядом.
+			room.flat.worker.position = Vector3(.1,0,-3.94)
+			room.flat.worker.rotation.y = PI
+			room.flat.worker.show()
+			Game.play_at(Sfx.step(),room.flat.worker.global_position)
+			var stub := Geo.box(room.flat.worker,Vector3(.23,.82,-.145),Vector3(.175,.09,.009),ProcTex.flat(Color("f0da96")),false)
+			Geo.label(stub,Vector3(0,0,-.006),"048",180,32,Color("421612"),false,.0015)
+			_goal.text = tr("Маша у меня за спиной. А кто тогда у двери с моим билетом?")
 		if ending == "released":
 			# Вернувшийся билет с одним отверстием, как на компостере в вагоне.
 			var paper := Geo.box(room, Vector3(-1.97,.83,1.25),Vector3(.34,.012,.2),room._gold,false)

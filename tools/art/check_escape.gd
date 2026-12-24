@@ -28,7 +28,8 @@ func _run() -> void:
 		print("TRANSFER ", day, " ", sent, " / ", meta.savings)
 		game.build_tasks(day)
 		for task in game.tasks:
-			game.report(task.kind,task.target)
+			if not task.get("optional",false):
+				game.report(task.kind,task.target)
 		if day < 7:
 			meta.pay_once("shift",meta.shift_pay(day),"")
 			var balance: int = meta.money
@@ -90,6 +91,39 @@ func _run() -> void:
 	p.position = Vector3(l.TUN_CX,l.FLOOR_Y+.05,-45)
 	await create_timer(.5).timeout
 	_check(not m.stalker.visible and not m.stalker.is_chasing(),"Не отпускает на станции")
+	_check(not m.hatch.is_open and m._post.jack.live, "Люк открылся без доклада")
+	m.dispatcher.radio_pressed(5)
+	var at: Vector3 = m._post.jack.global_position
+	p.position = Vector3(.86,l.FLOOR_Y+.02,-45.58)
+	p.rotation = Vector3.ZERO
+	var v: Vector3 = at - p.position - Vector3.UP*p.head.position.y
+	p.debug_look(atan2(v.y,Vector2(v.x,v.z).length()),atan2(-v.x,-v.z))
+	await create_timer(1.35).timeout
+	_check(m.hatch.is_open and m._post._replied and m.collapsing, "Нет окна для отключения поста")
+	_check(p._target == m._post.jack,"Луч не попадает в штекер")
+	var action := InputEventAction.new()
+	action.action = "interact"
+	action.pressed = true
+	Input.parse_input_event(action)
+	await process_frame
+	await process_frame
+	action = action.duplicate()
+	action.pressed = false
+	Input.parse_input_event(action)
+	await create_timer(1.1).timeout
+	_check(game.line_cut and not m._reported and not m.hatch.is_open and not m._post.worker.visible, "Не отозван доклад")
+	m.dispatcher.radio_pressed(5)
+	_check(not m._reported, "Рация работает без кабеля")
+	p.position = Vector3(l.SHAFT_X,l.FLOOR_Y+.05,l.SHAFT_Z-.78)
+	m.ladder.interact(p)
+	Input.action_press("move_forward")
+	await create_timer(10.2).timeout
+	Input.action_release("move_forward")
+	_check(m.hatch.is_open and not p.climbing and p.position.y >= l.ROOM_Y-.1 and not m.collapsing, "Не выбраться из шахты")
+	await create_timer(16.0).timeout
+	_check(game.day == 6 and m.phone.is_ringing() and m.phone._calls[0][0] == "m_call", "Нет нового звонка")
+	game.line_cut = false
+	_check(game.load_day() == 6 and game.line_cut, "Кабель забыт после загрузки")
 	m.dispatcher.stop()
 	m.queue_free()
 	await process_frame
