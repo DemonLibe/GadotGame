@@ -66,7 +66,8 @@ func interact(_player) -> void:
 	create_tween().tween_property(_button, "position:z", 0.21, 0.12)
 	Game.play_at(Sfx.door_tap(), global_position, -3.0)
 	if _count == 3:
-		Game.knock = _intervals
+		if not Game.home_signal:
+			Game.knock = _intervals
 		Game.save_day(Game.day)
 		_face.text = "03:40"
 		recorded.emit()

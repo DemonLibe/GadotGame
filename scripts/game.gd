@@ -39,6 +39,8 @@ const SAVE_PATH := "user://hope_light.cfg"
 
 # Два интервала между тремя ударами. Старые сохранения получают ритм по умолчанию.
 const DEFAULT_KNOCK := Vector2(0.32, 0.78)
+var outcome := ""
+var home_signal := false
 var knock := DEFAULT_KNOCK
 var answered_door := false
 var day := 1
@@ -312,6 +314,8 @@ func reset_story() -> void:
 	diary.clear()
 	gear.clear()
 	knock = DEFAULT_KNOCK
+	outcome = ""
+	home_signal = false
 	answered_door = false
 
 
@@ -329,6 +333,8 @@ func save_day(d: int, active := true) -> void:
 	cf.set_value("progress", "notes", notes_read.keys())
 	cf.set_value("progress", "gear", gear)
 	cf.set_value("progress", "knock", knock)
+	cf.set_value("progress", "home_signal", home_signal)
+	cf.set_value("progress", "outcome", outcome)
 	cf.set_value("progress", "answered_door", answered_door)
 	# Сначала записать новую копию целиком. Старый файл остаётся при ошибке записи.
 	var tmp := SAVE_PATH + ".tmp"
@@ -372,6 +378,8 @@ func load_day() -> int:
 			notes_read[str(k)] = true
 	var items = cf.get_value("progress", "gear", {})
 	gear = items if items is Dictionary else {}
+	outcome = str(cf.get_value("progress", "outcome", ""))
+	home_signal = bool(cf.get_value("progress", "home_signal", false))
 	var rhythm = cf.get_value("progress", "knock", DEFAULT_KNOCK)
 	knock = DEFAULT_KNOCK
 	if rhythm is Vector2 and rhythm.is_finite():

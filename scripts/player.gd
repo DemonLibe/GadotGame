@@ -75,6 +75,7 @@ var flashlight_on := true
 var filters := 0
 var batteries := 0
 var selected := -1  # -1 — руки пусты
+var cover_mouth := false
 # Выход из осмотра не должен снимать блокировку сюжетной сцены.
 var input_locked := false:
 	get:
@@ -613,7 +614,7 @@ func _physics_process(delta: float) -> void:
 			stamina = minf(STAMINA_MAX, stamina + STAMINA_REGEN * air_regen() * delta)
 	if _exhausted and stamina >= 30.0:
 		_exhausted = false
-	if not duct and Input.is_action_just_pressed("jump") and not input_locked and not crouching and is_on_floor() and stamina >= STAMINA_JUMP:
+	if not duct and not cover_mouth and Input.is_action_just_pressed("jump") and not input_locked and not crouching and is_on_floor() and stamina >= STAMINA_JUMP:
 		velocity.y = JUMP_VELOCITY
 		stamina -= STAMINA_JUMP
 		_stamina_wait = STAMINA_DELAY

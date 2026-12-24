@@ -92,12 +92,21 @@ func play_pattern(at: Vector3, volume := 0.0, on_door := false) -> Tween:
 func _first_answer() -> void:
 	_hush(5.5)
 	var seq := create_tween()
+	if Game.home_signal:
+		# Вызов пришёл другим ритмом. С той стороны отвечают точно как дома.
+		seq.tween_interval(.83)
+		for i in 3:
+			if i:
+				seq.tween_interval(Game.knock[i - 1])
+			seq.tween_callback(Game.play_at.bind(Sfx.door_tap(),SignalKey.POSITION + Vector3(0,0,-1),-2.0))
 	seq.tween_interval(1.25)
 	seq.tween_callback(key.answer)
 	seq.tween_interval(0.36)
 	seq.tween_callback(func():
-		Game.say(tr("Я нажал три раза. Четвёртая лампа загорелась сама. Дома на мой стук так отвечает Маша."))
-		Game.say(tr("Три моих. Четвёртый — Машин. Она ведь сейчас дома."), Game.SYSTEM, 4.0)
+		if Game.home_signal:
+			Game.write_foreign(tr("Слышал? А утром от лифта наперегонки."))
+		else:
+			Game.say(tr("Три моих. Четвёртый — Машин. Она ведь сейчас дома."), Game.SYSTEM, 4.0)
 		main.level.flicker_lamp_near(SignalKey.POSITION, 1.1))
 	seq.tween_interval(1.7)
 	seq.tween_callback(func(): Game.play_at(Sfx.step(), SignalKey.POSITION + Vector3(2, -1, -6), -1.0))
@@ -105,7 +114,7 @@ func _first_answer() -> void:
 	seq.tween_interval(3.0)
 	seq.tween_callback(func():
 		Game.write_foreign(tr("Пост 08. В описи четыре камеры. Пятая смотрит домой."))
-		Game.say(tr("В журнале новая запись. Проверь пульт у люка (E, затем A)."), Game.SYSTEM, 4.5)
+		Game.say(tr("В журнале новая запись. На пульте у люка мигает пятый индикатор."), Game.SYSTEM, 4.5)
 		Game.save_day(Game.day))
 
 
@@ -178,7 +187,7 @@ func _listen() -> void:
 		_decide(true)
 		return
 	if Game.day == 7:
-		Game.say_once("sit", tr("Как в больнице. Выключить свет, присесть у двери и не двигаться."), Game.SYSTEM)
+		Game.say_once("sit", tr("Под дверью двигается синий карандаш."), Game.WHISPER)
 		return
 	if phase != Phase.IDLE or Game.day not in [3, 6] or Game.has_open_task("phone"):
 		return
@@ -208,7 +217,7 @@ func _listen() -> void:
 		seq.tween_callback(func():
 			phase = Phase.CHOICE
 			door.prompt = tr("E — ответить четвёртым ударом   /   отойти молча")
-			Game.say(tr("Кто-то стучит в мою дверь с лестничной площадки. Значит, я сейчас в квартире.")))
+			Game.say(tr("На коврике мокрые следы. Носками ко мне.")))
 
 
 func _decide(answer: bool) -> void:
@@ -238,7 +247,7 @@ func _peephole() -> void:
 	main.player.flicker(0.35)
 	if Game.answered_door:
 		_show_double(Vector3(Level.SHAFT_X + 2.05, Level.ROOM_Y, Level.SHAFT_Z - 0.15))
-		Game.write_foreign(tr("Ты впустил меня ещё на платформе. Обернись."))
+		Game.write_foreign(tr("Я вытер ноги. Как ты просил."))
 	else:
 		door.release()
 		Game.say(tr("В глазке спина в моей куртке. Он стоит вплотную к двери. Затылком ко мне."))
@@ -287,7 +296,7 @@ func _build_indicators() -> void:
 	var glass := ProcTex.flat(Color(0.03, 0.03, 0.025))
 	for floor_number in range(1, 5):
 		var board := Node3D.new()
-		board.position = Vector3(Level.TUN_CX, Level.FLOOR_Y + 2.6, Level.TUN_Z0 - floor_number * 12.0 * Level.PICKET_STEP + 3.0)
+		board.position = Vector3(Level.TUN_CX, Level.FLOOR_Y + 2.6, Level.TUN_Z0 - floor_number * Level.FLOOR_DISTANCE + 3.0)
 		add_child(board)
 		Geo.box(board, Vector3.ZERO, Vector3(0.78, 0.32, 0.15), steel, false)
 		Geo.box(board, Vector3(0, 0, 0.08), Vector3(0.72, 0.26, 0.02), glass, false)
@@ -309,7 +318,7 @@ func _pass_indicator(p: Vector3) -> void:
 	Game.play_at(Sfx.unlock(), at, -3.0)
 	match _floor_index:
 		1:
-			Game.say(tr("Табло нашего лифта. Сколько я прошёл? Триста метров. Один этаж."))
+			Game.say(tr("Табло нашего лифта. Один этаж."))
 		2:
 			Game.play_at(Sfx.phone(), at + Vector3(2, -1, 0), -6.0)
 		3:
@@ -327,7 +336,7 @@ func _last_door(p: Vector3, delta: float) -> void:
 		_hush(8.0)
 		main.stalker.hide_now()
 		door.approach()
-		door.prompt = tr("F — погасить фонарь   /   C — присесть и ждать")
+		door.prompt = tr("Из-под двери тянет теплом")
 		Game.say(tr("Дальше горят фары. А здесь, под дверью, полоска света из нашей кухни."))
 		play_pattern(Vector3.ZERO, 0.0, true)
 	if not _arrived:
@@ -335,7 +344,7 @@ func _last_door(p: Vector3, delta: float) -> void:
 	var player := main.player
 	if dist > 2.45 or player.flashlight_on or not player.crouching or player.velocity.length_squared() > 0.04:
 		if _still > 0.0:
-			door.prompt = tr("F — погасить фонарь   /   C — присесть и ждать")
+			door.prompt = tr("Из-под двери тянет теплом")
 		_still = 0.0
 		_echoes = 0
 		return

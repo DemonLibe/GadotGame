@@ -8,9 +8,15 @@ var witness: Double
 var passengers: Array[Node3D] = []
 var car_lamps: Array[OmniLight3D] = []
 var _red_light: OmniLight3D
+var _needle: Node3D
+var _pilot: MeshInstance3D
 var _apparition := false
 var _clock := 0.0
 var _place: int
+var express := false
+var _streaks: Array[Node3D] = []
+var _ripple: MeshInstance3D
+var _pulse := 1.0
 
 
 func build(index: int) -> Vector3:
@@ -68,6 +74,19 @@ func _records() -> void:
 	Geo.label(self, Vector3(1.115, 0.585, -2.392), "17.10.1986    /    05:48", 0, 33, Color("fbd086"), false, 0.002).font = HudWidgets.mono()
 	_point("film", tr("Забрать снимок"), Vector3(1.122, 1.41, -2.325), Vector3(0.95, 1.1, 0.14))
 	_developer()
+	# Одно питание и две ветви. Амперметр отклоняется при включении нагрузки.
+	var wire := ProcTex.flat(Color("c07b3e"))
+	Geo.box(self, Vector3(-.69,.55,-2.445),Vector3(1.51,.018,.02),wire,false)
+	for x in [-1.43,-.685,.06]:
+		Geo.box(self, Vector3(x,.60,-2.445),Vector3(.013,.12,.02),wire,false)
+	var gauge := Vector3(-1.39,1.52,-2.43)
+	Geo.box(self, gauge, Vector3(.43,.21,.03),ProcTex.flat(Color("e5d6b3")),false)
+	_needle = Node3D.new()
+	add_child(_needle)
+	_needle.position = gauge + Vector3(0,-.088,.023)
+	Geo.box(_needle, Vector3(0,.084,0), Vector3(.016,.17,.011), _iron,false)
+	_needle.rotation.z = .96
+	_pilot = Geo.sphere(self, Vector3(-1.70,1.52,-2.39),.045,ProcTex.emissive(Color("fb4220"),2.0))
 	_red_light = OmniLight3D.new()
 	_red_light.position = Vector3(1.14, 1.812, -1.75)
 	_red_light.light_color = Color("fb3216")
@@ -128,6 +147,10 @@ func flip(id: String) -> void:
 	var on := (breakers & bit) != 0
 	lever[0].material_override = ProcTex.emissive(Color("58ffd2") if on else Color("ff5927"), 2.4)
 	create_tween().tween_property(lever[1], "position:y", 1.099 if on else 1.232, 0.145)
+	var live := (breakers & 1) != 0
+	var load_angle := -1.02 if breakers == 7 else (0.0 if breakers in [3,5] else .69)
+	create_tween().tween_property(_needle,"rotation:z",load_angle if live else .96,.14)
+	_pilot.visible = not live or breakers == 7
 	_red_light.visible = breakers == 5
 	screen.visible = breakers == 5 and points.has("film")
 	counter.text = "0 4 7" if breakers == 3 else "0 4 8"
@@ -142,10 +165,17 @@ func _carriage() -> void:
 		for z in [-3.6, 3.6]:
 			for d in [-0.365, 0.365]:
 				ExtModels.fixture(self, "night_leaf", Vector3(side * 1.43, 0, z + d), -side * PI / 2)
+		# В окнах проносятся лампы тоннеля. Фон не зависит от окружения сцены.
+		Geo.box(self,Vector3(side*2.35,1.45,0),Vector3(.1,2.1,40),ProcTex.flat(Color("070e14")),false)
+		for j in 4:
+			var strip := Geo.box(self,Vector3(side*2.15,1.54,j*5.0-10),Vector3(.05,.12,1.47),ProcTex.emissive(Color("bf8152"),1.15),false)
+			_streaks.append(strip)
 		for z in [-5.62, -1.81, -0.45, 1.55, 5.4]:
 			var at := Vector3(side * 1.015, 0, z)
 			Geo.solid(self, at + Vector3.UP * 0.576, Vector3(0.88, 1.15, 0.56))
-			var style := "cap" if z < 0 else "scarf"
+			if express:
+				continue
+			var style: String = ["cap","scarf","clerk","nurse"][passengers.size() % 4]
 			var body := ExtModels.fixture(self, "rider_" + style, at, -side * PI / 2)
 			var face := ExtModels.fixture(body, "face_" + style, Vector3(0, 1.046, 0.081))
 			face.rotation.x = 0.56
@@ -159,6 +189,11 @@ func _carriage() -> void:
 		add_child(light)
 		car_lamps.append(light)
 	Geo.box(self, Vector3(0, 1.03, -6.77), Vector3(1.9, 2.06, 0.086), _iron, false)
+	if express:
+		_sign(Vector3(0, 1.96, -6.624), 1.832, tr("СТОП-КРАН"))
+		_lever("stop",tr("Потянуть стоп-кран"),Vector3(.46,1.21,-6.63))
+		Geo.box(self,Vector3(.46,1.23,-6.45),Vector3(.45,.063,.071),_red,false)
+		return
 	_sign(Vector3(0, 1.96, -6.624), 1.832, tr("БИЛЕТ НА ДВОИХ"))
 	_lever("stamp", tr("Пробить билет № 48"), Vector3(0.46, 1.21, -6.63))
 	_lever("tear", tr("Разорвать билет № 48"), Vector3(-0.46, 1.21, -6.63))
@@ -168,7 +203,47 @@ func _carriage() -> void:
 		Geo.fit_label(label, 0.715)
 
 
+func ticket(stamped: bool) -> void:
+	var ticket_root := Node3D.new()
+	add_child(ticket_root)
+	ticket_root.position = Vector3(0,1.42,-6.50)
+	var paper := ProcTex.flat(Color("f3dfa8"))
+	for i in [-1,1]:
+		var half := Geo.box(ticket_root,Vector3(i*.143,0,0),Vector3(.284,.18,.012),paper,false)
+		Geo.label(half, Vector3(0,.01,.01), "048", 0, 40, Color("451f14"), false, .0024)
+		if stamped:
+			Geo.sphere(half, Vector3(.10,.047,.006), .021, _iron)
+		elif i == 1:
+			var rip := create_tween().set_parallel()
+			rip.tween_property(half,"position",Vector3(.65,-.67,1.03),.9)
+			rip.tween_property(half,"rotation:z",-1.7,.9)
+	for i in passengers.size():
+		if stamped and i % 2 == 0:
+			passengers[i].get_parent().hide()
+
+
+func _glass() -> void:
+	var base := Vector3(-1.04,.04,-.73)
+	var clear := StandardMaterial3D.new()
+	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	clear.albedo_color = Color(.71,.95,1,.28)
+	Geo.cylinder(self,base + Vector3.UP*.13,.09,.26,clear)
+	Geo.cylinder(self,base + Vector3.UP*.096,.086,.19,ProcTex.flat(Color("6097ac")))
+	for rim in [true,false]:
+		var ring := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.outer_radius = .09 if rim else .082
+		torus.inner_radius = torus.outer_radius - .006
+		ring.mesh = torus
+		ring.material_override = ProcTex.emissive(Color("b0ecff"),1.1)
+		add_child(ring)
+		ring.position = base + Vector3.UP * (.26 if rim else .194)
+		if not rim:
+			_ripple = ring
+
+
 func _landing() -> void:
+	_glass()
 	_hall(1.94, 5.8, 3.25, "linoleum", "paint_wall")
 	for s in [-1, 1]:
 		Geo.box(self, Vector3(s * 1.91, 0.613, 0), Vector3(0.045, 1.226, 11.6), ProcTex.flat(Color("265851")), false)
@@ -201,7 +276,11 @@ func _landing() -> void:
 
 func animate(delta: float, p: Player) -> void:
 	_clock += delta
+	if _place == 6 and _pilot.visible:
+		_pilot.scale = Vector3.ONE * (0.79 + 0.21 * sin(_clock * 8))
 	if _place == 7:
+		for strip in _streaks:
+			strip.position.z = fposmod(strip.position.z + 10 + delta*8.6,20) - 10
 		var eyes := p.camera.global_position
 		for i in passengers.size():
 			var face := passengers[i]
@@ -211,7 +290,14 @@ func animate(delta: float, p: Player) -> void:
 			face.rotation.y = clampf(atan2(local.x, local.z), -1.19, 1.19) * k
 		for lamp in car_lamps:
 			lamp.light_energy = 0.07 if p.position.z < lamp.position.z - 1.6 else 1.88 + 0.09 * sin(_clock * 8.0)
-	elif _place == 8 and not _apparition and p.position.z < 0.78:
+	elif _place == 8:
+		_pulse += delta * 2.6
+		if _pulse >= 1.0 and p.velocity.length() > .5 and p.is_on_floor():
+			_pulse = .04
+		_ripple.visible = _pulse < 1
+		_ripple.scale = Vector3.ONE * minf(1, _pulse)
+		if _apparition or _clock < 7.5 or p.position.z >= .78:
+			return
 		_apparition = true
 		p.flicker(0.41)
 		witness.hide()

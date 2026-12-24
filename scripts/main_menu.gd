@@ -63,7 +63,9 @@ func _on_new_game() -> void:
 	Game.reset_story()
 	Meta.new_run()
 	Game.save_day(1)
-	_start(1)
+	menu.show_loading()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	get_tree().change_scene_to_file("res://scenes/before.tscn")
 
 
 func _start(d: int) -> void:

@@ -704,6 +704,7 @@ func _double() -> bool:
 		return false
 	var d := Double.new()
 	d.player = player
+	d._floor = level
 	main.add_child(d)
 	d.global_position = pos
 	Game.play_at(Sfx.click(), pos + Vector3(0, 1.8, 0), 0.0)

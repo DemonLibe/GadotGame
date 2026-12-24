@@ -40,6 +40,9 @@ var _anim: AnimationPlayer
 var _cfg: Dictionary = {}
 var _goal := Vector3.ZERO
 var _chasing := false
+var _recoil := 0.0
+var _flash_delay := 0.0
+var _rush := 0.0
 var _stride := 0.0
 var _trace := Vector3.ZERO
 var _noise_weight := 0.0
@@ -97,8 +100,12 @@ const HEIGHT := 2.15
 
 func _build_creature() -> Node3D:
 	var model := (load(MODEL) as PackedScene).instantiate() as Node3D
-	model.rotation.y = MODEL_YAW
+	var skeleton := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	# Ремни следуют за грудью, каска — за головой, включая клип броска.
 	add_child(model)
+	_gear(skeleton, "joint15", "broken_lamp")
+	_gear(skeleton, "joint3", "harness_08")
+	model.rotation.y = MODEL_YAW
 	var skin := ProcTex.model_skin("res://models/other/other_albedo.png", Color(0.72, 0.66, 0.64), 0.65)
 	skin.rim_enabled = true
 	skin.rim = 0.3
@@ -108,6 +115,21 @@ func _build_creature() -> Node3D:
 	model.scale = Vector3.ONE * (HEIGHT / 1.87)
 	_attack = "Jump"
 	return model
+
+
+func _gear(rig: Skeleton3D, bone: String, fixture: String) -> void:
+	var index := rig.find_bone(bone)
+	if index < 0:
+		return
+	var anchor := BoneAttachment3D.new()
+	rig.add_child(anchor)
+	anchor.bone_idx = index
+	var kit := ExtModels.fixture(anchor, fixture)
+	# Исходный скелет в сантиметрах, экспорт обвеса — в метрах.
+	var rest := rig.global_transform.basis * rig.get_bone_global_rest(index).basis
+	kit.basis = rest.inverse() * global_transform.basis * kit.basis
+	if bone == "joint15":
+		Geo.sphere(kit, Vector3(-.063,.12,.277),.028,ProcTex.emissive(Color("ff9637"),2.6))
 
 
 func _build_angler() -> Node3D:
@@ -174,6 +196,7 @@ func appear(pos: Vector3, new_mode: String, life: float) -> void:
 
 
 func hide_now() -> void:
+	_chasing = false
 	visible = false
 	if _voice:
 		_voice.stop()
@@ -208,7 +231,59 @@ func hunt(pos: Vector3, day: int) -> void:
 	_say(Sfx.stalker_roar())
 
 
-## Шум: если услышал — идёт туда.
+## Обвал. В открытом перегоне он держит след. Удар даёт время вырваться.
+func pursue(pos: Vector3) -> void:
+	hunt(pos, Game.FINAL_DAY)
+	mode = "pursuit"
+	_chasing = true
+	_recoil = 1.65
+	_flash_delay = 0.0
+	_rush = 11.0
+
+
+func _pursue(delta: float) -> void:
+	_recoil -= delta
+	_flash_delay -= delta
+	if _recoil > 0.0:
+		return
+	var target := player.global_position
+	var gap := global_position.distance_to(target)
+	var head := global_position + Vector3.UP * 1.55
+	if _flash_delay <= 0.0 and player.is_lighting(head):
+		_lit += delta
+		if _lit >= 0.55:
+			_recoil = 2.6
+			_flash_delay = 12.0
+			_anim.play(IDLE, 0.16)
+			_say(Sfx.stalker_roar())
+			_lit = 0.0
+			return
+	else:
+		_lit = 0.0
+	if player.hiding and gap < 2.6:
+		_heard = move_toward(_heard, 0.0 if player.holding_breath else 2.0, delta)
+		if _heard < LISTEN_TOLERANCE:
+			_anim.play(IDLE, 0.2)
+			return
+		player.exit_hide()
+		_heard = 0.0
+	if gap < CATCH_RANGE and not player.hiding and player.is_looking_at(head, -1.0):
+		_recoil = 3.8
+		_anim.play(_attack, 0.1)
+		Game.play_ui(Sfx.sting(), -4.0)
+		player.take_damage(42.0)
+		return
+	# Слышно вдох перед броском. Между рывками можно идти и восстановить силы.
+	_rush -= delta
+	if _rush <= 0.0:
+		_rush += 19.0
+		_say(Sfx.stalker_roar())
+	var burst := _rush <= 17.7 and _rush >= 12.9
+	var speed := 4.5 if burst else lerpf(2.24, 4.65, smoothstep(13.0, 39.0, gap))
+	_goal = target
+	_move_to_goal(delta, speed)
+
+
 func _on_noise(pos: Vector3, radius: float) -> void:
 	if mode != "hunt" or (_chasing and _unseen < 0.25):
 		return
@@ -233,7 +308,7 @@ func _say(stream: AudioStream) -> void:
 
 
 func is_chasing() -> bool:
-	return mode == "hunt" and _chasing
+	return mode in ["hunt", "pursuit"] and _chasing
 
 
 func player_hid_during_hunt() -> bool:
@@ -251,6 +326,9 @@ func _face_player() -> void:
 
 func _process(delta: float) -> void:
 	if not visible or player == null:
+		return
+	if mode == "pursuit":
+		_pursue(delta)
 		return
 	if mode == "hunt":
 		_hunt_update(delta)
@@ -389,15 +467,18 @@ func _hunt_update(delta: float) -> void:
 	if dist < CATCH_RANGE and sees:
 		_catch()
 		return
-	# Шаг к цели по проходам (через развилку, если цель в другой штольне).
+	var speed := float(_cfg["run"] if _chasing else _cfg["walk"]) * speed_k
+	if player.riding and dist < 23 and absf(player.riding.speed) > 3.0:
+		speed = maxf(speed, minf(absf(player.riding.speed) + 1.2, 7.8) * speed_k)
+	_move_to_goal(delta, speed)
+
+
+func _move_to_goal(delta: float, speed: float) -> void:
 	var target := _goal
 	if level:
 		target = level.next_waypoint(global_position, _goal)
 	var go := target - global_position
 	go.y = 0.0
-	var speed := float(_cfg["run"] if _chasing else _cfg["walk"]) * speed_k
-	if player.riding and dist < 23 and absf(player.riding.speed) > 3.0:
-		speed = maxf(speed, minf(absf(player.riding.speed) + 1.2, 7.8) * speed_k)
 	if go.length() > 0.3:
 		var step := go.normalized() * minf(speed * delta, go.length())
 		var before := global_position

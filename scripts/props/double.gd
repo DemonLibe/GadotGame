@@ -3,7 +3,7 @@ extends Node3D
 ## Двойник (4–5 и 7 смены): далеко в тоннеле стоит обходчик в каске и светит налобником прямо в глаза.
 ## Подойдёшь ближе — фонарь гаснет, и там никого. Только каска на полу.
 
-const VANISH_DIST := 15.0
+const VANISH_DIST := 4.5
 const LIFE := 14.0
 
 var player: Player
@@ -11,6 +11,12 @@ var headlamp_on := true
 var _life := LIFE
 var _lamp: SpotLight3D
 var _gone := false
+var _away := 0.0
+var _watch := 0.0
+var _copied := false
+var _foot := 0.0
+var _steps := 0
+var _floor: Level
 var _glass: MeshInstance3D
 var _helmet := Node3D.new()
 var _skel: Skeleton3D
@@ -171,13 +177,49 @@ func _process(delta: float) -> void:
 		_breathe(delta)
 	if _gone or player == null:
 		return
-	# Смотрит и светит на обходчика.
+	if not is_instance_valid(player) or not is_visible_in_tree():
+		return
 	var p := player.global_position
-	look_at(Vector3(p.x, global_position.y, p.z), Vector3.UP)
+	var gap := global_position.distance_to(p)
+	if gap < VANISH_DIST or _life <= 0.0:
+		_vanish()
+		return
+	var direction := (p - global_position).slide(Vector3.UP)
+	if direction.is_zero_approx():
+		return
+	look_at(global_position + direction, Vector3.UP)
 	_lamp.look_at(player.camera.global_position, Vector3.UP)
 	_life -= delta
-	if global_position.distance_to(p) < VANISH_DIST or _life <= 0.0:
+	var eye := global_position + Vector3.UP * 1.48
+	var watched := player.is_looking_at(eye, 0.66)
+	_watch = _watch + delta if watched else 0.0
+	_away = 0.0 if watched else _away + delta
+	if not _copied and (_watch > 1.1 or _away > 2.0):
+		_copied = true
+		var pattern := create_tween()
+		for i in (4 if Game.answered_door else 3):
+			if i > 0:
+				pattern.tween_interval(Game.knock[i - 1] if i < 3 else 0.85)
+			pattern.tween_callback(_imitate.bind(i == 3))
+	if _copied and player.is_lighting(eye) and _watch > 2.6:
 		_vanish()
+		return
+	if _away > 0.45 and _floor and gap < 37 and _steps < 9:
+		# Только по доступному проходу. Не перескакиваем за спину через стену.
+		var step := (_floor.next_waypoint(global_position, p) - global_position).slide(Vector3.UP).limit_length(delta * 2.6)
+		if _floor.is_walkable(global_position + step):
+			global_position += step
+			_foot += step.length()
+			if _foot >= 1.12:
+				_foot -= 1.12
+				_steps += 1
+				Game.play_at(ShiftScore.effect("footfall"), global_position, -3.0)
+
+
+func _imitate(fourth: bool) -> void:
+	Game.play_at(Sfx.door_tap(fourth), global_position + Vector3.UP * 1.4)
+	_lamp.light_energy = 11
+	create_tween().tween_property(_lamp, "light_energy", 6.0, 0.19)
 
 
 func _vanish() -> void:

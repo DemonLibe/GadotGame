@@ -78,11 +78,11 @@ func _run() -> void:
 	_check(not main.busy, "Открыта запертая дверь")
 	await _press("power", 1.48, -4.78)
 	await _press("door", 0, -13.1)
-	await create_timer(1.7).timeout
+	await _arrive()
 	await _press("list", -0.6, -0.79)
 	await _press("mask", 0.6, -0.79)
 	await _press("door", 0, -5.24)
-	await create_timer(1.7).timeout
+	await _arrive()
 	_check(main.mask_on and main._visor.visible, "Маска")
 	_check(main.place == 6 and game.read_episode().place == 6, "Архив и контрольная точка")
 	await _press("film", 1.1, -0.75)
@@ -95,7 +95,7 @@ func _run() -> void:
 	await _press("lamp", 0.06, -0.75)
 	_check(main.ready_to_leave, "Питание шлюза")
 	await _press("door", 0, -4.5)
-	await create_timer(1.7).timeout
+	await _arrive()
 	_check(main.place == 2, "Выход в насосную")
 	player.hold("map")
 	_check(player.held() != "map", "В архиве оказалась карта основной смены")
@@ -108,12 +108,14 @@ func _run() -> void:
 	Input.action_release("move_forward")
 	Input.action_release("run")
 	_check(main._drag > 0.0, "Тень не реагирует на бег")
-	await create_timer(1.5).timeout
+	await _press("pump", -2.44, 2.1)
+	_check(main.room.points.has("pump"), "Тень не держит игрока")
+	await create_timer(3.0).timeout
 	_check(main._drag <= 0.0 and main._wake == 0.0, "Не отпускает тень")
 	await _press("pump", -2.44, 2.1)
 	await create_timer(4.5).timeout
 	await _press("door", 0, -10.28)
-	await create_timer(1.7).timeout
+	await _arrive()
 	_check(player.duct, "Воздуховод")
 	await _press("stop", 0, 0.97)
 	await create_timer(1.6).timeout
@@ -131,11 +133,11 @@ func _run() -> void:
 	await create_timer(0.7).timeout
 	_check(main.place == 7, "Посадка в вагон")
 	await _press("tear", -0.12, -4.84)
-	await create_timer(1.2).timeout
+	await _arrive()
 	_check(main.place == 8 and not main.stamped, "Лестничная площадка")
 	await _press("post", -0.11, 0)
 	await _press("door", 0, -3.84)
-	await create_timer(1.65).timeout
+	await _arrive()
 	_check(main.place == 5, "Квартира")
 	_check(main.room.flat.empty_bed.visible and not main.room.flat.bed.visible, "На кровати уже спят")
 	await _press("knock", 0, -3.22)
@@ -172,8 +174,11 @@ func _run() -> void:
 	await _press("film", 1.12, -0.75)
 	_check(main.photo and not main.room.screen.visible, "Не забран снимок")
 	main._load_place(7)
+	main._rhythm = Vector2(.76,.38)
+	main._visitor = true
+	main._prior = "report"
 	await _press("stamp", 0.12, -4.84)
-	await create_timer(1.2).timeout
+	await _arrive()
 	main.queue_free()
 	await process_frame
 	await process_frame
@@ -200,12 +205,15 @@ func _run() -> void:
 	current_scene = main
 	player = main.player
 	_check(main.place == 8 and main.photo and main.stamped, "Потерян билет при загрузке")
+	_check(main._visitor and main._prior == "report" and main._rhythm.is_equal_approx(Vector2(.76,.38)), "Сбилась запись камеры")
 	await _press("post", -0.11, 0)
 	await _press("door", 0, -3.84)
-	await create_timer(1.65).timeout
+	await _arrive()
 	await _press("knock", 0, -3.22)
 	await create_timer(main._pattern_time + 8.4).timeout
 	_check(main.ending == "released", "Третья развязка")
+	await create_timer(1.5).timeout
+	_check(not player.input_locked and player.position.z > 3.0, "После возврата билета нельзя оглядеться")
 	_check(before == FileAccess.get_file_as_bytes(game.SAVE_PATH), "Изменилось сохранение")
 	main.queue_free()
 	for i in 26:
@@ -213,3 +221,11 @@ func _run() -> void:
 		OS.delay_msec(15)
 	print("CHANNEL FAILED" if failed else "CHANNEL OK")
 	quit(1 if failed else 0)
+
+
+func _arrive() -> void:
+	for i in 450:
+		if not main.busy:
+			return
+		await process_frame
+	_check(false, "Переход между комнатами")

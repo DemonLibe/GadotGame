@@ -98,7 +98,7 @@ func radio_pressed(day: int) -> void:
 			Game.write_foreign(tr("Приём. Восьмой на месте. А ты кто?"))
 		return
 	if channel == 47 and collapse_mode:
-		Game.say(tr("Для доклада выбери канал 08 клавишей T."), Game.SYSTEM)
+		Game.say(tr("47 · Лестница свободна. На 08 уже передают твой голос."), Game.WHISPER)
 		return
 	if collapse_mode:
 		collapse_mode = false

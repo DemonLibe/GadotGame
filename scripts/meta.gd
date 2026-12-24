@@ -17,8 +17,8 @@ const TASK_PAY := {
 	"knock": 35, "door": 0, "phone": 0, "threshold": 0, "platform": 70, "token": 90, "valves": 60, "relay": 60, "cartpush": 50, "photo": 50,
 	"fuse": 50, "cable": 50, "water": 50, "filters": 40, "webs": 40, "sensor": 40,
 }
-const PAY_SHIFT := 100    # за закрытую смену…
-const PAY_SHIFT_PER_DAY := 40  # …и сверху за каждую следующую: чем глубже, тем дороже
+const PAY_SHIFT := 560    # за закрытую смену…
+const PAY_SHIFT_PER_DAY := 70  # …и сверху за каждую следующую: чем глубже, тем дороже
 const PAY_FIND := 100     # за находку
 const PAY_NOTE := 25      # за впервые прочитанную записку
 ## Перевод на операцию — не больше стольких рублей за смену (почта принимает раз в смену).

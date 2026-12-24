@@ -2,7 +2,7 @@ class_name Level
 extends Node3D
 ## Геометрия «Пролетарской»: комната с люком наверху → шахта с лестницей (40 м) → станция на одну вагонетку
 ## (это всё постоянное) → сеть тоннелей, которая каждую смену собирается заново по своему зерну:
-## основной тоннель из чугунных тюбингов (около 2,5 км до решётки), 10–15 служебных штолен под острым углом,
+## основной тоннель из чугунных тюбингов (825–925 м до решётки), 6–9 служебных штолен под острым углом,
 ## у части штолен — свои ответвления, служебные комнаты, генераторные с резервными дизелями и пролом в старую линию.
 
 const FLOOR_Y := -15.0       # пол станции и тоннеля
@@ -43,10 +43,11 @@ const GEN_KIND := {"theme": "genroom", "w": 4.4, "d": 4.0, "h": 3.0, "wall": "co
 const OLD_TUN_Z1 := -372.5
 const OLD_GRATE_Z := -323.0
 ## Размер сети: основной тоннель до решётки, число штолен, их длина, ответвления.
-const TRUNK_LEN := Vector2(2250.0, 2600.0)
-const BRANCH_COUNT := Vector2i(10, 15)
-const BRANCH_LEN := Vector2(60.0, 180.0)
-const SUB_LEN := Vector2(30.0, 90.0)
+const FLOOR_DISTANCE := 5.0 * PICKET_STEP
+const TRUNK_LEN := Vector2(825.0, 925.0)
+const BRANCH_COUNT := Vector2i(7, 9)
+const BRANCH_LEN := Vector2(54.0, 98.0)
+const SUB_LEN := Vector2(25.0, 54.0)
 const CLEAR := 10.0          # минимальный зазор между осями непересекающихся проходов
 
 const OLD_BREACH_W := 2.2        # ширина пролома в старую линию
@@ -157,7 +158,15 @@ func generate_network(seed_value: int, last_shift := false) -> void:
 	_holes.clear()
 	_plug = null
 	hidden_open = false
-	_plan(last_shift)
+	# Сохраняем те же сюжетные точки даже на коротком перегоне.
+	for attempt in 24:
+		_plan(last_shift)
+		if _valid_plan(last_shift):
+			break
+	if not _valid_plan(last_shift):
+		# Резервный маршрут для обоих размеров тоннеля.
+		rng.seed = 1
+		_plan(last_shift)
 	_into = net
 	_build_main_tunnel()
 	for i in BRANCHES.size():
@@ -186,9 +195,24 @@ static func map_z(z: float) -> float:
 	return GRATE_Z + (z - OLD_GRATE_Z)
 
 
+func _valid_plan(last_shift: bool) -> bool:
+	var mains := 0
+	var stories := 0
+	var plants := 0
+	for room in SIDE_ROOMS:
+		if room.story >= 0:
+			stories += 1
+		if room.gen:
+			plants += 1
+	for branch in BRANCHES:
+		if branch.parent < 0:
+			mains += 1
+	return stories == 3 and plants == 3 and mains >= (3 if last_shift else 6)
+
+
 func _plan(last_shift: bool) -> void:
-	# За последние четыре этажа лифт проезжает 48 пикетов. Штольни по-прежнему меняются.
-	var length := 48.0 * PICKET_STEP if last_shift else rng.randf_range(TRUNK_LEN.x, TRUNK_LEN.y)
+	# Четыре этажа по пять пикетов. Штольни по-прежнему меняются.
+	var length := 4.0 * FLOOR_DISTANCE if last_shift else rng.randf_range(TRUNK_LEN.x, TRUNK_LEN.y)
 	GRATE_Z = TUN_Z0 - length
 	TUN_Z1 = GRATE_Z + (OLD_TUN_Z1 - OLD_GRATE_Z)
 	METRO_Z1 = TUN_Z1 - 52.5
@@ -196,7 +220,7 @@ func _plan(last_shift: bool) -> void:
 	SIDE_ROOMS = []
 	_obstacles = []
 	_forbidden = []
-	var trunk_used: Array = []  # занятые участки основного тоннеля [верх, низ]
+	var trunk_used: Array = [[-118.0, -129.0], [-171.0, -181.0], [-143.0, -151.0]]  # занятые участки основного тоннеля [верх, низ]
 	# Пролом в старую линию — там же, где по старой схеме (у пятой части пути), чуть гуляет.
 	OLD_BREACH_Z = snappedf(map_z(-110.0) + rng.randf_range(-20.0, 20.0), 0.5)
 	BREACH_PK = int(round((TUN_Z0 - OLD_BREACH_Z) / PICKET_STEP))
@@ -211,7 +235,7 @@ func _plan(last_shift: bool) -> void:
 	for g in gens:
 		var f := (g + 0.6) / float(gens)
 		plans.append([f - 0.12, minf(f + 0.05, 0.97), GEN_KIND, true])
-	for k in rng.randi_range(3, 5):
+	for k in (1 if last_shift else rng.randi_range(2, 4)):
 		plans.append([0.05, 0.97, ROOM_KINDS[rng.randi_range(0, ROOM_KINDS.size() - 1)], false])
 	for pn in plans.size():
 		var pl: Array = plans[pn]

@@ -120,15 +120,6 @@ const PHONE_CALLS := {
 	7: [["m_phone_7", "Папа... Ты уже три дня дома. Но это не ты. Он не разговаривает. Он только смотрит."]],
 }
 
-## Страницы в вагоне и за дверью. В последнем случае текст зависит от того, кого впустили.
-const DIARY := [["Забытая тетрадь  /  03:40", "Вагон пустой. В каждом окне отражаюсь я. В последнем окне я сижу на полу, хотя еду стоя.\n\nКогда поезд тронулся, тот, на полу, остался на месте. Только тогда я разглядел за его спиной зелёную дверь."],
-	["04:05  /  Список остановок", "Кухня.\nВанная.\nКухня.\nДетская.\n\nНа каждой остановке за стеклом на секунду зажигается свет. Жена спит в кресле, в пальто. У Машиной кровати кто-то сидит.\n\nОн читает ей вслух то, что я сейчас пишу."],
-	["04:12  /  Объявление", "«Осторожно, двери открываются».\n\nСказано моим голосом. Я зажал рот ладонью. Из динамика тоже стало глуше."],
-	["", "", "scrawl"]]
-const HOME_DIARY := [["На обороте письма", "Сижу на коврике. Под дверью ползёт синий карандаш. Потом листок из тетради.\n\n«У тебя опять развязался».\n\nСмотрю на ботинки. Точно. Пока завязываю, щёлкает замок. Я впервые за эту неделю даю ей самой открыть дверь."],
-	["Утро", "Маша забралась в машину, прижала ладонь к стеклу и велела повернуть налево.\n\nВ зеркале заднего вида я ещё долго видел нашу площадку. С четвёртого этажа. Изнутри.\n\nПотом она сказала, что я пропустил поворот, и я перестал смотреть."]]
-const HOME_VISITOR := ["В прихожей", "Пока мы одевались, из кухни принесли мой шарф. Рука подержала его на весу и аккуратно повесила на крючок.\n\nМаша сказала «спасибо». Я ничего не сказал."]
-const HOME_SPRING := ["Апрель", "После операции она впервые обогнала меня от лифта до квартиры.\n\nУ двери остановилась. Дождалась меня. Мы вошли вместе."]
 
 const DAY_SUBTITLES := ["", "Ключ 08", "Вторая подпись", "С той стороны", "Дубликат", "Назови адрес", "Лестничная площадка", "Пока ты ждёшь"]
 const DAY_THOUGHTS := ["",
@@ -179,6 +170,7 @@ var pump: TaskDevice
 var _reported := false   # в финале доложил диспетчеру, где он
 var _station_t := 0.0
 var _call_t := 0.0
+var curtain: Node3D
 var busy := false
 var collapsing := false
 var _rumble_t := 0.0
@@ -360,6 +352,8 @@ func _process(delta: float) -> void:
 	if _loc_t <= 0.0:
 		_loc_t = 0.4
 		hud.set_location(_location_text())
+	if curtain and not _smoke and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		_pause()
 	if busy or _smoke:
 		return
 	# Сорвался в шахту.
@@ -382,12 +376,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_main_menu()
 		else:
 			_pause()
+	elif Game.ended and event.is_action_pressed("interact"):
+		Game.resume_archive = not Game.read_episode().is_empty()
+		get_tree().change_scene_to_file("res://scenes/archive.tscn")
 	elif Game.ended and event.is_action_pressed("restart"):
 		Meta.new_run()
 		Game.reset_story()
 		Game.save_day(1)
 		Game.pending_day = 1
-		get_tree().reload_current_scene()
+		get_tree().change_scene_to_file("res://scenes/before.tscn")
 
 
 func _setup_environment() -> void:
@@ -430,11 +427,13 @@ func _begin(d: int) -> void:
 
 
 func _pause() -> void:
-	if state != "playing" or busy:
+	if state != "playing" or (busy and not curtain):
 		return
 	if surveillance.active:
 		surveillance.close()
 	state = "paused"
+	if curtain:
+		curtain._ui.hide()
 	hud.visible = false  # меню паузы — без интерфейса и субтитров поверх
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -442,6 +441,8 @@ func _pause() -> void:
 
 
 func _on_resume() -> void:
+	if curtain:
+		curtain._ui.show()
 	hud.visible = true
 	menu.hide_all()
 	get_tree().paused = false
@@ -843,6 +844,7 @@ func _make_spots() -> void:
 	var tunnels: Array = [-1]
 	for i in Level.BRANCHES.size():
 		tunnels.append(i)
+	# Даже при неудачном броске фильтры и задвижки доступны до ограждения смены 2.
 	var vent_n := 2
 	for t in tunnels:
 		if t == level.hidden_branch:
@@ -872,6 +874,16 @@ func _make_spots() -> void:
 				WEB_SPOTS.append([t, a])
 				last_web = along + rng.randf_range(0.0, 25.0)
 			along += rng.randf_range(7.0, 11.0)
+	var early := VENT_SPOTS.filter(func(s): return s[0] == -1 and s[2] > DAY_LIMIT_Z[2]).size()
+	for spot in WALL_TASK_SPOTS.duplicate():
+		if early >= 2:
+			break
+		if spot[0] == -1 and spot[2] > DAY_LIMIT_Z[2]:
+			VENT_SPOTS.append([spot[0], spot[1], spot[2], tr("В-%d") % vent_n])
+			WALL_TASK_SPOTS.erase(spot)
+			CABLE_SPOTS.erase([spot[1], spot[2]])
+			vent_n += 1
+			early += 1
 	# Паутина — от станции вглубь (по глубине корня), чтобы раскладка шла по порядку.
 	WEB_SPOTS.sort_custom(func(x, y): return _depth_of(x[0], x[1]) < _depth_of(y[0], y[1]))
 	# Кабель третьей смены искрит там, куда в третью смену можно дойти.
@@ -1102,6 +1114,8 @@ func start_day(d: int, retry := false) -> void:
 		Game.say(DAY_THOUGHTS[d], Game.THOUGHT, 6.0)
 		if d <= Game.FINAL_DAY:
 			Game.say(tr("На столе шипит рация — диспетчер ждёт."), Game.SYSTEM, 3.5)
+		if d in [2,6,7] and not Meta.operation_paid():
+			Game.say(tr("Снабжение принимает переводы для Маши. Осталось собрать %d ₽.") % (Meta.OPERATION_COST - Meta.savings), Game.SYSTEM, 4.5)
 		if d == 5:
 			Game.say(tr("На втором пути загорелся сигнал. Вход в вестибюль за лестницей."), Game.SYSTEM, 5.0)
 		if d == 1:
@@ -1360,8 +1374,9 @@ func ending() -> void:
 		return
 	collapsing = true
 	Game.tasks.clear()
-	Game.add_task("escape", tr("К лестнице. Рация (4, ЛКМ) выдаст, где я"), 1)
+	Game.add_task("escape", tr("Вернуться к лестнице. Диспетчер вызывает на 08."), 1)
 	stalker.hide_now()
+	stalker.pursue(Vector3(Level.TUN_CX, Level.FLOOR_Y, Level.GRATE_Z - 46.0))
 	Game.play_ui(Sfx.rumble(), 0.0)
 	player.flicker(0.8)
 	Game.say(tr("Обвал вскрыл вентшахту. Чувствуешь сквозняк? Беги к лестнице!"), Game.SYSTEM, 5.0)
@@ -1373,7 +1388,7 @@ func ending() -> void:
 	if Game.notes_count() >= Game.NOTES_TOTAL:
 		signal_story.create_tween().tween_callback(func():
 			if collapsing:
-				Game.say(tr("Девять листков сложились в чертёж. Засов справа у решётки, со стороны тупика."), Game.WHISPER, 5.0)).set_delay(4.0)
+				Game.say(tr("Девять листков сложились в чертёж. На нём решётка и моя подпись."), Game.WHISPER, 5.0)).set_delay(4.0)
 
 
 ## Обвал во время бегства: камни с потолка, тряска, гул, диспетчер требует доклада.
@@ -1400,10 +1415,13 @@ func _update_collapse(delta: float) -> void:
 			_drop_rock(p + Vector3(randf_range(-1.4, 1.4), 0, randf_range(-6.0, 4.0)))
 	# Наверху — выбрался.
 	if p.y > Level.ROOM_Y - 1.0 and not player.climbing:
+		stalker.hide_now()
 		_ending_climb()
 		return
 	if not below or p.z < -47.0:
 		return
+	if stalker.mode == "pursuit":
+		stalker.hide_now()
 	# У станции: кто доложил — того уже ждут. Кто промолчал — у того есть минута на лестницу.
 	if _reported:
 		_final_scene()
@@ -1458,12 +1476,7 @@ func _final_scene() -> void:
 	hud.set_ingame(false)
 	stalker.hide_now()
 	await get_tree().create_timer(2.5).timeout
-	await _newspaper("A")
-	ambience.silence(9.0)
-	await signal_story.play_pattern(player.global_position + Vector3.UP).finished
-	await get_tree().create_timer(1.0).timeout
-	Game.play_ui(Sfx.door_tap(true), -4.0)
-	await get_tree().create_timer(1.3).timeout
+	await _play_final("report")
 	Achievements.unlock("ending1")
 	_finish(tr("Концовка 1 из 4 — «Доклад принят»"))
 
@@ -1471,6 +1484,7 @@ func _final_scene() -> void:
 ## Не доложил и выбрался наверх: в журнале — запись его почерком. Дальше — шестая и седьмая смены
 ## и концовка 2 (вагон метро за проломом, см. ending_metro).
 func _ending_climb() -> void:
+	Meta.pay_once("shift", Meta.shift_pay(Game.day), tr("смена закрыта"))
 	collapsing = false
 	busy = true
 	dispatcher.collapse_mode = false
@@ -1501,21 +1515,18 @@ func _ending_seal() -> void:
 	dispatcher.collapse_mode = false
 	dispatcher.stop()
 	player.extra_shake = 0.0
+	stalker.hide_now()
 	player.input_locked = true
 	level.set_grate_open(false)
 	Game.play_at(Sfx.clank(), Vector3(Level.TUN_CX, Level.FLOOR_Y + 1.2, Level.GRATE_Z), 4.0)
 	Game.say(tr("Щёлкнул засов. Грохот стих. Стало тихо... впервые за пять ночей — тихо."), Game.THOUGHT, 5.0)
-	await get_tree().create_timer(4.0).timeout
-	await hud.fade_to(1.0, 4.0).finished
-	hud.set_ingame(false)
-	hud.show_title(tr("ИЗНУТРИ БЫЛО ТИШЕ"), "", 3.0)
-	await get_tree().create_timer(4.5).timeout
-	await _newspaper("C")
+	await hud.fade_to(1.0, 1.8).finished
+	await _play_final("seal")
 	Achievements.unlock("ending3")
 	_finish(tr("Концовка 3 из 4 — «Изнутри»"))
 
 
-## Концовка 2 (седьмая смена): сел в вагон за проломом — поезд трогается. Потом дневник.
+## Концовка 2 (седьмая смена): сел в вагон за проломом — поезд трогается. Голос из динамика.
 func ending_metro() -> void:
 	if busy:
 		return
@@ -1539,33 +1550,44 @@ func ending_metro() -> void:
 	Game.play_ui(Sfx.rumble(), 0.0)
 	var tw := create_tween()
 	tw.tween_property(train, "pitch_scale", 0.8, 6.0)
-	await get_tree().create_timer(3.0).timeout
-	Game.play_ui(Sfx.rumble(), -4.0)
-	await get_tree().create_timer(3.0).timeout
-	var fade := create_tween()
-	fade.tween_property(train, "volume_db", -40.0, 2.0)
-	fade.tween_callback(train.queue_free)
-	hud.show_diary(DIARY)
-	await hud.diary_closed
+	await _play_final("train")
+	train.queue_free()
 	Achievements.unlock("ending2")
 	_finish(tr("Концовка 2 из 4 — «Последний поезд»"))
 
 
-func _newspaper(variant: String) -> void:
-	hud.show_newspaper(variant)
-	await hud.newspaper_closed
-	await get_tree().create_timer(1.0).timeout
+func _play_final(branch: String) -> void:
+	dispatcher.stop()
+	hud.clear_messages()
+	hud.set_ingame(false)
+	player.input_locked = true
+	for n in get_tree().get_nodes_in_group("biters"):
+		n.queue_free()
+	curtain = preload("res://scripts/channel/curtain.gd").new()
+	curtain.position = Vector3(0,200,0)
+	curtain.branch = branch
+	Game.outcome = branch
+	add_child(curtain)
+	hud.fade_to(0.0,.62)
+	if branch == "report":
+		signal_story.play_pattern(curtain.flat.worker.global_position + Vector3.UP)
+	await curtain.finished
+	await hud.fade_to(1.0,.7).finished
+	player.camera.current = true
+	curtain.queue_free()
+	curtain = null
 
 
 func _finish(which: String) -> void:
 	Game.ended = true
+	Game.trace_channel()
 	# Архив после титров должен помнить выбор у двери и ритм этой игры.
 	# Историю очистит явный запуск новой игры.
 	Game.save_day(1, false)
 	hud.set_black()
 	var masha := tr("Деньги на операцию Маши отложены. Хватило.") if Meta.operation_paid() \
 		else tr("На операцию Маши отложено %d из %d ₽.") % [Meta.savings, Meta.OPERATION_COST]
-	hud.show_title("HOPE LIGHT", which + "\n\n" + masha + tr("\n\nСпасибо за игру.\nR — новая игра     Esc — в меню"), 0.0)
+	hud.show_title("HOPE LIGHT", which + "\n\n" + masha + "\n\n" + tr("E — смена 08     R — новая игра     Esc — в меню"), 0.0)
 
 
 ## Концовка 4: ждать у двери вместо того, чтобы зайти в вагон.
@@ -1582,15 +1604,7 @@ func ending_home() -> void:
 	Game.play_at(Sfx.unlock(), signal_story.door.global_position + Vector3.UP, -3.0)
 	await hud.fade_to(1.0, 2.0).finished
 	phone.play_voice("m_morning")
-	hud.show_title("04:12", tr("— Пап, у тебя опять спина затекла?"), 4.0)
-	await get_tree().create_timer(5.5).timeout
-	var pages := HOME_DIARY.duplicate()
-	if Game.answered_door:
-		pages.insert(1, HOME_VISITOR)
-	if Meta.operation_paid():
-		pages.append(HOME_SPRING)
-	hud.show_diary(pages)
-	await hud.diary_closed
+	await _play_final("home")
 	Achievements.unlock("home")
 	_finish(tr("Концовка 4 из 4 — «По эту сторону»"))
 
@@ -1646,7 +1660,9 @@ func _spawn_webs(d: int) -> void:
 	var open: Array = WEB_SPOTS.filter(func(sp): return _reachable(sp[0], sp[1]))
 	var count: int = mini(int(_budget.get("webs", WEBS_PER_DAY[mini(d, WEBS_PER_DAY.size() - 1)])), open.size())
 	if d == 1:
-		count = mini(2, open.size())
+		# Два свободных участка в первом перегоне. Дрезина остаётся за ними.
+		open = [[-1, -87.0], [-1, -147.0]]
+		count = 2
 	for k in count:
 		var spot: Array = open[k if d == 1 else int(float(k) * open.size() / count)]
 		spawn_block_web(spot[0], spot[1])
@@ -2390,6 +2406,25 @@ func _count_pickups(kind: String) -> int:
 	return n
 
 
+func _smoke_final(branch: String, actions: Array) -> void:
+	for i in 200:
+		if curtain:
+			break
+		await get_tree().create_timer(.1).timeout
+	if not curtain or curtain.branch != branch or not curtain.player.camera.current:
+		print("SMOKE FAIL: ", branch)
+		_smoke_bad = true
+		return
+	await get_tree().create_timer(2.0).timeout
+	for id in actions:
+		curtain._use(id)
+		await get_tree().process_frame
+	await get_tree().create_timer(5.2).timeout
+	if not Game.ended or curtain:
+		print("SMOKE FAIL: ", branch, " exit")
+		_smoke_bad = true
+
+
 func _smoke_test() -> void:
 	state = "playing"
 	hud.set_ingame(true)
@@ -2400,7 +2435,7 @@ func _smoke_test() -> void:
 		if hatch.is_open != (d > Game.FINAL_DAY):
 			_smoke_bad = true
 			print("SMOKE FAIL: доступ к люку в смену ", d, " — текущая ", Game.day, ", рация ", player.has_radio, ", задание ", Game.has_open_task("radio"))
-		if d == Game.LAST_DAY and Level.TUN_Z0 - Level.GRATE_Z != 48.0 * Level.PICKET_STEP:
+		if d == Game.LAST_DAY and Level.TUN_Z0 - Level.GRATE_Z != 4.0 * Level.FLOOR_DISTANCE:
 			_smoke_bad = true
 			print("SMOKE FAIL: длина последнего перегона")
 		if d == 1:
@@ -2796,15 +2831,13 @@ func _smoke_test() -> void:
 	await get_tree().create_timer(1.0).timeout
 	player.global_position = Vector3(Level.TUN_CX, Level.FLOOR_Y + 0.1, Level.GRATE_Z - 28.0)
 	await get_tree().create_timer(1.5).timeout
-	# Концовка 1: доклад, газета и последний стук.
+	# Концовка 1: доклад, подмена в квартире.
 	dispatcher.radio_pressed(5)
 	if not _reported:
 		print("SMOKE FAIL: доклад при обвале")
 		_smoke_bad = true
 	player.global_position = Vector3(Level.TUN_CX, Level.FLOOR_Y + 0.1, -45.0)
-	await get_tree().create_timer(6.0).timeout
-	hud.close_newspaper()
-	await get_tree().create_timer(7.0).timeout
+	await _smoke_final("report", ["shoulder"])
 	# Генерация сети: на разных зёрнах — длина, штольни, сюжетные комнаты на своих глубинах, генераторные.
 	var net_ok := true
 	for k in 12:
@@ -2825,8 +2858,8 @@ func _smoke_test() -> void:
 		for r in level.story_rooms:
 			stories[r] = true
 		var z0: float = (level.rooms[level.story_rooms[0]]["center"] as Vector3).z
-		var good := prim >= 8 and trunk > 2000.0 and stories.size() == 6 and level.gen_rooms.size() >= 3 \
-			and z0 > float(DAY_LIMIT_Z[1]) and reserves.size() == level.gen_rooms.size() and VENT_SPOTS.size() > 15
+		var good := prim >= 6 and trunk >= Level.TRUNK_LEN.x and trunk <= Level.TRUNK_LEN.y and stories.size() == 6 and level.gen_rooms.size() >= 3 \
+			and z0 > float(DAY_LIMIT_Z[1]) and reserves.size() == level.gen_rooms.size() and VENT_SPOTS.size() >= 3 and WEB_SPOTS.size() >= 4
 		if not good:
 			print("SMOKE FAIL: сеть %d — штолен %d, длина %d, сюжетных комнат %d, генераторных %d, вентблоков %d" % [k, prim, trunk,
 				stories.size(), level.gen_rooms.size(), VENT_SPOTS.size()])
@@ -2846,9 +2879,7 @@ func _smoke_test() -> void:
 		if lock:
 			lock.get_prompt(player)
 			lock.interact(player)
-	await get_tree().create_timer(14.0).timeout
-	hud.close_newspaper()
-	await get_tree().create_timer(1.5).timeout
+	await _smoke_final("seal", ["key"])
 	ok = ok and Game.ended
 	# Концовка 2: не доложил, поднялся наверх → шестая смена (телефон и глазок) → седьмая (вагон метро).
 	start_day(5)
@@ -2895,10 +2926,7 @@ func _smoke_test() -> void:
 		if car:
 			car.get_prompt(player)
 			car.interact(player)
-	await get_tree().create_timer(12.0).timeout
-	for i in DIARY.size():
-		hud.next_diary_page()
-	await get_tree().create_timer(1.0).timeout
+	await _smoke_final("train", ["book","stop"])
 	ok = ok and Game.ended
 	# Четвёртый исход: не открывать дверь и не садиться в вагон.
 	Game.answered_door = true
@@ -2907,15 +2935,9 @@ func _smoke_test() -> void:
 	player.global_position = signal_story.door.global_position + signal_story.door.basis.z * 1.1 + Vector3.UP * 0.05
 	player.flashlight_on = false
 	Input.action_press("crouch")
-	await get_tree().create_timer(16.0).timeout
+	await _smoke_final("home", ["pencil","bed"])
 	Input.action_release("crouch")
-	if not hud._diary.visible or not hud._diary_pages.has(HOME_VISITOR):
-		print("SMOKE FAIL: развязка у двери")
-		ok = false
-	for i in 4:
-		hud.next_diary_page()
-	await get_tree().process_frame
-	Game.ended = ok and Game.ended
+	Game.ended = ok and Game.ended and not _smoke_bad
 	print("SMOKE ", "OK" if Game.ended else "FAIL: финал не сработал")
 	# Дать аудиосерверу освободить активные потоки после выхода из сцены.
 	_quit_after_audio(get_tree(), 0 if Game.ended else 1)

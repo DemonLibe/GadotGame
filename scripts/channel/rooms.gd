@@ -295,3 +295,22 @@ func _station() -> void:
 	train.setup(0.0)
 	train.reset()
 	train.request()
+
+
+static func caption(ui: CanvasLayer, row: float, size: int, color := Color("fff3db")) -> Label:
+	var label := Label.new()
+	label.anchor_top = row
+	label.anchor_bottom = row
+	label.anchor_left = .065
+	label.anchor_right = .935
+	label.offset_top = -27
+	label.offset_bottom = 27
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_override("font", HudWidgets.oswald(500))
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_constant_override("outline_size", 5)
+	ui.add_child(label)
+	return label

@@ -319,6 +319,8 @@ import railway
 railway.build(box, tube, save)
 import evacuation
 evacuation.build(box, tube, oval, save)
+import foundry
+foundry.build(box, tube, oval, save)
 
 # Each mesh has its own origin. Lay the reusable modules out only in the working file.
 for i,o in enumerate(bpy.context.scene.objects):

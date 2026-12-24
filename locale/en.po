@@ -2891,3 +2891,207 @@ msgstr "Continue Channel Five"
 
 msgid "Смена 8 с начала"
 msgstr "Restart Shift 8"
+
+msgid "Табло нашего лифта. Один этаж."
+msgstr "Our lift indicator. One floor."
+
+msgid "Взять тарелку"
+msgstr "Pick up the bowl"
+
+msgid "Поговорить с Машей"
+msgstr "Talk to Masha"
+
+msgid "К двери"
+msgstr "Go to the door"
+
+msgid "21:10     /     ДОМА     /     КВАРТИРА 48"
+msgstr "21:10     /     HOME     /     APARTMENT 48"
+
+msgid "Отнеси Маше ужин. Тарелка на комоде у лампы."
+msgstr "Bring Masha her supper. The bowl is by the lamp on the dresser."
+
+msgid "— Пап, у тебя опять шнурок развязался. Я вижу."
+msgstr "Dad, your shoelace is untied again. I can see it."
+
+msgid "WASD — идти    /    E — действие    /    Esc — сразу на смену"
+msgstr "WASD — walk    /    E — interact    /    Esc — skip to the shift"
+
+msgid "Поставить ужин у кровати"
+msgstr "Set supper by the bed"
+
+msgid "Отнеси тарелку к кровати."
+msgstr "Take the bowl to the bedside."
+
+msgid "— А если я усну? Звонок ведь опять сломан."
+msgstr "What if I fall asleep? The doorbell is broken again."
+
+msgid "— Суп ещё тёплый? Он там, у лампы."
+msgstr "Is the soup still warm? It's by the lamp."
+
+msgid "— Давай так. Ты три раза. Я один. Только дай мне дойти."
+msgstr "Let's try this. You knock three times. I knock once. Just give me time to get there."
+
+msgid "Постучать"
+msgstr "Knock"
+
+msgid "Покажи Маше свой стук на зелёной двери."
+msgstr "Show Masha your knock on the green door."
+
+msgid "Сначала ужин. Обещал."
+msgstr "Supper first. I promised."
+
+msgid "— Слышал? А утром от лифта наперегонки. Я дам тебе фору."
+msgstr "Hear that? In the morning we'll race from the lift. I'll give you a head start."
+
+msgid "Уйти на смену"
+msgstr "Leave for work"
+
+msgid "Вернуться к лестнице. Диспетчер вызывает на 08."
+msgstr "Get back to the ladder. Dispatch is calling on 08."
+
+msgid "47 · Лестница свободна. На 08 уже передают твой голос."
+msgstr "47 · The ladder is clear. Your voice is already on 08."
+
+msgid "На коврике мокрые следы. Носками ко мне."
+msgstr "Wet footprints on the mat. The toes point at me."
+
+msgid "Под дверью двигается синий карандаш."
+msgstr "A blue pencil moves under the door."
+
+msgid "Я вытер ноги. Как ты просил."
+msgstr "I wiped my feet. Like you asked."
+
+msgid "Из-под двери тянет теплом"
+msgstr "Warm air under the door"
+
+msgid "На щите мигает аварийная лампа. За ним — шлюз."
+msgstr "A warning light blinks on the panel. The airlock is behind it."
+
+msgid "Перегрузка. Стрелка амперметра упёрлась в край."
+msgstr "Overload. The ammeter is off the scale."
+
+msgid "Фотобумага холодная. Над рамкой погас красный фонарь."
+msgstr "The paper is cold. The red light above the frame is out."
+
+msgid "На бумаге проступило лицо."
+msgstr "A face appears on the paper."
+
+msgid "Фотография в кармане. Где-то за щитом заело дверь."
+msgstr "The photo is in my pocket. A door is stuck behind the panel."
+
+msgid "За щитом отщёлкнулся замок."
+msgstr "A lock clicked behind the panel."
+
+msgid "За дверью скрипнула половица."
+msgstr "A floorboard creaked behind the door."
+
+msgid "На моём этаже четыре квартиры. Откуда ещё четыре?"
+msgstr "Four apartments on my floor. Where did the other four come from?"
+
+msgid "Один ввод. Хватит либо на свет в фотолаборатории, либо на замок."
+msgstr "One power supply. Enough for either the darkroom or the lock."
+
+msgid "Рука не достаёт до рубильника. Меня тянут под воду."
+msgstr "I can’t reach the switch. Something is pulling me under."
+
+msgid "Моя тетрадь. Оставил её на сиденье слева."
+msgstr "My notebook. I left it on a seat on the left."
+
+msgid "Поднять тетрадь"
+msgstr "Pick up the notebook"
+
+msgid "С той стороны кто-то дёргает засов. Моя рука ещё на ключе."
+msgstr "Someone is rattling the bolt from outside. My hand is still on the key."
+
+msgid "У Машиной кровати человек в моей куртке. Руки пахнут железом."
+msgstr "The man by Masha’s bed is wearing my jacket. My hands smell of iron."
+
+msgid "Коснуться плеча"
+msgstr "Touch his shoulder"
+
+msgid "По полу что-то катится от зелёной двери."
+msgstr "Something rolls across the floor from the green door."
+
+msgid "ВЫХОД   /   ПУТЬ 08"
+msgstr "EXIT   /   TRACK 08"
+
+msgid "Сломать ключ в замке"
+msgstr "Snap the key in the lock"
+
+msgid "ШНУРОК!"
+msgstr "LACES!"
+
+msgid "Подобрать карандаш"
+msgstr "Pick up the pencil"
+
+msgid "Из динамика мой голос. Закрываю рот ладонью — он тоже стихает. [Пробел]"
+msgstr "My voice on the PA. When I cover my mouth, it fades too. [Space]"
+
+msgid "Потянуть стоп-кран"
+msgstr "Pull the emergency brake"
+
+msgid "— Следующая остановка… детская."
+msgstr "“Next stop… the nursery.”"
+
+msgid "Он ушёл по рельсам. В его каске горит мой фонарь."
+msgstr "He walked away down the tracks. My light shines on his helmet."
+
+msgid "— Пап, ты холодный. А тот был тёплый."
+msgstr "“Dad, you’re cold. The other one was warm.”"
+
+msgid "«Опять развязался». Сзади щёлкнул выключатель."
+msgstr "“Your laces again.” A light switch clicks behind me."
+
+msgid "Сесть у кровати"
+msgstr "Sit by her bed"
+
+msgid "— Тише. Другой папа в кухне спит."
+msgstr "“Shhh. My other dad’s asleep in the kitchen.”"
+
+msgid "— После больницы от лифта наперегонки. На этот раз без форы."
+msgstr "“After the hospital, let’s race from the lift. No head start this time.”"
+
+msgid "— Ты вернулся. Можно я ещё пять минут вот так тебя подержу?"
+msgstr "“You’re back. Can I hold you like this for five more minutes?”"
+
+msgid "Стоп-кран у торцевой двери. Справа."
+msgstr "The brake is at the far door. On the right."
+
+msgid "E — смена 08     R — новая игра     Esc — в меню"
+msgstr "E — Shift 08     R — new game     Esc — menu"
+
+msgid "Девять листков сложились в чертёж. На нём решётка и моя подпись."
+msgstr "Nine scraps make a drawing. The gate and my signature."
+
+msgid "Снабжение принимает переводы для Маши. Осталось собрать %d ₽."
+msgstr "Send money to Masha at the supply locker. Still needed — %d ₽."
+
+msgid "Слышал? А утром от лифта наперегонки."
+msgstr "Hear that? In the morning, we’ll race from the lift."
+
+msgid "В журнале новая запись. На пульте у люка мигает пятый индикатор."
+msgstr "A new log entry. The fifth light on the console by the hatch is blinking."
+
+msgid "В тетради осталась одна строчка. «Вагон 0340 вернулся в депо без машиниста»."
+msgstr "One line left in the notebook. “Car 0340 returned to the depot without a driver.”"
+
+msgid "В кармане синий карандаш. На нём зубами выведено «08»."
+msgstr "A blue pencil in my pocket. Teeth marks spell out “08”."
+
+msgid "В ладони обломок ключа. Вторую половину достали из замка в 1986-м."
+msgstr "Half a key in my hand. They pulled the other half out of the lock in 1986."
+
+msgid "Последний доклад записан дважды. Второй раз звонили из моей квартиры."
+msgstr "My last report was recorded twice. The second call came from my flat."
+
+msgid "Первое утро после больницы. У лифта она уже на два шага впереди."
+msgstr "First morning out of hospital. By the lift she’s two steps ahead of me."
+
+msgid "Два места. В конверте только билет. На месте снимка белый прямоугольник."
+msgstr "Two seats. Only the ticket in the envelope. A white rectangle where the photo should be."
+
+msgid "СТОП-КРАН"
+msgstr "EMERGENCY BRAKE"
+
+msgid "Между снимком и прибытием поезда прошёл 21 день. Минутная стрелка не сдвинулась."
+msgstr "Twenty-one days between the photo and the train. The minute hand hasn’t moved."
