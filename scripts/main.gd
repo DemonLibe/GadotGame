@@ -2003,8 +2003,12 @@ func _spawn_threats(d: int, retry := false) -> void:
 			spawn_biter(pos)
 
 
+# За пять секунд заставки ползун может пройти ещё 8 м до того, как увидит фонарь.
+const LIFT_CLEARANCE := maxf(Crawler.SIGHT_LIT, Biter.SIGHT_LIT) + 10.0
+
+
 func _safe_from_lift(pos: Vector3) -> bool:
-	return Game.lift_floor == 0 or SignalStory.lift_stop(Game.lift_floor).distance_squared_to(pos) > 144.0
+	return Game.lift_floor == 0 or SignalStory.lift_stop(Game.lift_floor).distance_to(pos) > LIFT_CLEARANCE
 
 
 func spawn_crawler(pos: Vector3) -> Crawler:

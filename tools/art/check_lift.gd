@@ -25,6 +25,19 @@ func _load_shift(day: int):
 	return scene
 
 
+func _verify_arrival(m, floor_number: int) -> void:
+	var p = m.player
+	var stop: Vector3 = m.signal_story.lift_stop(floor_number)
+	_check(m.signal_story._floor_index == floor_number and p.position.distance_to(stop) < .3, "Reload %d" % floor_number)
+	_check(p.is_on_floor() and p.health == 100 and not p.input_locked, "Safe footing %d" % floor_number)
+	# На дистанции 13 м паук успевал увидеть свет и укусить ещё под заставкой.
+	_check(not m._safe_from_lift(stop + Vector3.BACK * 13.0) and m._safe_from_lift(stop + Vector3.BACK * 40.0), "Enemy clearance %d" % floor_number)
+	Input.action_press("move_forward")
+	await create_timer(.72).timeout
+	Input.action_release("move_forward")
+	_check(p.position.z < stop.z - 1, "Can walk away %d" % floor_number)
+
+
 func _run() -> void:
 	var g = root.get_node("Game")
 	if FileAccess.file_exists(g.SAVE_PATH) or FileAccess.file_exists(root.get_node("Meta").SAVE_PATH):
@@ -62,6 +75,10 @@ func _run() -> void:
 		p.position = m.signal_story.lift_stop(n) + Vector3.FORWARD
 		await create_timer(.29).timeout
 		_check(g.lift_floor == n,"Lift %d" % n)
+		if n == 1:
+			m.start_day(7,true)
+			await create_timer(5.8).timeout
+			await _verify_arrival(m,n)
 	m.queue_free()
 	await process_frame
 	await process_frame
@@ -71,18 +88,14 @@ func _run() -> void:
 	_check(day == 7 and g.lift_floor == 2 and g.network_seed == network and g.answered_door, "Read checkpoint")
 	m = await _load_shift(day)
 	p = m.player
-	var story = m.signal_story
-	_check(story._floor_index == 2 and p.position.distance_to(story.lift_stop(2)) < .3, "Reload")
-	_check(p.is_on_floor() and p.health == 100 and not p.input_locked, "Safe footing")
-	Input.action_press("move_forward")
-	await create_timer(.72).timeout
-	Input.action_release("move_forward")
-	_check(p.position.z < story.lift_stop(2).z-1, "Can walk away")
-	p.position = story.lift_stop(3) + Vector3.FORWARD
-	await create_timer(.26).timeout
-	m.start_day(7,true)
-	await create_timer(6).timeout
-	_check(g.lift_floor == 3 and p.position.distance_to(m.signal_story.lift_stop(3)) < .3, "Retry")
+	await _verify_arrival(m,2)
+	for n in [3,4]:
+		p.position = m.signal_story.lift_stop(n) + Vector3.FORWARD
+		await create_timer(.29).timeout
+		_check(g.lift_floor == n,"Lift %d" % n)
+		m.start_day(7,true)
+		await create_timer(5.8).timeout
+		await _verify_arrival(m,n)
 	g.save_day(1,false)
 	_check(g.lift_floor == 0, "Ended run")
 	m.queue_free()
