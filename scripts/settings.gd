@@ -34,6 +34,12 @@ var _values := DEFAULTS.duplicate()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Короткие пики голоса и одновременные удары могут перегрузить общий выход.
+	# Равные порог и потолок сохраняют исходную громкость тихих звуков.
+	var limiter := AudioEffectLimiter.new()
+	limiter.threshold_db = -1.0
+	limiter.ceiling_db = -1.0
+	AudioServer.add_bus_effect(0, limiter)
 	for b in BUSES:
 		if AudioServer.get_bus_index(b) == -1:
 			var i := AudioServer.bus_count
