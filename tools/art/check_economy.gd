@@ -81,8 +81,8 @@ func _compare(pairs: Array, label: String, optional: bool, battery: bool, note :
 		available.append(wallet.savings + wallet.money)
 		if wallet.operation_paid():
 			paid += 1
-		# При покупке без дополнительной работы допускаем небольшой дефицит.
-		elif optional or note or not battery or wallet.OPERATION_COST - wallet.savings > wallet.PAY_NOTE:
+		# Одна батарейка не должна закрывать путь к операции даже без находок.
+		else:
 			push_error("%s %s saved %d" % [label, pair, wallet.savings])
 			failed = true
 	print("%s %d/%d total %d..%d" % [label, paid, pairs.size(), available.min(), available.max()])

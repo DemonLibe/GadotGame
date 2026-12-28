@@ -167,9 +167,6 @@ func _objective(p: Player) -> Vector3:
 		"generator":
 			caption = tr("Генератор")
 			return main.generator.global_position
-		"inspect:end":
-			caption = tr("Завал")
-			return Vector3(Level.TUN_CX, Level.FLOOR_Y, main.day_limit())
 		"inspect:grate":
 			caption = tr("Решётка")
 			return Vector3(Level.TUN_CX, Level.FLOOR_Y, Level.GRATE_Z)

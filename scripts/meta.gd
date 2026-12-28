@@ -13,6 +13,7 @@ const OPERATION_COST := 5000
 ## За убитых существ не платят: обходчик — не охотник, патроны дороже.
 const PAY_TASK := 40      # обычное поручение
 const TASK_PAY := {
+	"inspect:end": 50,
 	"generator": 15, "crank": 10, "descend": 20, "radio": 0, "return": 0, "exit": 0,
 	"knock": 35, "door": 0, "phone": 0, "threshold": 0, "platform": 70, "token": 90, "valves": 60, "relay": 60, "cartpush": 50, "photo": 50,
 	"fuse": 50, "cable": 50, "water": 50, "filters": 40, "webs": 40, "sensor": 40,
@@ -139,7 +140,7 @@ func buy_upgrade(id: String) -> bool:
 	return true
 
 
-## Плата за поручение (осмотры и сборы шестой смены — по 30 и 0).
+## Плата за поручение. Сверка следов оплачивается отдельно от обычных осмотров.
 func task_pay(kind: String) -> int:
 	if TASK_PAY.has(kind):
 		return int(TASK_PAY[kind])

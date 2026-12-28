@@ -75,6 +75,10 @@ var _recoil := 0.0
 var _flash_delay := 0.0
 var _rush := 0.0
 var _stride := 0.0
+enum Trail { PATROL, SOUND, SIGHT }
+var _trail := Trail.PATROL
+var _origin := Vector3.ZERO
+var _leg := 0
 var _trace := Vector3.ZERO
 var _noise_weight := 0.0
 var _sweep := 0.0
@@ -264,6 +268,8 @@ func hide_now() -> void:
 func hunt(pos: Vector3, day: int) -> void:
 	_stride = 0.0
 	_trace = Vector3.ZERO
+	_trail = Trail.PATROL
+	_leg = 0
 	_noise_weight = 0
 	_sweep = 0
 	_turn = 1.0 if (Game.network_seed & 1) else -1.0
@@ -368,10 +374,24 @@ func _on_noise(pos: Vector3, radius: float) -> void:
 	var weight := radius / (1.0 + distance * 0.07)
 	if weight < _noise_weight:
 		return
+	if _inspect and _listen > 0.0:
+		return # Уже склонился к дверце, слушает дыхание.
 	if _noise_weight < .01 and not _chasing and _pause <= 0.0:
 		_pause = .36
 	_noise_weight = weight
 	_goal = Vector3(pos.x, global_position.y, pos.z)
+	# Пока игрок на виду, шум игнорируется. После потери следа охотника
+	# можно увести к последнему громкому звуку даже во время преследования.
+	_chasing = false
+	_trail = Trail.SOUND
+	_leg = 0
+	if _goal.distance_to(player.global_position) > 3.0 and radius >= 16:
+		_inspect = false
+		Game.say_once("hunt_lured", tr("Он повернул на звон. Сейчас можно пройти тихо."), Game.SYSTEM, 2.6)
+	elif player.cranking:
+		Game.say_once("hunt_crank", tr("Он слышит треск динамо."), Game.SYSTEM, 2.4)
+	elif player.velocity.length() > 3.5:
+		Game.say_once("hunt_steps", tr("Он слышит бег. Присядь и смени направление."), Game.SYSTEM, 2.6)
 	_search = float(_cfg["search"])
 	_sweep = 0.0
 
@@ -522,11 +542,19 @@ func _hunt_update(delta: float) -> void:
 		_sweep = 0
 		if not _chasing:
 			_mimic.stop()
+			if player.has_light() and (dist > float(_cfg["sight"][0]) or -global_basis.z.dot(to_player.normalized()) <= -.25):
+				Game.say_once("hunt_light", tr("Свет выдал тебя. Погаси фонарь и уйди за угол."), Game.SYSTEM, 2.6)
+			elif dist < 3.0:
+				Game.say_once("hunt_close", tr("Слишком близко. Он видит тебя даже без света."), Game.SYSTEM, 2.4)
+			else:
+				Game.say_once("hunt_sight", tr("Он тебя видит. Скройся за поворотом."), Game.SYSTEM, 2.4)
 			_say(Sfx.stalker_roar())
 			Game.add_fear(15.0)
 		_chasing = true
 		_unseen = 0.0
 		_goal = player.global_position
+		_trail = Trail.SIGHT
+		_leg = 0
 		_trace = Vector3(player.velocity.x, 0, player.velocity.z).limit_length(4.0)
 		_sweep = 0
 		_noise_weight = 0
@@ -589,17 +617,42 @@ func _move_to_goal(delta: float, speed: float) -> void:
 			return
 		if not _decoy and not player.hiding and not _chasing and global_position.distance_to(player.global_position) < 24:
 			_false_call()
-		_sweep += delta
-		rotate_y(_turn * cos(_sweep * 3.1) * 1.6 * delta)
-		if level and _sweep > 1.85:
-			_sweep = 0
-			var axis := level.axis_at(global_position)
-			var q := global_position + axis * _turn * 4.2
-			_turn = -_turn
-			if level.is_walkable(q):
-				_goal = q
+		_search_nearby(delta)
 	if mode == "hunt" and _life <= 0.0 and not _chasing:
 		_vanish(false)
+
+
+## На звук — остановиться, вслушаться и проверить обе стороны источника.
+## После погони — пройти дальше по последнему курсу, затем проверить обратную сторону.
+func _search_nearby(delta: float) -> void:
+	if not level or _chasing:
+		return
+	if _leg == 0 and _sweep == 0:
+		_origin = global_position
+		if _trail == Trail.SOUND and not _mimic.playing:
+			_say(Sfx.sniff())
+	_sweep += delta
+	var delay := 1.85
+	var reach := 4.2
+	var axis := level.axis_at(_origin)
+	if _trail == Trail.SOUND:
+		delay = 2.45
+		reach = 2.6
+	elif _trail == Trail.SIGHT:
+		delay = .65
+		reach = 6.5
+		if _leg == 0 and absf(_trace.dot(axis)) > .1:
+			_turn = signf(_trace.dot(axis))
+	rotate_y(_turn * cos(_sweep * 3.1) * 1.6 * delta)
+	if _sweep < delay:
+		return
+	_sweep = 0
+	_leg += 1
+	var point := _origin + axis * _turn * reach
+	_turn = -_turn
+	# Не резать угол у развилки и не выходить из коридора в глухую стену.
+	if level.is_walkable(point) and level.is_walkable(_origin.lerp(point, .5)):
+		_goal = point
 
 
 func _false_call() -> void:
@@ -635,6 +688,10 @@ func _listen_at_cover(delta: float) -> void:
 	_anim.play(IDLE, .22)
 	_face_player()
 	if _heard > LISTEN_TOLERANCE:
+		if player.has_light() or player.cranking:
+			Game.say_once("cover_light", tr("В укрытии тебя выдали фонарь или динамо."), Game.SYSTEM, 2.8)
+		else:
+			Game.say_once("cover_breath", tr("Он услышал дыхание. В укрытии зажми Пробел."), Game.SYSTEM, 2.8)
 		Game.play_at(Sfx.clank(), player.global_position + Vector3.UP, 4.0)
 		player.exit_hide()
 		_anim.play(_attack, .09)

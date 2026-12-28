@@ -120,6 +120,48 @@ func _run() -> void:
 	await create_timer(.55).timeout
 	_check(s.position.z > origin.z+1.0 and is_equal_approx(s.position.y,-15.0), "Landing")
 	s.hide_now()
+	# Кнопка даёт четыре секунды уйти. Громкий звон проверяет реальный охотник.
+	var bells = get_nodes_in_group("track_bells").filter(func(node): return node.position.x > -2 and node.position.x < 4 and node.position.z < -90)
+	_check(bells.size() >= 2, "Track bells")
+	if bells.size() >= 2:
+		var bell = bells[0]
+		var at := Vector3(1.2, -15, bell.position.z)
+		p.position = at + Vector3.BACK * 11
+		await create_timer(.25).timeout
+		var calls: Array = []
+		g.noise_made.connect(func(point, radius):
+			if radius == 32.0:
+				calls.append(point))
+		bell.interact(p)
+		await create_timer(3.35).timeout
+		_check(calls.is_empty() and bell._delay > 0, "Quiet countdown")
+		s.hunt(at + Vector3.FORWARD * 11, 3)
+		await create_timer(.91).timeout
+		_check(calls.size() == 1 and s._trail == s.Trail.SOUND and s._goal.distance_to(at) < 1.65, "Sound investigation")
+		bell.interact(p)
+		await create_timer(2.2).timeout
+		_check(calls.size() == 4 and bell._delay == 0 and bell._cooldown > 0, "Four strikes and cooldown")
+		s.hide_now()
+		# Реальный полёт болта в чашку, без вызова обработчика удара вручную.
+		var other = bells[1]
+		var bolt = load("res://scripts/props/bolt.gd").new()
+		m.add_child(bolt)
+		bolt.throw(other.global_position + other.global_basis.z * 1.55, -other.global_basis.z)
+		await create_timer(.32).timeout
+		_check(calls.size() == 5 and other._cooldown > 0, "Bolt rings immediately")
+		await create_timer(2.2).timeout
+	p.position = Vector3(1.2,-14.97,-74)
+	await create_timer(.25).timeout
+	s.hunt(Vector3(1.2,-15,-78.5), 4)
+	await create_timer(.74).timeout
+	var visible_goal: Vector3 = s._goal
+	g.make_noise(origin,32)
+	_check(s._trail == s.Trail.SIGHT and s.is_chasing() and visible_goal == s._goal, "Visible target beats distraction")
+	p.position = Vector3(1.2,-14.97,-56)
+	await create_timer(.46).timeout
+	g.make_noise(origin,32)
+	_check(not s.is_chasing() and s._trail == s.Trail.SOUND and s._goal.is_equal_approx(origin), "Lost sight allows diversion")
+	s.hide_now()
 	m.queue_free()
 	await process_frame
 	print("HUNT FAILED" if failed else "HUNT OK")

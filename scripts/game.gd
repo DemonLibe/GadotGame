@@ -124,6 +124,11 @@ func trace_channel(loss := false) -> void:
 # --- Поручения -------------------------------------------------------------
 
 func build_tasks(d: int) -> void:
+	var recent: Array = []
+	if _task_day == d - 1:
+		for task in tasks:
+			if task.done and POOL.has(task.kind):
+				recent.append(task.kind)
 	if _task_day != d:
 		_task_day = d
 		extra_task = ""
@@ -154,7 +159,7 @@ func build_tasks(d: int) -> void:
 			taken = ["filters", "webs"]
 		2:
 			_task("sensor", tr("Перезагрузить датчик движения на 3-м пикете"), 1)
-			_task("inspect:end", tr("Осмотреть завал у ограждения"), 1)
+			_task("inspect:end", tr("Осмотреть следы у жёлтого ограждения слева за ПК 6"), 1)
 		3:
 			_task("inspect:cart", tr("Проверить вагонетку"), 1)
 			_task("descend", tr("Пройти в старую линию (пролом в правой стене тоннеля у ПК %d)") % Level.BREACH_PK, 1)
@@ -176,7 +181,9 @@ func build_tasks(d: int) -> void:
 	if POOL_PER_DAY[d] > 0 and not pool.is_empty():
 		# Вылет или повтор не меняют поручение, за которое уже могли заплатить.
 		if not pool.has(extra_task):
-			extra_task = pool.pick_random()
+			# В четвёртую смену обязательно чинить щиток. Не ставим его дважды подряд.
+			var fresh := pool.filter(func(key): return not recent.has(key) and not (d == 3 and key == "fuse"))
+			extra_task = (fresh if not fresh.is_empty() else pool).pick_random()
 			valve_order.shuffle()
 		_pool_task(extra_task, d)
 	if d != FINAL_DAY:
@@ -188,7 +195,7 @@ func build_tasks(d: int) -> void:
 func _pool_task(kind: String, d: int) -> void:
 	match kind:
 		"filters":
-			_task("filters", tr("Заменить забитые фильтры"), randi_range(2, 3))
+			_task("filters", tr("Заменить забитые фильтры"), d)
 		"webs":
 			_task("webs", tr("Сжечь паутину в тоннеле"), mini(d + 1, 5))
 		"cable":

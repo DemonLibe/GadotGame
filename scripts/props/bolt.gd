@@ -33,7 +33,9 @@ func throw(from: Vector3, dir: Vector3) -> void:
 	angular_velocity = Vector3(randf_range(-12, 12), randf_range(-12, 12), randf_range(-12, 12))
 
 
-func _on_hit(_body: Node) -> void:
+func _on_hit(body: Node) -> void:
+	if not _landed and body.has_method("ring_now"):
+		body.ring_now()
 	if linear_velocity.length() < 1.0:
 		return
 	Game.play_at(ShiftScore.effect("bolt"), global_position, -2.0 if not _landed else -10.0)
@@ -47,6 +49,11 @@ func get_prompt(_player) -> String:
 
 
 func interact(player) -> void:
+	if player.bolts >= player.max_bolts():
+		Game.say(tr("Карман полон болтов."), Game.SYSTEM, 2.0)
+		return
+	if is_queued_for_deletion():
+		return
 	player.bolts += 1
 	Game.play_at(Sfx.pickup(), global_position, -10.0)
 	queue_free()

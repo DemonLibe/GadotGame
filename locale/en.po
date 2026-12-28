@@ -3485,3 +3485,48 @@ msgstr "Wheel or PgUp / PgDn to scroll     %s / Esc to close"
 
 msgid "Двигаться назад"
 msgstr "Move backward"
+
+msgid "Осмотреть следы у жёлтого ограждения слева за ПК 6"
+msgstr "Check the tracks by the yellow barrier on the left past marker 6"
+
+msgid "ОБВАЛ"
+msgstr "CAVE-IN"
+
+msgid "Удерживай E — сверить след с подошвой"
+msgstr "Hold E — compare the print with your boot"
+
+msgid "Мой след. Только я шёл в другую сторону."
+msgstr "My footprint. But I was walking the other way."
+
+msgid "Звонок через %d с"
+msgstr "Bell in %d s"
+
+msgid "Звонок остывает · %d с"
+msgstr "Bell cooling down · %d s"
+
+msgid "E — звонок через 4 с · попади болтом для мгновенного звона"
+msgstr "E — ring in 4 s · hit it with a bolt to ring now"
+
+msgid "Он повернул на звон. Сейчас можно пройти тихо."
+msgstr "He turned towards the sound. Slip past quietly."
+
+msgid "Он слышит треск динамо."
+msgstr "He can hear the dynamo."
+
+msgid "Он слышит бег. Присядь и смени направление."
+msgstr "He can hear you running. Crouch and change direction."
+
+msgid "Свет выдал тебя. Погаси фонарь и уйди за угол."
+msgstr "The light gave you away. Switch it off and turn a corner."
+
+msgid "Слишком близко. Он видит тебя даже без света."
+msgstr "Too close. He can see you even in the dark."
+
+msgid "Он тебя видит. Скройся за поворотом."
+msgstr "He can see you. Break line of sight around a corner."
+
+msgid "В укрытии тебя выдали фонарь или динамо."
+msgstr "Your torch or dynamo gave away your hiding place."
+
+msgid "Он услышал дыхание. В укрытии зажми Пробел."
+msgstr "He heard you breathing. Hold Space while hiding."

@@ -458,9 +458,6 @@ func _story() -> void:
 		var pos := Vector3(Level.TUN_CX, Level.FLOOR_Y, -64.0)
 		stalker.appear(pos, "watch", 15.0)
 		Game.play_at(Sfx.step(), pos, 2.0)
-	if absf(player.global_position.x - Level.TUN_CX) <= Level.TUN_HW + 0.2 and y < Level.FLOOR_Y + 5.0 and Game.has_open_task("inspect:end") and z < main.day_limit() + 4.0:
-		Game.report("inspect:end")
-		Game.say(tr("У завала следы рабочих ботинок. Одна подошва с выбитым уголком на пятке. У моих такой же. Следы идут от ограждения к станции."), Game.THOUGHT, 5.0)
 	if absf(player.global_position.x - Level.TUN_CX) <= Level.TUN_HW + 0.2 and y < Level.FLOOR_Y + 5.0 and z < Level.GRATE_Z + 4.0 and Game.has_open_task("inspect:grate"):
 		Game.report("inspect:grate")
 		if d == Game.FINAL_DAY:
