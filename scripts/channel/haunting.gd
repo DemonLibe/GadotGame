@@ -156,10 +156,10 @@ func _process(delta: float) -> void:
 			_parallel(pos)
 		elif p.has_radio and pos.z < -93 and _roll("echo", 0.62):
 			Game.play_ui(Sfx.radio(), -10)
-			_speak("p_echo", tr("Диспетчер, я вернулся. Кто там остался за меня?"))
+			speak("p_echo", tr("Диспетчер, я вернулся. Кто там остался за меня?"))
 
 
-func _speak(id: String, line: String) -> void:
+func speak(id: String, line: String) -> void:
 	if _main.dispatcher.speaking or _main.phone._voice.playing or _voice.playing:
 		return
 	_voice.stream = load(Game.voice_path(id))
@@ -183,7 +183,7 @@ func _ask_time() -> void:
 	_main.concourse.add_child(_passenger)
 	_passenger.position = Vector3(1.95, -Concourse.DROP, -4.47)
 	_passenger.look_at(Vector3(_main.player.position.x, _passenger.global_position.y, _main.player.position.z))
-	_speak("p_time", tr("Извините, который час? Я всё боюсь пропустить свою остановку."))
+	speak("p_time", tr("Извините, который час? Я всё боюсь пропустить свою остановку."))
 	_passenger.create_tween().tween_interval(5.2).finished.connect(_passenger.queue_free)
 
 

@@ -9,6 +9,7 @@ const SAVABLE := ["generator", "knock", "crank", "filters", "webs", "sensor", "i
 	"valves", "cartpush", "relay", "photo"]
 var completed: Array[String] = []
 var checkpoint_day := 0
+var lift_floor := 0
 signal message(text: String, color: Color, duration: float)
 signal end_day_requested
 ## Герой сделал запись в дневнике.
@@ -311,6 +312,7 @@ func remaining_text() -> String:
 # --- Сохранение (какая смена следующая) ----------------------------------------
 
 func reset_story() -> void:
+	lift_floor = 0
 	completed.clear()
 	checkpoint_day = 0
 	active_run = false
@@ -330,10 +332,13 @@ func reset_story() -> void:
 
 func save_day(d: int, active := true) -> void:
 	active_run = active
+	if not active or d != LAST_DAY:
+		lift_floor = 0
 	var cf := ConfigFile.new()
 	cf.set_value("progress", "active", active)
 	cf.set_value("progress", "completed", completed if active and checkpoint_day == d else [])
 	cf.set_value("progress", "network", network_seed)
+	cf.set_value("progress", "lift", lift_floor)
 	cf.set_value("progress", "task", extra_task if _task_day == d else "")
 	cf.set_value("progress", "valves", valve_order)
 	cf.set_value("progress", "habit", habit)
@@ -355,6 +360,7 @@ func save_day(d: int, active := true) -> void:
 
 
 func load_day() -> int:
+	lift_floor = 0
 	completed.clear()
 	checkpoint_day = 0
 	var cf := ConfigFile.new()
@@ -363,6 +369,10 @@ func load_day() -> int:
 		return 1
 	var d := clampi(int(cf.get_value("progress", "day", 1)), 1, LAST_DAY)
 	active_run = bool(cf.get_value("progress", "active", d > 1))
+	if active_run and d == LAST_DAY:
+		var floor_id = cf.get_value("progress","lift",0)
+		if floor_id is int and floor_id >= 1 and floor_id <= 4:
+			lift_floor = floor_id
 	var saved = cf.get_value("progress", "completed", [])
 	if active_run and saved is Array and d <= FINAL_DAY:
 		checkpoint_day = d

@@ -27,6 +27,12 @@ var _leave := false
 var _main: Main
 var _hall: Concourse
 var _ghost: MeshInstance3D
+var _replay: Double
+var _positions: Array[Transform3D] = []
+var _frame := 0.0
+var _stride := 0.0
+const SAMPLE := .1
+const FRAMES := 30
 var _recorded := false
 var _last_status := ""
 var _second := -1
@@ -45,6 +51,14 @@ func setup(main: Main, hall: Concourse) -> void:
 	main.level.add_child(_camera)
 	_ghost = ExtModels.fixture(main.level, "night_operator", Vector3(-3.45, 25, -34.132), -2.51)
 	_ghost.visible = false
+	_replay = Double.new()
+	_replay.headlamp_on = false
+	_replay.visible = false
+	_replay.position.y = Level.ROOM_Y
+	main.level.add_child(_replay)
+	_replay.remove_from_group("day_objects")
+	_replay.process_priority = 1
+	_replay.set_process(false)
 	var image := ColorRect.new()
 	add_child(image)
 	image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -78,7 +92,48 @@ func _label(parent: Control, anchor: int, offset: Vector2, color: Color, size_px
 	return item
 
 
+## Последние три секунды подхода к пульту. Никакой записи видео или звука.
+func remember(delta: float) -> void:
+	if active or Game.day != 1 or _main.player.position.y < Level.ROOM_Y-.2:
+		return
+	_frame += delta
+	if _frame >= SAMPLE:
+		_frame = fmod(_frame,SAMPLE)
+		_positions.append(_main.player.global_transform)
+		if _positions.size() > FRAMES:
+			_positions.pop_front()
+
+
+func _playback(delta: float) -> void:
+	if _positions.is_empty() or not _replay.visible:
+		return
+	_frame += delta
+	while _frame >= SAMPLE and _positions.size() > 1:
+		_frame -= SAMPLE
+		_positions.pop_front()
+	var pose := _positions[0]
+	var angle := 0.0
+	if _positions.size() > 1:
+		var velocity := pose.origin.distance_to(_positions[1].origin) / SAMPLE
+		_stride += delta * minf(velocity, 4.0) * 2.13
+		angle = sin(_stride) * .45 * smoothstep(.05,1.4,velocity)
+		pose = pose.interpolate_with(_positions[1],_frame / SAMPLE)
+	else:
+		_replay.reach = move_toward(_replay.reach,1,delta)
+		# Обходчик поворачивается к камере, когда игрок уже не может двигаться.
+		var to_eye := (_camera.global_position - pose.origin).slide(Vector3.UP)
+		if to_eye.length_squared() > .01:
+			var stop := Basis.looking_at(to_eye)
+			pose.basis = pose.basis.slerp(stop,smoothstep(.8,2.7,_frame))
+	_replay.global_transform = pose
+	_replay.playback_step(angle)
+
+
 func reset() -> void:
+	_positions.clear()
+	_frame = 0
+	_stride = 0
+	_replay.reach = 0
 	if active:
 		close()
 	_recorded = false
@@ -115,6 +170,8 @@ func close() -> void:
 	active = false
 	visible = false
 	_ghost.hide()
+	_replay.hide()
+	_replay.set_process(false)
 	_main.player.camera.make_current()
 	_main.player.camera.show()
 	_main.player.body.show()
@@ -132,7 +189,11 @@ func select(index: int) -> void:
 	channel = wrapi(index, 0, EYES.size() + 1)
 	_keys.text = tr("A / D  КАМЕРЫ      E / ESC  ВЫХОД") if channel == 4 else tr("A / D  КАМЕРЫ      F  СВЕТ      R  ВЫЗОВ ПОЕЗДА      E / ESC  ВЫХОД")
 	_caption_line.text = ""
-	_ghost.visible = channel == 3
+	_second = -1
+	_replay.visible = channel == 3 and Game.day == 1 and not _positions.is_empty()
+	_replay.set_process(_replay.visible)
+	_ghost.visible = channel == 3 and not _replay.visible
+	_playback(0)
 	if apartment:
 		apartment.visible = channel == 4
 	if channel == 4:
@@ -145,7 +206,8 @@ func select(index: int) -> void:
 	_caption.text = "●  0%d  /  %s" % [channel + 1, names[channel]]
 	if channel == 3 and not _recorded:
 		_recorded = true
-		Game.say(tr("На четвёртой камере я всё ещё сижу у пульта. Видно даже зашитый рукав."))
+		if not _replay.visible:
+			Game.say(tr("На четвёртой камере я всё ещё сижу у пульта. Видно даже зашитый рукав."))
 	_interference = 1.0
 	Game.play_ui(Sfx.click(), -9.0)
 
@@ -211,11 +273,14 @@ func _process(delta: float) -> void:
 	if _leave or _main.busy or _main.collapsing:
 		close()
 		return
+	_playback(delta)
 	_interference = maxf(0.0, _interference - delta * 5.0)
 	_effect.set_shader_parameter("retune", _interference)
 	var elapsed := int(Game.shift_seconds)
 	if elapsed != _second:
 		_second = elapsed
+		if _replay.visible:
+			elapsed = maxi(0,elapsed-ceili(_positions.size()*SAMPLE))
 		_clock.text = "REC   %02d:%02d:%02d" % [elapsed / 3600, (elapsed / 60) % 60, elapsed % 60]
 	if channel == 4:
 		_status.text = tr("ЧУЖАЯ ЧАСТОТА     /     НЕТ УПРАВЛЕНИЯ")

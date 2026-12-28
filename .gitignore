@@ -6,3 +6,4 @@
 *.tmp
 build/
 /voice/en/*.ogg.import
+__pycache__/

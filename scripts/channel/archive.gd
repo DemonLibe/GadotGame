@@ -410,6 +410,16 @@ func _use(action: String) -> void:
 
 func _evidence(action: String, area: EvidenceRoom) -> void:
 	match action:
+		"tape":
+			if _speaking > 0:
+				return
+			var lead := .72
+			if _signed:
+				_note(tr("Скрип пера. Слышно, как я зачёркиваю время."),3.1)
+			else:
+				_speak("p_report",tr("Диспетчер, приём. Все поручения выполнены."))
+				lead = _speaking
+			_speaking = area.rewind_log(_rhythm,_signed,_cut,lead) + .15
 		"main", "gate", "lamp":
 			area.flip(action)
 			_effect(Sfx.click())
@@ -573,7 +583,10 @@ func _process(delta: float) -> void:
 	if player.hands.inspecting:
 		_prompt.text = tr("Мышь — вращать   /   Q — убрать")
 	elif not busy and (not waiting or _wait_time >= _pattern_time) and is_instance_valid(player._target):
-		_prompt.text = player._target.get_prompt(player)
+		if place == Place.RECORDS and player._target == room.points.get("tape") and _speaking > 0:
+			_prompt.text = tr("Канал 08 занят…")
+		else:
+			_prompt.text = player._target.get_prompt(player)
 	if mask_on:
 		_visor.material.set_shader_parameter("breath", 0.26 + sin(_clock * 2.7) * 0.18)
 	if room is EvidenceRoom:

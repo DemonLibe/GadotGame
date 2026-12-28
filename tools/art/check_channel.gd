@@ -101,6 +101,11 @@ func _run() -> void:
 	_check(not main.ready_to_leave and not main.room.screen.visible, "Перегрузка")
 	await _press("lamp", 0.06, -0.75)
 	_check(main.ready_to_leave, "Питание шлюза")
+	await create_timer(main._speaking+.2).timeout
+	await _press("tape",0,-.96)
+	_check(main._speaking>0 and main._voice.stream.resource_path.ends_with("p_report.ogg"),"Не слышен доклад")
+	await create_timer(main._speaking+.2).timeout
+	_check(main.room.counter.text == "0 4 7" and main.ready_to_leave, "Запись сбила шлюз")
 	await _press("door", 0, -4.5)
 	await _arrive()
 	_check(main.place == 2, "Выход в насосную")
@@ -175,6 +180,11 @@ func _run() -> void:
 	main._cut = true
 	main._load_place(6)
 	_check(main.room.has_node("Report"), "Нет отметки в архиве")
+	await create_timer(main._speaking+.2).timeout
+	await _press("tape",0,-.96)
+	_check(main.room._playback != null and main.room.breakers == 0, "Катушки или питание")
+	await create_timer(main._speaking+.22).timeout
+	_check(main.room.counter.text == "0 4 8" and main.room._dial.text == "03:40","Счётчик не вернулся")
 	main._load_place(8)
 	await _press("post", -.11, 0)
 	await _press("door", 0, -3.84)

@@ -76,7 +76,7 @@ func _run() -> void:
 		_check(not panel._light_on(), "Выключатель")
 		await _key("flashlight")
 		_check(panel._light_on(), "Повторное включение")
-		_check(panel._ghost.visible == (channel == 3), "Силуэт на неверном канале")
+		_check(panel._replay.visible == (channel == 3) and not panel._ghost.visible, "Силуэт на неверном канале")
 		await _key("move_right")
 	await _key("move_left")
 	await create_timer(7.5).timeout

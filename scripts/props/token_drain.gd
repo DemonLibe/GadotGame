@@ -59,7 +59,20 @@ func stop_motor() -> void:
 		taps.tween_callback(Game.play_at.bind(Sfx.door_tap(),global_position))
 	taps.tween_interval(.55)
 	taps.tween_callback(Game.play_at.bind(Sfx.door_tap(true),global_position))
+	taps.tween_interval(.53)
+	taps.tween_callback(_underwater)
 	lift.chain().tween_callback(func(): phase = Phase.OPEN)
+
+
+func _underwater() -> void:
+	var voice := AudioStreamPlayer3D.new()
+	add_child(voice)
+	voice.bus = "Voice"
+	voice.unit_size = 5.0
+	voice.max_distance = 19.0
+	voice.stream = load(Game.voice_path("m_drain"))
+	voice.play()
+	Game.say(tr("Пап, подними ноги. Здесь уже по щиколотку."),WallPhone.MASHA,voice.stream.get_length()+.3)
 
 
 func take() -> void:

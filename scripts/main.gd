@@ -136,6 +136,7 @@ var haunting := Haunting.new()
 var post: DutyPost
 var concourse: Concourse
 var surveillance: Surveillance
+var siding := preload("res://scripts/props/siding.gd").new()
 var player: Player
 var hud: Hud
 var menu: Menu
@@ -216,6 +217,7 @@ func _ready() -> void:
 	hud.setup_hotbar(player, not debug_flag("noicons"))
 	hud.setup_map(level, player)
 	concourse = Concourse.new()
+	level.add_child(siding)
 	level.add_child(concourse)
 	concourse.setup(level)
 	surveillance = Surveillance.new()
@@ -244,6 +246,7 @@ func _ready() -> void:
 	stalker = Stalker.new()
 	stalker.player = player
 	stalker.level = level
+	stalker.cart = cart
 	add_child(stalker)
 
 	director = Director.new()
@@ -336,7 +339,11 @@ func _process(delta: float) -> void:
 		Game.shift_seconds += delta
 	score.underground(self)
 	if not busy and not collapsing:
+		player.rail_shake = 0.0
 		concourse.train.tick(delta, player)
+		surveillance.remember(delta)
+	if not busy:
+		siding.tick(delta, self)
 	# Капли где-то в темноте.
 	_drip_t -= delta
 	if _drip_t <= 0.0 and not ambience.is_silent() and player.global_position.y < Level.FLOOR_Y + 5.0:
@@ -615,7 +622,7 @@ func _spawn_ext_props() -> void:
 	var fy := Level.FLOOR_Y
 	ExtModels.metro_prop(level, "trash_can", Vector3(-2.61, fy, -35.55), 0.0, 0.75)
 	Geo.solid(level, Vector3(-2.61, fy + 0.37, -35.55), Vector3(0.52, 0.74, 0.52))
-	ExtModels.metro_prop(level, "metro_map", Vector3(2.94, fy + 1.0, -38.2), -PI / 2, 1.2)
+	ExtModels.metro_prop(level, "metro_map", Vector3(2.94, fy + 1.0, -35.8), -PI / 2, 1.2)
 	ProcTex.kit_model(level, "common/line_scheme_board", Vector3(2.965, fy + 1.63, -46.6), -PI / 2)
 	ProcTex.kit_model(level, "common/wall_poster_schedule", Vector3(-2.965, fy + 1.61, -40.05), PI / 2)
 	for spec in [["TrashBag_2", -2.63, -34.98, 1.2], ["Paper_2", -2.25, -35.3, 0.35],
@@ -734,6 +741,8 @@ func _spawn_lurkers(d: int) -> void:
 	for i in int(LURKERS.get(d, 0) * float(_budget.get("f", 1.0))):
 		var along := randf_range(maxf(day_limit() + 4.0, Level.GRATE_Z + 4.0), Level.TUN_Z0 - 10.0)
 		var tr := _mount(-1, -1 if randf() < 0.5 else 1, along, Level.FLOOR_Y + randf_range(1.6, 2.4))
+		if not _safe_from_lift(tr.origin):
+			continue
 		var l := Lurker.new()
 		l.player = player
 		add_child(l)
@@ -928,8 +937,10 @@ func _spawn_net_props() -> void:
 		crate.rotation.y = randf_range(-0.3, 0.3)
 		net.add_child(crate)
 		crates.append(crate)
-	for h in HIDEOUT_SPOTS:
+	for i in HIDEOUT_SPOTS.size():
+		var h: Array = HIDEOUT_SPOTS[i]
 		var cab := Hideout.new()
+		cab.bench = i % 3 == 2
 		var t: int = h[0]
 		if t == -2:
 			cab.position = Vector3(2.55, Level.FLOOR_Y, float(h[2]))
@@ -970,8 +981,13 @@ func start_day(d: int, retry := false) -> void:
 	busy = true
 	collapsing = false
 	surveillance.reset()
+	siding.reset()
+	post.shift(d)
 	concourse.reset()
 	var resume := retry or (_net_fresh and Game.active_run)
+	if d != Game.LAST_DAY or not resume:
+		Game.lift_floor = 0
+	var at_lift := Game.lift_floor > 0
 	haunting.reset(retry)
 	hud.clear_messages()
 	ambience.silence(0.0)
@@ -1013,7 +1029,7 @@ func start_day(d: int, retry := false) -> void:
 		_setup_rooms(d)
 	_spawn_finds(d)
 	# Сорвался в шахту — повтор смены с самого верха: рация на столе, пистолет в ящике, лестница впереди.
-	var below := (retry or restored) and not _retry_top and d != Game.LAST_DAY - 1
+	var below := at_lift or ((retry or restored) and not _retry_top and d != Game.LAST_DAY - 1)
 	_retry_top = false
 	_spawn_threats(d, below)
 	_setup_lower(d, retry)
@@ -1063,7 +1079,7 @@ func start_day(d: int, retry := false) -> void:
 		player.batteries = int(Game.gear.get("batteries", Player.MAX_BATTERIES))
 		player.battery = 100.0
 	if below:
-		player.global_position = BOTTOM_SPAWN
+		player.global_position = SignalStory.lift_stop(Game.lift_floor) if at_lift else BOTTOM_SPAWN
 		player.rotation.y = 0.0
 		hatch.set_open(true)
 		if d <= Game.FINAL_DAY:
@@ -1115,7 +1131,9 @@ func start_day(d: int, retry := false) -> void:
 					phone.ring([["m_phone_outside", "Пап, он всю ночь просидел у лифта. Я не открыла. Я ведь правильно сделала?"]])
 				else:
 					phone.ring(PHONE_CALLS[d])).set_delay(3.0)
-	if restored:
+	if at_lift:
+		Game.say(tr("Этаж %d. Двери закрываются.") % Game.lift_floor, Game.WHISPER, 4.0)
+	elif restored:
 		Game.say(tr("Путевой лист восстановлен. Выполненные работы зачтены. Tab — открыть лист."), Game.SYSTEM, 5.0)
 	elif retry and not below:
 		Game.say(tr("Очнулся у люка. Как поднялся — не помню. Вниз — только по скобам."), Game.THOUGHT, 4.5)
@@ -1359,8 +1377,10 @@ func fail_day(reason: String, top := false) -> void:
 	await hud.fade_to(1.0, 0.5).finished
 	if failed_shift != _shift_id:
 		return
-	hud.show_title(tr("СМЕНА ПРОВАЛЕНА"), reason + (tr("\n\nТы очнёшься наверху, у люка.") if _retry_top
-		else tr("\n\nТы очнёшься на станции. Закрытые работы зачтены.")), 2.5)
+	var wake := tr("\n\nТы очнёшься наверху, у люка.") if _retry_top else tr("\n\nТы очнёшься на станции. Закрытые работы зачтены.")
+	if Game.lift_floor > 0:
+		wake = "\n\n" + tr("У табло лифта. Этаж %d.") % Game.lift_floor
+	hud.show_title(tr("СМЕНА ПРОВАЛЕНА"), reason + wake, 2.5)
 	await get_tree().create_timer(4.0).timeout
 	# Отложенный повтор не должен выдавать рацию и открывать люк уже в следующей смене.
 	if failed_shift == _shift_id:
@@ -1703,6 +1723,8 @@ func _spawn_webs(d: int) -> void:
 		count = 2
 	for k in count:
 		var spot: Array = open[k if d == 1 else int(float(k) * open.size() / count)]
+		if spot[0] == -1 and Game.lift_floor > 0 and absf(spot[1] - SignalStory.lift_stop(Game.lift_floor).z) < 3.0:
+			continue
 		spawn_block_web(spot[0], spot[1])
 	for i in int((3 + d * 2) * float(_budget.get("f", 1.0))):
 		var left := randf() < 0.5
@@ -1974,9 +1996,15 @@ func _spawn_threats(d: int, retry := false) -> void:
 			box.rotation.y = randf() * TAU
 			add_child(box)
 	for pos in _spread_spots(int(_budget.get("creatures", CREATURES_PER_DAY[d])), 60.0):
-		spawn_crawler(pos)
+		if _safe_from_lift(pos):
+			spawn_crawler(pos)
 	for pos in _spread_spots(int(_budget.get("biters", 0)), 50.0):
-		spawn_biter(pos)
+		if _safe_from_lift(pos):
+			spawn_biter(pos)
+
+
+func _safe_from_lift(pos: Vector3) -> bool:
+	return Game.lift_floor == 0 or SignalStory.lift_stop(Game.lift_floor).distance_squared_to(pos) > 144.0
 
 
 func spawn_crawler(pos: Vector3) -> Crawler:

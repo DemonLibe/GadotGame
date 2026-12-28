@@ -399,6 +399,66 @@
   "d_turnstile": {
    "speaker": "dispatcher",
    "text": "Восьмой, когда будешь выходить, придержи турникет. В прошлый раз он тебя дважды посчитал."
+  },
+  "d_clear": {
+   "speaker": "dispatcher",
+   "text": "Чисто. Можешь выходить."
+  },
+  "m_shoe": {
+   "speaker": "masha_phone",
+   "text": "— Пап, у тебя опять шнурок развязался. Я вижу."
+  },
+  "m_dinner": {
+   "speaker": "masha_phone",
+   "text": "— Суп ещё тёплый? Он там, у лампы."
+  },
+  "m_bell": {
+   "speaker": "masha_phone",
+   "text": "— А если я усну? Звонок ведь опять сломан."
+  },
+  "m_three": {
+   "speaker": "masha_phone",
+   "text": "— Давай так. Ты три раза. Я один. Только дай мне дойти."
+  },
+  "m_race": {
+   "speaker": "masha_phone",
+   "text": "— Слышал? А утром от лифта наперегонки. Я дам тебе фору."
+  },
+  "p_supper": {
+   "speaker": "player",
+   "text": "Сначала ужин. Обещал."
+  },
+  "d_bedroom": {
+   "speaker": "dispatcher",
+   "text": "— Следующая остановка… детская."
+  },
+  "m_other": {
+   "speaker": "masha_phone",
+   "text": "— Тише. Другой папа в кухне спит."
+  },
+  "m_race_end": {
+   "speaker": "masha_phone",
+   "text": "— После больницы от лифта наперегонки. На этот раз без форы."
+  },
+  "m_pencil": {
+   "speaker": "masha_phone",
+   "text": "Опять развязался."
+  },
+  "d_early": {
+   "speaker": "dispatcher",
+   "text": "Нет. Я тебя не сменял. А кто ко мне вышел?"
+  },
+  "p_late": {
+   "speaker": "player_radio",
+   "text": "Диспетчер, это вы сейчас меня сменили?"
+  },
+  "m_drain": {
+   "speaker": "masha",
+   "text": "Пап, подними ноги. Здесь уже по щиколотку."
+  },
+  "m_desk": {
+   "speaker": "masha_phone",
+   "text": "Пап, чай остынет. Ты вон там сидел. Спиной ко мне."
   }
  },
  "briefings": {

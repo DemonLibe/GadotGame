@@ -903,7 +903,15 @@ func _build_station() -> void:
 	var cz := -40.0
 	var h := 4.0
 	var y := FLOOR_Y
-	Geo.box(_into, Vector3(0, y - 0.15, cz), Vector3(6.6, 0.3, 20.0), m_granite)
+	var stone := m_granite as StandardMaterial3D
+	var paving := m_granite
+	if stone and stone.albedo_texture and stone.normal_texture and int(Settings.get_value("quality")) > 0:
+		var wet := ShaderMaterial.new()
+		wet.shader = preload("res://scripts/props/station_floor.gdshader")
+		wet.set_shader_parameter("stone",stone.albedo_texture)
+		wet.set_shader_parameter("relief",stone.normal_texture)
+		paving = wet
+	Geo.box(_into, Vector3(0, y - 0.15, cz), Vector3(6.6, 0.3, 20.0), paving)
 	# Потолок с проёмом шахты.
 	var top := y + h + 0.15
 	var hz0 := SHAFT_Z - SHAFT_HALF

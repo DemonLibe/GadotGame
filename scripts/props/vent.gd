@@ -73,6 +73,7 @@ func hold_interact(player, delta: float) -> float:
 		set_dirty(false)
 		player.filters -= 1
 		Game.play_at(Sfx.clank(), global_position, -4.0)
+		Game.make_noise(global_position, 12.0)
 		Game.report("filters")
 		return -1.0
 	return _progress

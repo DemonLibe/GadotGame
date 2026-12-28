@@ -90,7 +90,7 @@ var upgrade_drain := 1.0      # находка «аккумулятор»
 var ran_today := false        # для достижения «Тихоня»
 var climbing := false
 var crouching := false
-var hiding := false          # сидит в шкафу
+var hiding := false          # в шкафу или под верстаком
 var riding = null            # дрезина, на площадке которой стоит
 var holding_breath := false
 var canisters := 0
@@ -105,10 +105,14 @@ var air := AIR_MAX
 var cranking := false         # крутит ручку динамо
 var _crank_seconds := 0.0  # время проверки динамо в первой смене
 var _crank_sound: AudioStreamPlayer
+var _lungs: AudioStreamPlayer
+var _breath_t := 0.0
+var _cover_light := OmniLight3D.new()
 var _crank_noise := 0.0
 var speed_mult := 1.0        # вода в штольне замедляет
 var climb_mult := 1.0        # в финале по лестнице лезут быстрее
-var _hideout = null
+var _hideout: Hideout
+var _relight := false
 var _breath_block := 0.0
 var _was_on_floor := true
 var _fall_speed := 0.0
@@ -217,6 +221,13 @@ func _ready() -> void:
 	_click_sound = _sound(Sfx.click(), -6.0)
 	_rung_sound = _sound(Sfx.rung(), -12.0)
 	_crank_sound = _sound(Sfx.crank(), -9.0)
+	_lungs = _sound(ShiftScore.effect("exertion"), -17)
+	# Слабый свет индикатора на груди. Видно ноги у дверцы даже без электричества.
+	_cover_light.light_color = Color("71a79d")
+	_cover_light.omni_range = 2.9
+	_cover_light.light_energy = .84
+	_cover_light.visible = false
+	add_child(_cover_light)
 	_show_selected()
 
 
@@ -458,7 +469,12 @@ func reset_for_day(pos: Vector3, yaw: float, start_battery: float) -> void:
 	head.position.x = 0.0
 	head.rotation.z = 0.0
 	hands.stop(self)
+	_lungs.stop()
+	_cover_light.hide()
+	_breath_t = 0
+	_breath_block = 0
 	body.reset_stains()
+	body.show()
 	rail_shake = 0.0
 	climbing = false
 	_ladder = null
@@ -656,7 +672,8 @@ func _physics_process(delta: float) -> void:
 		_bob_amp = move_toward(_bob_amp, 0.0, delta * 4.0)
 	body.animate(_bob, _bob_amp, clampf((HEAD_STAND - head.position.y) / (HEAD_STAND - HEAD_CROUCH), 0.0, 1.0))
 	var shake := pow(Game.fear / Achievements.fear_max(), 2.0) * 0.02 + extra_shake + rail_shake
-	camera.position = Vector3(cos(_bob) * 0.025, absf(sin(_bob)) * 0.04, 0) * _bob_amp \
+	var sway := .47 if crouching else (1.12 if running else .78)
+	camera.position = Vector3(cos(_bob)*.025, -cos(_bob*2)*.019, sin(_bob*2)*.011) * _bob_amp * sway \
 		+ Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0)
 
 
@@ -696,9 +713,12 @@ func _ride_update(delta: float) -> void:
 # --- Укрытие -----------------------------------------------------------------
 
 func enter_hide(hideout) -> void:
-	if hiding or climbing:
+	if hiding or climbing or riding:
 		return
 	hiding = true
+	_relight = flashlight_on
+	flashlight_on = false
+	flashlight.visible = false
 	_hideout = hideout
 	crouching = false
 	velocity = Vector3.ZERO
@@ -706,9 +726,13 @@ func enter_hide(hideout) -> void:
 	rotation.y = hideout.facing_yaw()
 	_pitch = 0.0
 	head.rotation.x = 0.0
-	head.position.y = HEAD_STAND
-	Game.play_at(Sfx.clank(), global_position + Vector3(0, 1, 0), -14.0)
-	Game.say_once("hide", tr("В шкафу: держи Space — задержать дыхание."), Game.SYSTEM, 3.5)
+	_cover_light.position = Vector3(0,.48 if hideout.bench else 1.22,-.53)
+	_cover_light.show()
+	head.position = Vector3.UP * (0.49 if hideout.bench else HEAD_STAND)
+	if hideout.bench:
+		body.hide()
+	Game.play_at(Sfx.creak() if hideout.bench else Sfx.clank(), global_position + Vector3.UP, -14.0)
+	Game.say_once("cover", tr("Space — задержать дыхание. Свет и треск динамо выдадут меня."), Game.SYSTEM, 4.0)
 
 
 func exit_hide() -> void:
@@ -716,14 +740,33 @@ func exit_hide() -> void:
 		return
 	hiding = false
 	holding_breath = false
+	_cover_light.hide()
 	global_position = _hideout.exit_pos()
+	body.show()
+	head.position.y = HEAD_STAND
+	flashlight_on = _relight
 	_hideout = null
 	Game.play_at(Sfx.clank(), global_position + Vector3(0, 1, 0), -14.0)
 
 
+func _update_lungs(delta: float) -> void:
+	_breath_t -= delta
+	if input_locked or holding_breath or _breath_block > 0:
+		_lungs.stop()
+		return
+	var strain := maxf(1.0-stamina/STAMINA_MAX,1.0-health/HEALTH_MAX)
+	if hiding:
+		strain = maxf(strain,.24)
+	if strain < .21 or _breath_t > 0 or _lungs.playing:
+		return
+	_lungs.pitch_scale = .86 + strain*.47
+	_lungs.volume_db = -26.0 + 15.0*strain
+	_lungs.play()
+	_breath_t = lerpf(4.1,1.83,strain)
+
+
 func _hide_update(delta: float) -> void:
 	velocity = Vector3.ZERO
-	_breath_block -= delta
 	var want := Input.is_action_pressed("jump") and not input_locked and _breath_block <= 0.0
 	holding_breath = want and stamina > 0.0
 	if holding_breath:
@@ -818,6 +861,8 @@ func _process(delta: float) -> void:
 	_hurt_wait -= delta
 	if _hurt_wait <= 0.0 and health < HEALTH_MAX:
 		health = minf(HEALTH_MAX, health + 1.5 * delta)
+	_breath_block -= delta
+	_update_lungs(delta)
 	_update_crank(delta)
 	_update_battery(delta)
 	_sync_flashlight(delta)
@@ -834,9 +879,10 @@ func _process(delta: float) -> void:
 		hud.set_air(air / AIR_MAX)
 		var st := ""
 		if cranking:
-			st = tr("КРУТИШЬ ДИНАМО · треск слышно") + (tr(" (в шкафу — тише)") if hiding else "")
+			st = tr("КРУТИШЬ ДИНАМО · треск слышно") + (tr(" (в укрытии — тише)") if hiding else "")
 		elif hiding:
-			st = tr("В ШКАФУ · ДЫХАНИЕ ЗАДЕРЖАНО") if holding_breath else tr("В ШКАФУ · держи Space — не дышать")
+			st = tr("ПОД ВЕРСТАКОМ") if _hideout.bench else tr("В ШКАФУ")
+			st += tr(" · ДЫХАНИЕ ЗАДЕРЖАНО") if holding_breath else tr(" · держи Space — не дышать")
 		elif crouching:
 			st = tr("ПРИСЕЛ · шаги почти не слышны")
 		# Что в карманах помимо инвентаря — одной строкой под состоянием.

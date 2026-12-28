@@ -5,6 +5,8 @@ var right: Node3D
 var left: Node3D
 var _throw := 0.0
 var _gesture := 0.0
+var _cover := 0.0
+var _mouth := 0.0
 var _recoil := 0.0
 var _t := 0.0
 var _lift := 0.0
@@ -99,6 +101,8 @@ func turn(motion: Vector2) -> void:
 
 func pose(p: Player, delta: float) -> void:
 	_t += delta
+	_cover = move_toward(_cover,1.0 if p.hiding and not p.cranking else 0.0,delta*5.0)
+	_mouth = move_toward(_mouth,1.0 if p.holding_breath else 0.0,delta*6.4)
 	_gesture = maxf(0, _gesture - delta)
 	_recoil = move_toward(_recoil, 0, delta * 5.5)
 	_throw = maxf(0.0, _throw - delta)
@@ -139,6 +143,14 @@ func pose(p: Player, delta: float) -> void:
 	left.visible = not inspecting and press>0.03
 	left.position = Vector3(-0.27 + press * 0.187, -0.42 + press * 0.34, -0.27 - 0.266 * press) + wrist
 	left.rotation = Vector3(0, 0, press * -0.39)
+	if _cover > 0 and not inspecting and not p.cranking:
+		# Ладонь упирается в кромку укрытия. При задержке дыхания идёт ко рту.
+		var brace := Vector3(-.23,-.14,-.365) + wrist
+		var face := Vector3(-.065,-.129,-.196)
+		left.show()
+		left.position = Vector3(-.29,-.43,-.22).lerp(brace.lerp(face,_mouth),_cover)
+		left.rotation = Vector3(.17+.26*_mouth,.23-_mouth*.73,-.48-_mouth*.88)
+		return
 	if is_instance_valid(p._door_grip) and p._door_grip.grabbed:
 		var latch := p._door_grip._handle
 		var aim := to_local(latch.to_global(Vector3(-0.1, 0, 0.085)))

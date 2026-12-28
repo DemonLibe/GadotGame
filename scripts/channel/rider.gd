@@ -4,6 +4,7 @@ var face: MeshInstance3D
 var sleeve: MeshInstance3D
 var _eyes := Node3D.new()
 var _lips: MeshInstance3D
+var _gaze := Node3D.new()
 var _offset := 0.0
 var _time := 0.0
 var _turned := 0.0
@@ -20,9 +21,13 @@ func setup(style: String, seat: int) -> void:
 	face.rotation.x = .56
 	face.add_child(_eyes)
 	_eyes.position = Vector3(0,.115,.138)
-	var ivory := ProcTex.emissive(Color("f3dfa3"),.67)
+	var ivory := ProcTex.emissive(Color("c2b18f"),.48)
+	var iris := ProcTex.flat(Color("231611"),.24)
+	_eyes.add_child(_gaze)
 	for s in [-1,1]:
-		Geo.sphere(_eyes, Vector3(.043*s,0,0),.005,ivory)
+		var eye := Geo.sphere(_eyes, Vector3(.043*s,0,0),.008,ivory)
+		eye.scale = Vector3(1.52,.7,.7)
+		Geo.sphere(_gaze,Vector3(.043*s,0,.004),.0047,iris)
 	_lips = Geo.sphere(face,Vector3(0,.041,.129),.006,ProcTex.flat(Color("421d1c")))
 	_lips.scale.x = 5.3
 
@@ -43,6 +48,8 @@ func animate(delta: float, eyes: Vector3, wake: float) -> void:
 	var direction := face.get_parent_node_3d().to_local(eyes) - face.position
 	_turned = move_toward(_turned,wake,delta*1.45)
 	var yaw := clampf(atan2(direction.x,direction.z),-1.19,1.19)
+	_gaze.position.x = .004*clampf((yaw-face.rotation.y)*2.0,-1.0,1.0)*_turned
+	_gaze.position.y = .002*clampf(direction.y,-1.0,1.0)*_turned
 	face.rotation.y = lerp_angle(face.rotation.y,yaw*_turned,1-exp(-delta*3.4))
 	face.rotation.x = lerpf(.56,-.19,_turned) + .022*sin(2.0*t)
 	face.rotation.z = .052*sin(t*.71)

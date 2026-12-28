@@ -588,7 +588,7 @@ func _hunt() -> bool:
 		sp.flee_and_vanish(pos - Vector3(0, 0, dir_z * 3.0), randf_range(6.0, 9.0), randf_range(3.0, 4.2))
 	Game.play_at(Sfx.scuttle(), pos + Vector3(0, 2.0, 0), 4.0)
 	main.after_in_shift(1.2, func(): Game.play_at(Sfx.scuttle(), p.lerp(pos, 0.5) + Vector3(0, 2.0, 0), 2.0))
-	Game.say(tr("Пауки... бегут. Все разом — оттуда. Он идёт. Нужен шкаф. Быстро."), Game.THOUGHT, 4.0)
+	Game.say(tr("Вся стая бежит в одну сторону. Даже пауки его боятся."), Game.THOUGHT, 4.0)
 	var delay: float = [0.0, 0.0, 0.0, 7.0, 5.5, 4.0, 4.0, 3.0][clampi(Game.day, 0, Game.LAST_DAY)]
 	main.after_in_shift(delay, func(): _hunt_arrive(pos))
 	return true
@@ -909,7 +909,7 @@ func _on_vanished(m: String, seen: bool) -> void:
 			if seen:
 				Game.say_once("hunt_light", tr("Ушёл из луча... Не убит — просто ушёл. Он вернётся."), Game.THOUGHT, 3.5)
 			elif stalker.player_hid_during_hunt():
-				Game.say_once("hunt_hid", tr("Постоял у шкафа — и ушёл. Пересидел. На время."), Game.THOUGHT, 4.0)
+				Game.say_once("hunt_hid", tr("Шаги стихли. Можно вылезать."), Game.THOUGHT, 4.0)
 				Achievements.unlock("hid")
 			else:
 				Game.say_once("hunt_gone", tr("Тихо. Он ушёл... или ждёт."), Game.WHISPER, 3.0)

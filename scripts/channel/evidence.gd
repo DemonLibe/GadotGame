@@ -15,6 +15,9 @@ var reveal_time := 8.5
 var _floor_display: Label3D
 var _apparition := false
 var _clock := 0.0
+var _reels: Array[Node3D] = []
+var _dial: Label3D
+var _playback: Tween
 var _blink := 0.0
 var _place: int
 var express := false
@@ -59,8 +62,8 @@ func _records() -> void:
 	Geo.box(self, Vector3(0, 1.23, -2.74), Vector3(3.83, 2.46, 0.39), _steel)
 	Geo.box(self, Vector3(0, 1.24, -2.523), Vector3(3.63, 2.24, 0.041), _iron, false)
 	_sign(Vector3(0, 2.685, -2.59), 3.75, tr("ОТДЕЛ 08    /    УЧЁТ ЭВАКУИРОВАННЫХ"))
-	ExtModels.fixture(self, "exit_counter", Vector3(-0.49, 1.97, -2.48))
-	counter = Geo.label(self, Vector3(-0.49, 1.965, -2.319), "0 4 8", 0, 54, Color("ffce79"), false, 0.004)
+	ExtModels.fixture(self, "exit_counter", Vector3(-0.56, 1.97, -2.48))
+	counter = Geo.label(self, Vector3(-0.56, 1.965, -2.319), "0 4 8", 0, 54, Color("ffce79"), false, 0.004)
 	counter.font = HudWidgets.mono()
 	Geo.fit_label(counter, 0.53)
 	Geo.label(self, Vector3(-1.355, 1.97, -2.48), tr("ПО СПИСКУ\n047"), 0, 44, Color("e1d3ac"), false, 0.0025).font = HudWidgets.mono()
@@ -78,6 +81,7 @@ func _records() -> void:
 	Geo.label(self, Vector3(1.115, 0.585, -2.392), "17.10.1986    /    05:48", 0, 33, Color("fbd086"), false, 0.002).font = HudWidgets.mono()
 	_point("film", tr("Забрать снимок"), Vector3(1.122, 1.41, -2.325), Vector3(0.95, 1.1, 0.14))
 	_developer()
+	_recorder()
 	# Одно питание и две ветви. Амперметр отклоняется при включении нагрузки.
 	var wire := ProcTex.flat(Color("c07b3e"))
 	Geo.box(self, Vector3(-.69,.55,-2.445),Vector3(1.51,.018,.02),wire,false)
@@ -97,6 +101,66 @@ func _records() -> void:
 	_red_light.omni_range = 2.5
 	add_child(_red_light)
 	_red_light.hide()
+
+
+func _recorder() -> void:
+	var body := Geo.box(self,Vector3(-.026,1.982,-2.436),Vector3(.383,.38,.17),_steel,false)
+	_point("tape",tr("Прослушать запись поста 08"),body.position+Vector3.BACK*.104,Vector3(.39,.39,.09))
+	Geo.box(body,Vector3(0,-.074,.09),Vector3(.323,.099,.025),_iron,false)
+	_dial = Geo.label(body,Vector3(0,-.074,.106),"03:40",0,38,Color("fbd67c"),false,.0018)
+	_dial.font = HudWidgets.mono()
+	for x in [-.087,.087]:
+		var spool := Node3D.new()
+		body.add_child(spool)
+		_reels.append(spool)
+		spool.position = Vector3(x,.074,.101)
+		Geo.cylinder(spool,Vector3.ZERO,.078,.031,_iron,_axis)
+		Geo.cylinder(spool,Vector3.BACK*.018,.063,.007,_gold,_axis)
+		for i in 3:
+			var a := i*TAU/3
+			Geo.cylinder(spool,Vector3(.036*cos(a),.036*sin(a),.023),.015,.005,_iron,_axis)
+	Geo.box(body,Vector3(0,-.157,.097),Vector3(.16,.033,.044),_red,false)
+
+
+## Запись воспроизводится на своём питании. Она не меняет рубильники и доступ к шлюзу.
+func rewind_log(rhythm: Vector2, signed_by_hand: bool, cut: bool, lead: float) -> float:
+	if _playback and _playback.is_running():
+		return 0
+	var length := lead + rhythm.x + rhythm.y + 1.46
+	for spool in _reels:
+		spool.create_tween().tween_property(spool,"rotation:z",TAU*2.0,length).as_relative()
+	_playback = create_tween()
+	if signed_by_hand:
+		Game.play_at(Sfx.paper(),_dial.global_position)
+	_playback.tween_interval(lead)
+	for i in 3:
+		if i > 0:
+			_playback.tween_interval(rhythm[i-1])
+		_playback.tween_callback(_pulse_log.bind(i+1))
+	_playback.tween_interval(.39)
+	_playback.tween_callback(func():
+		if cut:
+			_dial.text = "— —"
+			Game.play_at(Sfx.sparks(),_dial.global_position,-8)
+		else:
+			_dial.text = "08")
+	_playback.tween_interval(.65)
+	_playback.tween_callback(func():
+		var reply := Vector3(1.88,1.26,1.4) if cut else _dial.global_position
+		Game.play_at(Sfx.door_tap(true),reply)
+		_dial.text = "04" if not cut else "— —"
+		if cut:
+			counter.text = "0 4 9")
+	_playback.tween_interval(.42)
+	_playback.tween_callback(func():
+		counter.text = "0 4 7" if breakers == 3 else "0 4 8"
+		_dial.text = "03:40")
+	return length
+
+
+func _pulse_log(number: int) -> void:
+	_dial.text = "0%d" % number
+	Game.play_at(Sfx.door_tap(),_dial.global_position)
 
 
 func _developer() -> void:

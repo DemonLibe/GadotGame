@@ -12,6 +12,7 @@ var _arrived := false
 var _still := 0.0
 var _near_door := 0.0
 var _light_state := -1
+var _tea_seen := false
 var _echoes := 0
 var _return_echo := 0
 var _figure: Double
@@ -128,11 +129,15 @@ func _after_task() -> void:
 			if Game.tasks_progress("sensor") == 0:
 				return
 			phase = Phase.DONE
-			_hush(6.5)
+			_hush(9.0)
 			var at := Vector3(Level.TUN_CX, Level.FLOOR_Y, Level.TUN_Z0 - 3 * Level.PICKET_STEP - 10.0)
 			main.level.dark_wave(main.player.global_position, -1.0)
 			var seq := play_pattern(at + Vector3.UP)
 			seq.tween_callback(_show_double.bind(at))
+			# Запись идёт задом наперёд по репликам. Ответ раньше вопроса.
+			seq.tween_callback(func():
+				if not main.busy and not main.dispatcher.speaking:
+					main.dispatcher.speak(["d_early","p_late"]))
 			seq.tween_interval(0.7)
 			seq.tween_callback(func(): Game.write_foreign(tr("03:40. Ключ вернул. Второго оставил на посту.")))
 		4:
@@ -266,6 +271,12 @@ func _process(delta: float) -> void:
 		3:
 			if phase == Phase.CHOICE and p.distance_to(door.global_position) > 3.2:
 				_decide(false)
+		6:
+			if not _tea_seen and not main.phone._voice.playing and not main.surveillance.active and phase == Phase.IDLE:
+				var cup := main.post.tea_position()
+				if p.distance_squared_to(cup) < 4.0 and main.player.is_looking_at(cup,.87):
+					_tea_seen = true
+					main.haunting.speak("m_desk",tr("Пап, чай остынет. Ты вон там сидел. Спиной ко мне."))
 		5:
 			if main.collapsing:
 				_escape(p)
@@ -296,12 +307,18 @@ func _escape(p: Vector3) -> void:
 
 
 ## Те же этажные табло, что в глазке. С каждым этажом квартира ближе.
+## Место под табло всегда на основном пути. Сохраняется номер этажа, без произвольных координат.
+static func lift_stop(floor_number: int) -> Vector3:
+	return Vector3(Level.TUN_CX,Level.FLOOR_Y+.09,Level.TUN_Z0-floor_number*Level.FLOOR_DISTANCE+10.0)
+
+
 func _build_indicators() -> void:
+	_floor_index = Game.lift_floor
 	var steel := ProcTex.flat(Color(0.13, 0.14, 0.14), 0.6, 0.4)
 	var glass := ProcTex.flat(Color(0.03, 0.03, 0.025))
 	for floor_number in range(1, 5):
 		var board := Node3D.new()
-		board.position = Vector3(Level.TUN_CX, Level.FLOOR_Y + 2.6, Level.TUN_Z0 - floor_number * Level.FLOOR_DISTANCE + 3.0)
+		board.position = lift_stop(floor_number) + Vector3(0,2.51,-7)
 		add_child(board)
 		Geo.box(board, Vector3.ZERO, Vector3(0.78, 0.32, 0.15), steel, false)
 		Geo.box(board, Vector3(0, 0, 0.08), Vector3(0.72, 0.26, 0.02), glass, false)
@@ -316,9 +333,12 @@ func _pass_indicator(p: Vector3) -> void:
 	if _floor_index >= _floors.size() or absf(p.x - Level.TUN_CX) > Level.TUN_HW + 0.15:
 		return
 	var at := _floors[_floor_index].global_position
-	if p.z > at.z + 7.0:
+	if absf(p.y-Level.FLOOR_Y)>2.0 or p.z > at.z + 7.0:
 		return
 	_floor_index += 1
+	if Game.active_run and _floor_index > Game.lift_floor:
+		Game.lift_floor = _floor_index
+		Game.save_day(Game.LAST_DAY)
 	_hush(4.0)
 	Game.play_at(Sfx.unlock(), at, -3.0)
 	match _floor_index:

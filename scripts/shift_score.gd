@@ -1,12 +1,13 @@
 class_name ShiftScore
 extends AudioStreamPlayer
 ## Одна мелодия на смену. Петли напряжения и погони идут на той же сетке по 16 тактов.
-const TRACKS := ["window", "depth", "pursuit"]
+const TRACKS := ["window", "depth", "pursuit", "listening"]
 const FLOOR_DB := -70.0
 static var _sounds := {}
 var mix := AudioStreamSynchronized.new()
 var target := Vector3(-7, -21, FLOOR_DB)
-var _level := Vector3.ZERO
+var _level := Vector4.ZERO
+var _search_db := FLOOR_DB
 var _duck := 0.0
 var theme := 0
 
@@ -26,7 +27,8 @@ func select_theme(number: int) -> void:
 	stop()
 	theme = clampi(number, 0, 8)
 	mix = AudioStreamSynchronized.new()
-	_level = Vector3.ZERO
+	_level = Vector4.ZERO
+	_search_db = FLOOR_DB
 	mix.stream_count = TRACKS.size()
 	for i in TRACKS.size():
 		var path := "res://sounds/shift/night%d.ogg" % theme
@@ -58,16 +60,28 @@ func underground(main: Main) -> void:
 		target.y = -10
 	if danger:
 		target.x = FLOOR_DB
+	_search_db = FLOOR_DB
+	if main.stalker.mode == "hunt" and not danger:
+		var distance := main.stalker.global_position.distance_to(p.global_position)
+		_search_db = lerpf(-13,-41,smoothstep(4.0,31.0,distance))
+		target.x = -34.0
+		if main.stalker._listen > 0:
+			target = Vector3.ONE * FLOOR_DB
+			_search_db = FLOOR_DB
 	var dialogue := main.dispatcher.speaking or main.phone._voice.playing or main.surveillance.active
+	dialogue = dialogue or main.stalker._mimic.playing or main.haunting._voice.playing
 	if dialogue or p.listening or p.hiding:
 		_duck = 0.45
 	if main.story_quiet() or main.ambience.is_silent():
+		_search_db = FLOOR_DB
 		target = Vector3.ONE * FLOOR_DB
 	elif Game.ended:
+		_search_db = FLOOR_DB
 		target = Vector3(-11, -33, FLOOR_DB)
 
 
 func archive(place: int, voice: bool, waiting: bool, wake: float, ending: String) -> void:
+	_search_db = FLOOR_DB
 	match place:
 		0, 1: target = Vector3(-23, -15, FLOOR_DB)
 		2: target = Vector3(-32, -15, lerpf(-55.0, -11.0, wake))
@@ -87,9 +101,10 @@ func archive(place: int, voice: bool, waiting: bool, wake: float, ending: String
 
 func _process(delta: float) -> void:
 	_duck = maxf(0, _duck - delta)
-	for i in 3:
-		var gain := db_to_linear(target[i])
-		var rate := (3.4 if i == 2 else 1.3) if gain > _level[i] else (14.0 if target[i] == FLOOR_DB else 3.2)
+	for i in TRACKS.size():
+		var db := target[i] if i < 3 else _search_db
+		var gain := db_to_linear(db)
+		var rate := (3.4 if i == 2 else 1.3) if gain > _level[i] else (14.0 if db == FLOOR_DB else 3.2)
 		_level[i] = lerpf(_level[i], gain, 1.0 - exp(-delta * rate))
 		mix.set_sync_stream_volume(i, maxf(FLOOR_DB, linear_to_db(_level[i])))
 	volume_db = move_toward(volume_db, -14.0 if _duck > 0 else 0.0, delta * (94 if _duck > 0 else 12))

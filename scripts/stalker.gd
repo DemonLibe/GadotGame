@@ -2,8 +2,8 @@ class_name Stalker
 extends Node3D
 ## «Другой». Стоит на краю луча, дышит за спиной, ждёт за решёткой.
 ## Исчезает, когда на него смотрят. С третьей смены — охотится: идёт на шум и на свет,
-## гонится, пока видит, ищет там, где потерял. От него спасает шкаф: кто спрятался, того он не найдёт —
-## постоит и уйдёт. Ворчит, пока ищет, ревёт, когда заметил.
+## гонится, пока видит, ищет там, где потерял. Слушает у укрытий, если видел,
+## как обходчик прятался, или уже выучил эту привычку.
 
 signal vanished(mode: String, seen: bool)
 ## Охота кончилась тем, что он поймал обходчика.
@@ -29,6 +29,36 @@ const LISTEN_TIME := 5.0        # сколько стоит у дверцы и �
 const LISTEN_TOLERANCE := 1.2   # сколько секунд дыхания он простит
 const LEARN_LIGHT := 3          # после стольких раз свет его только замедляет
 
+# Наклон поверх текущей анимации. SkeletonModifier восстанавливает позу после кадра.
+class ListeningPose extends SkeletonModifier3D:
+	var bend := 0.0
+	var tilt := 0.0
+
+	func _process_modification() -> void:
+		if bend < .001:
+			return
+		var rig := get_skeleton()
+		for joint in ["joint3", "joint4"]:
+			var i := rig.find_bone(joint)
+			if i < 0:
+				continue
+			var parent := rig.get_bone_global_pose(rig.get_bone_parent(i)).basis.orthonormalized()
+			var axes := parent.inverse()
+			var nod := Quaternion(axes.x, bend * .27)
+			var roll := Quaternion(axes.z, tilt * .34 if joint == "joint4" else 0.0)
+			rig.set_bone_pose_rotation(i, nod * roll * rig.get_bone_pose_rotation(i))
+
+
+var cart: Cart
+var _pose := ListeningPose.new()
+var _inspect := false
+var _decoy := false
+var _pause := 0.0
+var _alarm := 0.0
+var _vault := 0.0
+var _landing := Vector3.ZERO
+var _takeoff := Vector3.ZERO
+var _mimic := AudioStreamPlayer3D.new()
 var player: Player
 var level: Level
 var mode := ""
@@ -52,6 +82,7 @@ var _turn := 1.0
 var _unseen := 0.0
 var _search := 0.0
 var _lit_hunt := 0.0
+var _in_cover := false
 var _player_hid := false  # за эту охоту обходчик прятался в шкафу
 var _hidden_t := 0.0
 var _listen := 0.0     # сколько уже слушает у шкафа
@@ -87,6 +118,11 @@ func _ready() -> void:
 	_voice.unit_size = 9.0
 	_voice.volume_db = 2.0
 	add_child(_voice)
+	_mimic.bus = "Voice"
+	_mimic.unit_size = 8.0
+	_mimic.max_distance = 28.0
+	_mimic.position = _voice.position
+	add_child(_mimic)
 	_voice.add_to_group("echo_source")
 	_anim = Geo.model_anim(model, [IDLE, RUN, WALK])
 	_anim.play(IDLE)
@@ -106,6 +142,7 @@ func _build_creature() -> Node3D:
 	add_child(model)
 	_gear(skeleton, "joint15", "broken_lamp")
 	_gear(skeleton, "joint3", "harness_08")
+	skeleton.add_child(_pose)
 	skeleton.skeleton_updated.connect(_follow_bones.bind(skeleton))
 	model.rotation.y = MODEL_YAW
 	var skin := ProcTex.model_skin("res://models/other/other_albedo.png", Color(0.72, 0.66, 0.64), 0.65)
@@ -206,6 +243,12 @@ func appear(pos: Vector3, new_mode: String, life: float) -> void:
 
 
 func hide_now() -> void:
+	_mimic.stop()
+	_pose.bend = 0
+	_listen = 0
+	_pause = 0
+	_sweep = 0
+	_vault = 0
 	_chasing = false
 	visible = false
 	if _voice:
@@ -227,24 +270,43 @@ func hunt(pos: Vector3, day: int) -> void:
 	_cfg = HUNT[day] if HUNT.has(day) else HUNT[clampi(day, 3, 5)]
 	appear(pos, "hunt", float(_cfg["length"]))
 	add_to_group("creatures")  # пауки разбегаются и от него
-	_goal = player.global_position
+	# Обход оси тоннеля. До первого шума не сворачивает за игроком в штольню.
+	_goal = pos
+	if level and level.lower.contains(pos):
+		var cell := level.lower.cell_of(player.global_position)
+		if level.lower.cells.has(cell):
+			_goal = level.lower.center(cell)
+	else:
+		var direction := signf(player.global_position.z - pos.z)
+		_goal.z = clampf(pos.z + direction * 42.0, Level.GRATE_Z + 1.0, -31.0)
+		if _goal.distance_to(pos) > .1:
+			look_at(_goal)
+	_inspect = false
+	_decoy = false
+	_pause = 1.35
+	_alarm = 0
+	_vault = 0
 	_chasing = false
 	_unseen = 0.0
 	_search = float(_cfg["search"])
 	_lit_hunt = 0.0
 	_player_hid = false
+	_in_cover = false
+	_recoil = 0
 	_hidden_t = 0.0
 	_listen = 0.0
 	_heard = 0.0
 	_growl_t = randf_range(1.0, 2.5)
-	_anim.play(RUN)
-	_say(Sfx.stalker_roar())
+	_anim.play(IDLE)
+	_say(Sfx.sniff())
 
 
 ## Обвал. В открытом перегоне он держит след. Удар даёт время вырваться.
 func pursue(pos: Vector3) -> void:
 	hunt(pos, Game.FINAL_DAY)
 	mode = "pursuit"
+	_pause = 0
+	_say(Sfx.stalker_roar())
 	_chasing = true
 	_recoil = 1.65
 	_flash_delay = 0.0
@@ -256,6 +318,7 @@ func _pursue(delta: float) -> void:
 	_flash_delay -= delta
 	if _recoil > 0.0:
 		return
+	_chasing = true
 	var target := player.global_position
 	var gap := global_position.distance_to(target)
 	var head := global_position + Vector3.UP * 1.55
@@ -271,12 +334,11 @@ func _pursue(delta: float) -> void:
 	else:
 		_lit = 0.0
 	if player.hiding and gap < 2.6:
-		_heard = move_toward(_heard, 0.0 if player.holding_breath else 2.0, delta)
-		if _heard < LISTEN_TOLERANCE:
-			_anim.play(IDLE, 0.2)
-			return
-		player.exit_hide()
-		_heard = 0.0
+		_listen_at_cover(delta)
+		return
+	else:
+		_listen = 0
+		_heard = 0
 	if gap < CATCH_RANGE and not player.hiding and player.is_looking_at(head, -1.0):
 		_recoil = 3.8
 		_anim.play(_attack, 0.1)
@@ -306,6 +368,8 @@ func _on_noise(pos: Vector3, radius: float) -> void:
 	var weight := radius / (1.0 + distance * 0.07)
 	if weight < _noise_weight:
 		return
+	if _noise_weight < .01 and not _chasing and _pause <= 0.0:
+		_pause = .36
 	_noise_weight = weight
 	_goal = Vector3(pos.x, global_position.y, pos.z)
 	_search = float(_cfg["search"])
@@ -338,6 +402,12 @@ func _face_player() -> void:
 func _process(delta: float) -> void:
 	if not visible or player == null:
 		return
+	var leaning := mode in ["hunt","pursuit"] and (_listen > 0 or _pause > 0 or _sweep > 0)
+	_pose.bend = move_toward(_pose.bend, 1.0 if leaning and not _chasing else 0.0, delta * 3)
+	_pose.tilt = _pose.bend * sin((_listen + _sweep + _pause) * 2.17)
+	if _vault > 0:
+		_cross_cart(delta)
+		return
 	if mode == "pursuit":
 		_pursue(delta)
 		return
@@ -368,59 +438,45 @@ func _process(delta: float) -> void:
 
 
 func _hunt_update(delta: float) -> void:
+	if _recoil > 0.0:
+		_recoil -= delta
+		if _recoil < 2.05:
+			_anim.play(IDLE, .22)
+		return
 	_noise_weight = move_toward(_noise_weight, 0, delta * 6.5)
 	_life -= delta
 	var head := global_position + Vector3(0, 1.7, 0)
 	var to_player := player.global_position - global_position
 	to_player.y = 0.0
 	var dist := to_player.length()
-	# Спрятался в шкаф — не найдёт: постоит, поищет и уйдёт.
-	if player.hiding and int(Game.habit["hide"]) >= LEARN_HIDE:
-		# Он запомнил шкафы: идёт к дверце, встаёт вплотную и слушает.
+	if player.hiding:
+		if not _in_cover:
+			_in_cover = true
+			_inspect = (_chasing and _unseen < .4 and dist < 9) or int(Game.habit["hide"]) >= LEARN_HIDE
 		_player_hid = true
 		_chasing = false
-		_goal = player.global_position
-		if dist < 2.4:
-			_listen += delta
-			if not player.holding_breath:
-				_heard += delta
-			if _listen < 0.1:
-				_say(Sfx.sniff())
-				Game.say_once("he_listens", tr("Он у дверцы. Не уходит. Слушает. Не дышать."), Game.THOUGHT, 3.5)
-			if _heard > LISTEN_TOLERANCE:
-				# Услышал: дверца настежь.
-				Game.play_at(Sfx.clank(), player.global_position + Vector3(0, 1.0, 0), 4.0)
-				player.exit_hide()
-				player.take_damage(35.0)
-				Game.add_fear(30.0)
-				Game.play_ui(Sfx.sting(), 0.0)
-				_say(Sfx.stalker_roar())
-				Game.say_once("he_found", tr("Он вырвал дверцу. Он знал, что я там. Шкаф больше не спасает — только если не дышать."), Game.THOUGHT, 5.0)
-				_chasing = true
-				_unseen = 0.0
-				_listen = 0.0
-				_heard = 0.0
+		if dist < 8.0 and (player.has_light() or player.cranking):
+			_inspect = true
+		if _inspect:
+			_goal = player.global_position
+			if dist < 2.4:
+				_listen_at_cover(delta)
 				return
-			if _listen > LISTEN_TIME:
+		else:
+			_hidden_t += delta
+			if _hidden_t > HIDE_VANISH:
 				_vanish(false)
 				return
-			_anim.play(IDLE, 0.3)
-			look_at(Vector3(player.global_position.x, global_position.y, player.global_position.z), Vector3.UP)
-			return
-	elif player.hiding:
-		_player_hid = true
-		_chasing = false
-		_hidden_t += delta
-		if _hidden_t > HIDE_VANISH:
-			_vanish(false)
-			return
 	else:
+		_in_cover = false
 		_hidden_t = 0.0
 		_listen = 0.0
+		_heard = 0.0
+		_inspect = false
 	_growl_t -= delta
 	if _growl_t <= 0.0:
 		_growl_t = randf_range(3.0, 6.0)
-		if not _voice.playing:
+		if not _voice.playing and not _mimic.playing:
 			_say(Sfx.stalker_growl())
 	# Свет: в третью смену он уходит из луча, в четвёртую — вязнет, в пятую — не замечает.
 	var lit := player.is_lighting(head)
@@ -452,10 +508,20 @@ func _hunt_update(delta: float) -> void:
 			r *= 0.6
 		# Присев, можно прокрасться за спиной. Бег, свет и близкий контакт выдают.
 		var facing := -global_basis.z.dot(to_player.normalized())
-		var exposed := dist < 2.5 or facing > -0.25 or not player.crouching or player.has_light()
+		var exposed := dist < 2.5 or facing > -0.25 or lit or player.has_light()
 		sees = exposed and absf(player.global_position.y - global_position.y) < 2.6 and dist < r and player.is_looking_at(head, -1.0)
+	# Короткое окно, чтобы погасить свет или уйти за угол. Бег выдаёт сразу.
+	_alarm = move_toward(_alarm, 1.0 if sees else 0.0, delta * (1.0 if sees else 2.5))
+	if sees and not _chasing and dist > 3.0 and player.velocity.length() < 3.5 and _alarm < .55:
+		_pause = .12
+		_face_player()
+		_anim.play(IDLE, .18)
+		return
 	if sees:
+		_pause = 0
+		_sweep = 0
 		if not _chasing:
+			_mimic.stop()
 			_say(Sfx.stalker_roar())
 			Game.add_fear(15.0)
 		_chasing = true
@@ -474,6 +540,10 @@ func _hunt_update(delta: float) -> void:
 		if _unseen > 3.0:
 			_chasing = false
 			_search = float(_cfg["search"])
+	if _pause > 0 and not _chasing:
+		_pause -= delta
+		_anim.play(IDLE, .15)
+		return
 	# Поймал.
 	if dist < CATCH_RANGE and sees:
 		_catch()
@@ -491,6 +561,8 @@ func _move_to_goal(delta: float, speed: float) -> void:
 	var go := target - global_position
 	go.y = 0.0
 	if go.length() > 0.3:
+		if _try_vault(go):
+			return
 		var step := go.normalized() * minf(speed * delta, go.length())
 		var before := global_position
 		var next := global_position + step
@@ -515,6 +587,8 @@ func _move_to_goal(delta: float, speed: float) -> void:
 		if _search <= 0.0 and not _chasing:
 			_vanish(false)
 			return
+		if not _decoy and not player.hiding and not _chasing and global_position.distance_to(player.global_position) < 24:
+			_false_call()
 		_sweep += delta
 		rotate_y(_turn * cos(_sweep * 3.1) * 1.6 * delta)
 		if level and _sweep > 1.85:
@@ -524,14 +598,99 @@ func _move_to_goal(delta: float, speed: float) -> void:
 			_turn = -_turn
 			if level.is_walkable(q):
 				_goal = q
-	if _life <= 0.0 and not _chasing:
+	if mode == "hunt" and _life <= 0.0 and not _chasing:
 		_vanish(false)
+
+
+func _false_call() -> void:
+	_decoy = true
+	_voice.stop()
+	_mimic.stream = load(Game.voice_path("d_clear"))
+	_mimic.play()
+	Game.say(tr("Чисто. Можешь выходить."), Game.WHISPER, 2.4)
+	var axis := level.axis_at(global_position) if level else Vector3.FORWARD
+	var steps := create_tween()
+	for i in 3:
+		steps.tween_interval(.56)
+		steps.tween_callback(_false_step.bind(global_position + axis * _turn * (i+2)))
+
+
+func _false_step(at: Vector3) -> void:
+	if mode == "hunt" and _decoy and not _chasing:
+		Game.play_at(ShiftScore.effect("footfall"), at, -6.0)
+
+
+func _listen_at_cover(delta: float) -> void:
+	if _listen == 0.0:
+		_anim.speed_scale = 1.0
+		_mimic.stop()
+		_say(Sfx.sniff())
+		Game.say_once("he_listens", tr("Он слушает. Не дышать."), Game.THOUGHT, 3.5)
+	_listen += delta
+	_chasing = false
+	if player.cranking or player.has_light():
+		_heard += 2.0 * delta
+	elif not player.holding_breath:
+		_heard += delta
+	_anim.play(IDLE, .22)
+	_face_player()
+	if _heard > LISTEN_TOLERANCE:
+		Game.play_at(Sfx.clank(), player.global_position + Vector3.UP, 4.0)
+		player.exit_hide()
+		_anim.play(_attack, .09)
+		_say(Sfx.stalker_roar())
+		Game.play_ui(Sfx.sting())
+		_listen = 0.0
+		_heard = 0.0
+		_unseen = 0.0
+		_chasing = true
+		_in_cover = false
+		_recoil = 2.8
+		player.take_damage(35.0)
+		Game.add_fear(30.0)
+	elif _listen > LISTEN_TIME:
+		Game.play_at(ShiftScore.effect("footfall"),global_position,-9.0)
+		_vanish(false)
+
+
+## Прыжок с опорой на вагонетку. Не проходит сквозь кузов и не бьёт в полёте.
+func _try_vault(go: Vector3) -> bool:
+	if not cart or absf(go.z) < 1.5 or absf(global_position.y - cart.global_position.y) > .6:
+		return false
+	var dir := go.normalized()
+	if absf(dir.z) < .87:
+		return false
+	var dz := (cart.global_position.z - global_position.z) / dir.z
+	if dz < 1.0 or dz > 1.93 or go.length() < dz:
+		return false
+	var across := global_position + dir * dz
+	if absf(across.x - cart.global_position.x) > .69:
+		return false
+	_landing = across + dir * 1.66
+	if level and not level.is_walkable(_landing):
+		return false
+	_takeoff = global_position
+	_vault = .86
+	look_at(across)
+	_anim.play(_attack, .1)
+	_anim.speed_scale = .8
+	Game.play_at(Sfx.clank(), cart.global_position + Vector3.UP, -2.0)
+	return true
+
+
+func _cross_cart(delta: float) -> void:
+	_vault = maxf(0, _vault - delta)
+	var t := 1.0 - _vault / .86
+	global_position = _takeoff.lerp(_landing,t) + Vector3.UP * (5.2 * t * (1.0-t))
+	if _vault == 0:
+		_anim.speed_scale = 1.0
+		Game.play_at(ShiftScore.effect("footfall"), global_position)
 
 
 func _catch() -> void:
 	_anim.speed_scale = 1.0
 	_anim.play(_attack, 0.05)
-	look_at(Vector3(player.global_position.x, global_position.y, player.global_position.z), Vector3.UP)
+	_face_player()
 	mode = "caught"
 	Game.play_ui(Sfx.sting(), 4.0)
 	_say(Sfx.stalker_roar())
@@ -543,6 +702,6 @@ func _vanish(seen: bool) -> void:
 	if old == "hunt" and _player_hid and not seen:
 		Game.habit["hide"] = int(Game.habit["hide"]) + 1
 		if int(Game.habit["hide"]) == LEARN_HIDE:
-			Game.write_foreign(tr("Шкаф. Опять шкаф. Я запомнил."))
+			Game.write_foreign(tr("Спрятался. Опять. Теперь я знаю, что слушать."))
 	hide_now()
 	vanished.emit(old, seen)

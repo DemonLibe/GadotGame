@@ -225,6 +225,7 @@ func hold_interact(player, delta: float) -> float:
 	match kind:
 		"cable":
 			Game.play_at(Sfx.click(), global_position, -4.0)
+			Game.make_noise(global_position, 10.0)
 			Game.report("cable")
 			Game.say(tr("Кабель исправлен. Генератор можно запускать снова."), Game.SYSTEM, 3.5)
 		"sensor":
@@ -233,6 +234,7 @@ func hold_interact(player, delta: float) -> float:
 			_screen.text = tr("ДВИЖЕНИЕ: 2")
 			_screen.modulate = Color(0.4, 1.0, 0.5)
 			Game.play_at(Sfx.pickup(), global_position, -4.0)
+			Game.make_noise(global_position, 7.0)
 			Game.report("sensor")
 			Game.say(tr("Датчик насчитал двоих. Слева от меня только кафель."))
 		"fuse":
@@ -241,6 +243,7 @@ func hold_interact(player, delta: float) -> float:
 			_led.emission = Color(0.2, 1.0, 0.3)
 			_sound.play()
 			Game.play_at(Sfx.clank(), global_position, -2.0)
+			Game.make_noise(global_position, 11.0)
 			Game.report("fuse")
 			Game.say(tr("Щёлк — и щиток загудел. Теперь отсюда — подальше."), Game.THOUGHT, 3.5)
 		"valve":
@@ -258,6 +261,7 @@ func hold_interact(player, delta: float) -> float:
 				Game.say(tr("Не та задвижка — пар сорвал все. Заново, по порядку из списка."), Game.SYSTEM, 4.5)
 				return -1.0
 			Game.play_at(Sfx.creak(), global_position, -4.0)
+			Game.make_noise(global_position, 12.0)
 			Game.report("valves")
 		"relay":
 			player.relays -= 1
@@ -266,6 +270,7 @@ func hold_interact(player, delta: float) -> float:
 			Geo.cylinder(self, Vector3(0.06, 0.15, 0.09), 0.006, 0.22, ProcTex.flat(Color(0.05, 0.05, 0.05), 0.5))
 			Geo.sphere(self, Vector3(-0.05, 0.02, 0.152), 0.012, _led)
 			Game.play_at(Sfx.click(), global_position, -4.0)
+			Game.make_noise(global_position, 14.0)
 			Game.report("relay")
 		"photo":
 			if main:

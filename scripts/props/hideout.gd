@@ -1,18 +1,20 @@
 class_name Hideout
 extends StaticBody3D
-## Железный шкаф для инструмента. В нём можно спрятаться: сквозь щели двери видно тоннель.
-## Существо найдёт обходчика, только если подползёт вплотную и услышит дыхание.
-## Передняя сторона шкафа смотрит по локальной +Z.
+## Шкаф и верстак. Локальная +Z направлена в проход. У обоих укрытий одна точка выхода.
 
 const W := 0.8
 const D := 0.6
 const H := 2.0
 
+var bench := false
 var _door: Node3D
 
 
 func _ready() -> void:
 	add_to_group("hideouts")
+	if bench:
+		_build_bench()
+		return
 	var steel := ProcTex.flat(Color(0.3, 0.33, 0.3), 0.6, 0.6)
 	var dark := ProcTex.flat(Color(0.05, 0.05, 0.05), 1.0)
 	# Стенки по отдельности — изнутри шкаф тоже должен быть виден.
@@ -36,6 +38,33 @@ func _ready() -> void:
 	Geo.collider_box(self, Vector3(W, H, D), Vector3(0, H / 2, 0))
 
 
+## Низкое укрытие. Передняя кромка и полосы видны в луче с обоих направлений.
+func _build_bench() -> void:
+	var iron := ProcTex.paint(Color("315354"), "bench")
+	var black := ProcTex.flat(Color("191e1c"), .7, .55)
+	var yellow := ProcTex.flat(Color("df962d"))
+	var grey := ProcTex.flat(Color("6e7871"), .39, .75)
+	Geo.box(self, Vector3(0,.965,0), Vector3(1.65,.098,.70), iron, false)
+	Geo.box(self, Vector3(0,.51,-.31), Vector3(1.49,.91,.035), iron, false)
+	for x in [-.71,.71]:
+		for z in [-.254,.254]:
+			Geo.box(self, Vector3(x,.46,z), Vector3(.065,.92,.065), iron, false)
+			Geo.box(self, Vector3(x,.055,z), Vector3(.092,.11,.092), black, false)
+		Geo.box(self, Vector3(x,.19,0), Vector3(.064,.06,.52), iron, false)
+		for i in 3:
+			Geo.box(self, Vector3(x,.38+.084*i,.29), Vector3(.065,.044,.01), yellow, false)
+	Geo.box(self, Vector3(0,.946,.35), Vector3(1.64,.042,.016), grey, false)
+	# Тиски и съёмная рукоять.
+	Geo.cylinder(self, Vector3(.51,1.034,0),.145,.04,black)
+	Geo.box(self,Vector3(.51,1.092,0),Vector3(.16,.12,.42),iron,false)
+	for z in [-.11,.145]:
+		Geo.box(self,Vector3(.51,1.18,z),Vector3(.216,.086,.063),grey,false)
+	Geo.cylinder(self,Vector3(.51,1.081,.252),.024,.132,grey,Basis(Vector3.RIGHT,PI/2))
+	Geo.cylinder(self,Vector3(.51,1.062,.303),.011,.24,grey,Basis(Vector3.BACK,.74))
+	Geo.label(self,Vector3(-.23,.55,-.288),"08",0,64,Color("acc3b6"),false,.0035)
+	Geo.collider_box(self,Vector3(1.63,1.01,.68),Vector3(0,.505,0))
+
+
 func inside_pos() -> Vector3:
 	return global_transform * Vector3(0, 0.05, 0)
 
@@ -52,11 +81,17 @@ func exit_pos() -> Vector3:
 
 func get_prompt(player) -> String:
 	if player.hiding:
-		return tr("E — выйти · держи Space — задержать дыхание")
-	return tr("E — спрятаться в шкаф")
+		return tr("E — выйти")
+	return tr("E — залезть под верстак") if bench else tr("E — спрятаться в шкаф")
 
 
 func interact(player) -> void:
+	if bench:
+		if player.hiding:
+			player.exit_hide()
+		else:
+			player.enter_hide(self)
+		return
 	var tw := create_tween()
 	tw.tween_property(_door, "rotation:y", -1.2, 0.15)
 	tw.tween_property(_door, "rotation:y", 0.0, 0.2)

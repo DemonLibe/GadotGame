@@ -20,6 +20,10 @@ const IVORY := Color("f6e1aa")
 const AMBER := Color("ffbf52")
 const LAMP_BLUE := Color("92dce2")
 
+var _cups := Node3D.new()
+var _tea := Node3D.new()
+var _steam: CPUParticles3D
+var _pencil := Node3D.new()
 var chair := Node3D.new()
 var _level: Level
 var _hatch: Hatch
@@ -137,8 +141,45 @@ func _camera_table() -> void:
 		Geo.cylinder(desk, Vector3(0.472, y, 0.24), 0.028, 0.042, steel, Basis(Vector3.RIGHT, PI / 2))
 	for i in 5:
 		Geo.box(desk, Vector3(0.47, 1.102 + i * 0.019, 0.229), Vector3(0.062, 0.007, 0.007), steel, false)
+	desk.add_child(_cups)
+	_cup(_cups,Vector3(-.356,.741,.141),Color("ccbc90"))
+	_cups.add_child(_tea)
+	_cup(_tea,Vector3(-.44,.741,-.13),Color("86b9ab"))
+	_steam = AirEffects.emit(_tea,Vector3(-.44,.871,-.13),AirEffects.Mode.STEAM)
+	(_steam.mesh as QuadMesh).size = Vector2(.091,.124)
+	_steam.gravity = Vector3(.01,.09,0)
+	_steam.direction = Vector3.UP
+	_steam.initial_velocity_min = .064
+	_steam.initial_velocity_max = .11
+	_cups.add_child(_pencil)
+	_pencil.position = Vector3(-.235,.748,.11)
+	Geo.cylinder(_pencil,Vector3.ZERO,.008,.191,ProcTex.flat(Color("204c9c")),Basis(Vector3.RIGHT,PI*.5))
+	Geo.cylinder(_pencil,Vector3(0,0,.101),.005,.014,ProcTex.flat(Color("e7c894")),Basis(Vector3.RIGHT,PI*.5))
 	_text(desk, Vector3(0.174, 1.04, 0.25), tr("КАМЕРА 3 — ПУТЬ 02\nВИДЕОНАБЛЮДЕНИЕ"), 0.041, 0.404, Color("a6ffcb"))
 	_accent(Vector3(-2.56, 1.025, -0.138), Color("87e4c4"), 0.46, 1.93)
+
+
+func _cup(parent: Node3D, at: Vector3, tint: Color) -> void:
+	var enamel := ProcTex.flat(tint,.28)
+	Geo.cylinder(parent,at+Vector3.UP*.057,.064,.113,enamel)
+	Geo.cylinder(parent,at+Vector3.UP*.115,.065,.006,ProcTex.flat(Color("303839")))
+	Geo.cylinder(parent,at+Vector3.UP*.119,.059,.003,ProcTex.flat(Color("48210e"),.13))
+	for y in [.033,.091]:
+		Geo.box(parent,at+Vector3(.079,y,0),Vector3(.041,.013,.017),enamel,false)
+	Geo.box(parent,at+Vector3(.097,.062,0),Vector3(.013,.061,.017),enamel,false)
+
+
+func tea_position() -> Vector3:
+	return _tea.to_global(Vector3(-.44,.874,-.13))
+
+
+func shift(day: int) -> void:
+	_pencil.visible = day >= 3
+	_pencil.rotation.y = .4 if day < 5 else -.38
+	_tea.visible = day >= 4
+	_steam.emitting = day >= 6
+	if _level._window_glass:
+		_level._window_glass.set_shader_parameter("visitor",float(day >= 5))
 
 
 func _accent(at: Vector3, tint: Color, strength: float, reach: float) -> void:

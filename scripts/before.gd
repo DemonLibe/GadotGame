@@ -73,8 +73,8 @@ func _ready() -> void:
 	_answer = ChannelRoom.caption(_ui, .81, 22)
 	_answer.text = tr("Папа?.. Папа, ты где?")
 	_call.finished.connect(func():
-		if room.points.has("dinner") and not _leaving:
-			_answer.text = tr("— Пап, у тебя опять шнурок развязался. Я вижу."))
+		if room.points.has("dinner") and not _leaving and _call.stream.resource_path.ends_with("m_call.ogg"):
+			_reply("m_shoe",tr("— Пап, у тебя опять шнурок развязался. Я вижу.")))
 	ChannelRoom.caption(_ui, .5, 23).text = "·"
 	ChannelRoom.caption(_ui, .946, 15, Color("bbc0bb")).text = tr("WASD — идти    /    E — действие    /    Esc — сразу на смену")
 	_ui.add_child(_fade)
@@ -95,6 +95,12 @@ func _process(delta: float) -> void:
 		_prompt.text = player._target.get_prompt(player)
 
 
+func _reply(id: String, line: String) -> void:
+	_answer.text = line
+	_call.stream = load(Game.voice_path(id))
+	_call.play()
+
+
 func _use(id: String) -> void:
 	if _leaving:
 		return
@@ -105,10 +111,10 @@ func _use(id: String) -> void:
 			_bowl.position = Vector3(.26,-.32,-.57)
 			room.points.bed.hint = tr("Поставить ужин у кровати")
 			_task.text = tr("Отнеси тарелку к кровати.")
-			_answer.text = tr("— А если я усну? Звонок ведь опять сломан.")
+			_reply("m_bell",tr("— А если я усну? Звонок ведь опять сломан."))
 		"bed":
 			if room.points.has("dinner"):
-				_answer.text = tr("— Суп ещё тёплый? Он там, у лампы.")
+				_reply("m_dinner",tr("— Суп ещё тёплый? Он там, у лампы."))
 				return
 			if _supper:
 				return
@@ -116,12 +122,12 @@ func _use(id: String) -> void:
 			room.consume(id)
 			_bowl.reparent(self, false)
 			_bowl.position = Vector3(-1.18,.68,1.12)
-			_answer.text = tr("— Давай так. Ты три раза. Я один. Только дай мне дойти.")
+			_reply("m_three",tr("— Давай так. Ты три раза. Я один. Только дай мне дойти."))
 			room.points.exit.hint = tr("Постучать")
 			_task.text = tr("Покажи Маше свой стук на зелёной двери.")
 		"exit":
 			if not _supper:
-				_answer.text = tr("Сначала ужин. Обещал.")
+				_reply("p_supper",tr("Сначала ужин. Обещал."))
 			elif _ready_to_leave:
 				_leave()
 			elif _taps < 3:
@@ -142,6 +148,7 @@ func _tap() -> void:
 	Game.save_day(1)
 	_task.text = ""
 	_answer.text = ""
+	_call.stop()
 	room.points.exit.hint = "…"
 	await get_tree().create_timer(2.4).timeout
 	if _leaving:
@@ -150,7 +157,7 @@ func _tap() -> void:
 	var glow := create_tween()
 	glow.tween_property(_lamp,"light_energy",1.3,.12)
 	glow.tween_property(_lamp,"light_energy",.34,.5)
-	_answer.text = tr("— Слышал? А утром от лифта наперегонки. Я дам тебе фору.")
+	_reply("m_race",tr("— Слышал? А утром от лифта наперегонки. Я дам тебе фору."))
 	_ready_to_leave = true
 	room.points.exit.hint = tr("Уйти на смену")
 
@@ -164,6 +171,7 @@ func _leave() -> void:
 	if _leaving:
 		return
 	_leaving = true
+	_call.stop()
 	player.input_locked = true
 	Game.pending_day = 1
 	await create_tween().tween_property(_fade,"color:a",1.0,.62).finished

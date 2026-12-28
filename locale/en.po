@@ -3212,3 +3212,72 @@ msgstr "LINE CUT"
 
 msgid "ЛИНИЯ 08"
 msgstr "LINE 08"
+
+msgid "E — залезть под верстак"
+msgstr "E — slip under the workbench"
+
+msgid "Space — задержать дыхание. Свет и треск динамо выдадут меня."
+msgstr "Hold Space to hold your breath. Light and the crank will give me away."
+
+msgid " (в укрытии — тише)"
+msgstr " (muffled in cover)"
+
+msgid "ПОД ВЕРСТАКОМ"
+msgstr "UNDER THE BENCH"
+
+msgid "В ШКАФУ"
+msgstr "IN THE LOCKER"
+
+msgid " · ДЫХАНИЕ ЗАДЕРЖАНО"
+msgstr " · HOLDING BREATH"
+
+msgid " · держи Space — не дышать"
+msgstr " · hold Space to hold breath"
+
+msgid "Вся стая бежит в одну сторону. Даже пауки его боятся."
+msgstr "All running the same way. Even the spiders are scared of him."
+
+msgid "Шаги стихли. Можно вылезать."
+msgstr "The footsteps stopped. I can come out now."
+
+msgid "Он слушает. Не дышать."
+msgstr "He's listening. Hold your breath."
+
+msgid "Спрятался. Опять. Теперь я знаю, что слушать."
+msgstr "Hiding. Again. Now I know what to listen for."
+
+msgid "Чисто. Можешь выходить."
+msgstr "All clear. You can come out."
+
+msgid "Опять развязался."
+msgstr "Untied again."
+
+msgid "Нет. Я тебя не сменял. А кто ко мне вышел?"
+msgstr "No. I didn’t take over for you. Who was it that came out to meet me?"
+
+msgid "Диспетчер, это вы сейчас меня сменили?"
+msgstr "Dispatch, did you just take over for me?"
+
+msgid "Пап, подними ноги. Здесь уже по щиколотку."
+msgstr "Dad, lift your feet. It’s up to my ankles already."
+
+msgid "Пап, чай остынет. Ты вон там сидел. Спиной ко мне."
+msgstr "Dad, your tea’s getting cold. You were sitting right there. With your back to me."
+
+msgid "E — выйти"
+msgstr "E — come out"
+
+msgid "Этаж %d. Двери закрываются."
+msgstr "Floor %d. Doors closing."
+
+msgid "У табло лифта. Этаж %d."
+msgstr "By the lift display. Floor %d."
+
+msgid "Прослушать запись поста 08"
+msgstr "Play the tape from post 08"
+
+msgid "Скрип пера. Слышно, как я зачёркиваю время."
+msgstr "A pen scratching. I can hear myself crossing out the time."
+
+msgid "Канал 08 занят…"
+msgstr "Channel 08 busy…"

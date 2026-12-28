@@ -107,7 +107,7 @@ func _build_worker() -> float:
 			var turn := Quaternion(Vector3.BACK, deg_to_rad(ARM_DOWN) * float(side[1]))
 			skel.set_bone_pose_rotation(b, pg.inverse() * turn * pg * skel.get_bone_pose_rotation(b))
 		_skel = skel
-		for bone in ["Head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "spine_03"]:
+		for bone in ["thigh_l", "thigh_r", "Head", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "spine_03"]:
 			var index := skel.find_bone(bone)
 			if index >= 0:
 				var basis := skel.get_bone_global_pose(skel.get_bone_parent(index)).basis.get_rotation_quaternion()
@@ -171,6 +171,11 @@ func _breathe(delta: float) -> void:
 	_pose("upperarm_r", Quaternion(Vector3.RIGHT, -0.034 * inhale - 0.11 * turn + .68 * reach))
 	_pose("lowerarm_l", Quaternion(Vector3.RIGHT, 0.125 + 0.022 * inhale))
 	_pose("lowerarm_r", Quaternion(Vector3.RIGHT, 0.15 + 0.28 * turn + 1.48 * reach))
+
+
+func playback_step(angle: float) -> void:
+	_pose("thigh_l",Quaternion(Vector3.RIGHT,angle))
+	_pose("thigh_r",Quaternion(Vector3.RIGHT,-angle))
 
 
 func _process(delta: float) -> void:

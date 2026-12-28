@@ -87,9 +87,21 @@ func _physics_process(delta: float) -> void:
 	var scene := get_tree().current_scene
 	if scene and scene.scene_file_path.ends_with("archive.tscn"):
 		compact = scene.place in [1, 3, 5, 6, 7, 8]
-	_room.room_size = 0.29 if compact else 0.83
-	_room.wet = 0.075 if compact else 0.22
-	_room.predelay_msec = 12.0 if compact else 66.0
+	var shaft := false
+	var tunnel := false
+	if scene and scene.scene_file_path.ends_with("main.tscn"):
+		var y := camera.global_position.y
+		shaft = y > Level.FLOOR_Y+4.0 and y < Level.ROOM_Y
+		tunnel = y < Level.FLOOR_Y+4.0 and camera.global_position.z < Level.TUN_Z0
+		compact = y >= Level.ROOM_Y
+	var acoustics := Vector3(.29,.075,12) if compact else Vector3(.83,.22,66)
+	if shaft:
+		acoustics = Vector3(.92,.32,109)
+	elif tunnel:
+		acoustics = Vector3(.69,.19,38)
+	_room.room_size = lerpf(_room.room_size,acoustics.x,.55)
+	_room.wet = lerpf(_room.wet,acoustics.y,.55)
+	_room.predelay_msec = lerpf(_room.predelay_msec,acoustics.z,.55)
 	for source in get_tree().get_nodes_in_group("echo_source"):
 		if source.playing and source.global_position.distance_squared_to(camera.global_position) < 1600:
 			source.bus = spatial_bus(source)

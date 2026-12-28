@@ -125,6 +125,12 @@ func _pencil() -> void:
 	room._point("pencil",tr("Подобрать карандаш"), Vector3(0,.19,-3.03), Vector3(.74,.37,.69))
 
 
+func _speak(id: String) -> void:
+	_voice.stream = load(Game.voice_path(id))
+	_voice.volume_db = 0
+	_voice.play()
+
+
 func _use(id: String) -> void:
 	if _done or not room.points.has(id):
 		return
@@ -143,6 +149,7 @@ func _use(id: String) -> void:
 			_voice.stop()
 			_reflection.hide()
 			Game.play_ui(Sfx.scrape())
+			_speak("d_bedroom")
 			_line.text = tr("— Следующая остановка… детская.")
 			Game.play_ui(Sfx.rumble(), -5.0)
 		"key":
@@ -156,13 +163,13 @@ func _use(id: String) -> void:
 			_line.text = tr("Он ушёл по рельсам. В его каске горит мой фонарь.")
 		"shoulder":
 			flat.worker.hide()
-			_voice.stream = load(Game.voice_path("p_home"))
-			_voice.play()
+			_speak("p_home")
 			Game.play_ui(Sfx.door_tap(true))
 			_line.text = tr("Принял смену. Можешь идти домой.")
 		"pencil":
 			_ticket.hide()
 			Game.play_ui(Sfx.paper())
+			_speak("m_pencil")
 			_line.text = tr("«Опять развязался». Сзади щёлкнул выключатель.")
 			if Game.answered_door:
 				flat.worker.rotation.y = PI
@@ -181,17 +188,19 @@ func _use(id: String) -> void:
 			if Game.answered_door:
 				flat.worker.hide()
 				Game.play_ui(Sfx.step())
+				_speak("m_other")
 				_line.text = tr("— Тише. Другой папа в кухне спит.")
 			elif Meta.operation_paid():
+				_speak("m_race_end")
 				_line.text = tr("— После больницы от лифта наперегонки. На этот раз без форы.")
 			else:
-				_voice.stream = load(Game.voice_path("m_morning"))
-				_voice.play()
+				_speak("m_morning")
 				_line.text = tr("Пап, у тебя опять спина затекла?")
 	_done = true
 	player.input_locked = true
 	player.hands.stop(player)
-	await get_tree().create_timer(4.1).timeout
+	var hold := maxf(4.1,_voice.stream.get_length()+.25) if _voice.playing else 4.1
+	await get_tree().create_timer(hold, false).timeout
 	finished.emit()
 
 

@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled, fog_disabled;
 
 // Только плоскость за стеклом. Мокрые дорожки тянутся вниз, за ними видны дальние дома.
+uniform float visitor = 0.0;
 uniform float lightning = 0.0;
 
 float noise_id(vec2 n) {
@@ -33,5 +34,14 @@ void fragment() {
 	float intensity = smoothstep(0.88, 1.0, noise_id(floor(city)));
 	c += vec3(0.58, 0.32, 0.107) * intensity * silhouette * (1.0 - smoothstep(0.05, 0.35, max(abs(window.x), abs(window.y))));
 	c += vec3(0.19, 0.43, 0.57) * water + lightning * (1.0 - silhouette * 0.8) * vec3(0.44, 0.68, 0.96);
+	// В дождевом стекле на мгновение проступает каска за плечом.
+	vec2 d = (p - vec2(.34 + VIEW.x*.13,.47)) * vec2(1.39,1.0);
+	d.x += water*.021;
+	float brim = length((d+vec2(0.,.053))*vec2(1.,8.))-.122;
+	float face = length(d*vec2(1.19,1.))-.117;
+	float shoulders = length((d-vec2(0.,.37))*vec2(1.21,.81))-.248;
+	float mask = 1.-smoothstep(-.007,.009,min(min(face,brim),shoulders));
+	c = mix(c,vec3(.025,.047,.072),mask*visitor*(.37+.5*lightning));
+	c += visitor*vec3(.65,.31,.092)*lightning*(1.-smoothstep(.011,.018,length(d+vec2(0.,.085))));
 	ALBEDO = c;
 }
