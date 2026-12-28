@@ -50,8 +50,8 @@ var sent_this_shift := 0         # сколько уже отложено на �
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var cf := ConfigFile.new()
-	if cf.load(SAVE_PATH) == OK:
+	var cf := SaveStore.read_config(SAVE_PATH, _valid_wallet)
+	if cf:
 		money = int(cf.get_value("meta", "money", 0))
 		savings = int(cf.get_value("meta", "savings", 0))
 		_levels = cf.get_value("meta", "levels", {})
@@ -61,7 +61,23 @@ func _ready() -> void:
 		banked = cf.get_value("meta", "banked", {})
 
 
-func _save() -> void:
+func _valid_wallet(cfg: ConfigFile) -> bool:
+	if not cfg.has_section_key("meta","money"):
+		return false
+	for key in ["money","savings","shift","sent"]:
+		var value = cfg.get_value("meta",key,0)
+		if not value is int or value < 0:
+			return false
+	var levels = cfg.get_value("meta","levels",{})
+	if not levels is Dictionary:
+		return false
+	for value in levels.values():
+		if not value is int or value < 0:
+			return false
+	return cfg.get_value("meta","paid",{}) is Dictionary and cfg.get_value("meta","banked",{}) is Dictionary
+
+
+func _save() -> bool:
 	var cf := ConfigFile.new()
 	cf.set_value("meta", "money", money)
 	cf.set_value("meta", "savings", savings)
@@ -70,9 +86,7 @@ func _save() -> void:
 	cf.set_value("meta", "paid", _paid)
 	cf.set_value("meta", "banked", banked)
 	cf.set_value("meta", "sent", sent_this_shift)
-	var tmp := SAVE_PATH + ".tmp"
-	if cf.save(tmp) != OK or DirAccess.rename_absolute(tmp, SAVE_PATH) != OK:
-		push_error("Could not save " + SAVE_PATH)
+	return SaveStore.write_config(SAVE_PATH,cf)
 
 
 func earn(amount: int, reason: String) -> void:
@@ -85,10 +99,12 @@ func earn(amount: int, reason: String) -> void:
 
 
 func spend(amount: int) -> bool:
-	if amount > money:
+	if amount <= 0 or amount > money:
 		return false
 	money -= amount
-	_save()
+	if not _save():
+		money += amount
+		return false
 	changed.emit()
 	return true
 
@@ -106,10 +122,19 @@ func upgrade_price(id: String) -> int:
 
 func buy_upgrade(id: String) -> bool:
 	var price := upgrade_price(id)
-	if price < 0 or not spend(price):
+	if price < 0 or price > money:
 		return false
-	_levels[id] = level(id) + 1
-	_save()
+	# Цена и уровень попадают в один снимок. При отказе записи отменяем оба.
+	var previous := level(id)
+	money -= price
+	_levels[id] = previous + 1
+	if not _save():
+		money += price
+		if previous == 0:
+			_levels.erase(id)
+		else:
+			_levels[id] = previous
+		return false
 	changed.emit()
 	return true
 
@@ -162,7 +187,11 @@ func save_for_operation(amount: int) -> int:
 	money -= put
 	savings += put
 	sent_this_shift += put
-	_save()
+	if not _save():
+		money += put
+		savings -= put
+		sent_this_shift -= put
+		return 0
 	changed.emit()
 	return put
 

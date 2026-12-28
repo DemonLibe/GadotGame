@@ -50,8 +50,8 @@ var _dates := {}    # id достижения → время получения 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var cf := ConfigFile.new()
-	if cf.load(SAVE_PATH) == OK:
+	var cf := SaveStore.read_config(SAVE_PATH, _valid_awards)
+	if cf:
 		for k in cf.get_value("a", "got", []):
 			_got[str(k)] = true
 		for k in cf.get_value("a", "finds", []):
@@ -60,13 +60,26 @@ func _ready() -> void:
 		_dates = cf.get_value("a", "dates", {})
 
 
+func _valid_awards(cfg: ConfigFile) -> bool:
+	if not cfg.get_value("a","got",false) is Array or not cfg.get_value("a","finds",[]) is Array:
+		return false
+	for key in ["dates","counters"]:
+		var data = cfg.get_value("a",key,{})
+		if not data is Dictionary:
+			return false
+		for number in data.values():
+			if not number is int or number < 0:
+				return false
+	return true
+
+
 func _save() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("a", "got", _got.keys())
 	cf.set_value("a", "finds", _finds.keys())
 	cf.set_value("a", "counters", _counters)
 	cf.set_value("a", "dates", _dates)
-	cf.save(SAVE_PATH)
+	SaveStore.write_config(SAVE_PATH,cf)
 
 
 func has(id: String) -> bool:

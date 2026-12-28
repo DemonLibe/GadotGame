@@ -3389,3 +3389,33 @@ msgstr "Interact, hold to repair"
 
 msgid "Предмет (также колесо мыши)"
 msgstr "Equip item (or use mouse wheel)"
+
+msgid "Смена"
+msgstr "Shift"
+
+msgid "Пятый канал"
+msgstr "Channel Five"
+
+msgid "Доступ к архиву"
+msgstr "Archive access"
+
+msgid "Деньги и снаряжение"
+msgstr "Cash and equipment"
+
+msgid "Сохранено"
+msgstr "Saved"
+
+msgid "Данные восстановлены из копии."
+msgstr "Data restored from backup."
+
+msgid "Копия загружена. Не удалось восстановить основной файл."
+msgstr "Backup loaded. The main file could not be restored."
+
+msgid "Не удалось прочитать данные и резервную копию."
+msgstr "Could not read the file or its backup."
+
+msgid "Данные записаны. Не удалось обновить резервную копию."
+msgstr "Saved. Could not update the backup."
+
+msgid "Запись не удалась. Проверь свободное место и права доступа."
+msgstr "Save failed. Check free space and write permissions."

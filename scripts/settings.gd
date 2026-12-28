@@ -188,9 +188,23 @@ func _set_volume(bus: String, linear: float) -> void:
 	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(linear, 0.01)))
 
 
+func _valid_settings(cfg: ConfigFile) -> bool:
+	var recognized := false
+	for key in DEFAULTS:
+		if not cfg.has_section_key("settings",key):
+			continue
+		var value = cfg.get_value("settings",key,false)
+		if typeof(value) != typeof(DEFAULTS[key]) and not (value is int and DEFAULTS[key] is float):
+			return false
+		if value is float and not is_finite(value):
+			return false
+		recognized = true
+	return recognized
+
+
 func _load() -> void:
-	var cf := ConfigFile.new()
-	if cf.load(PATH) != OK:
+	var cf := SaveStore.read_config(PATH, _valid_settings)
+	if not cf:
 		return
 	for k in DEFAULTS:
 		var v: Variant = cf.get_value("settings", k, DEFAULTS[k])
@@ -212,4 +226,4 @@ func _save() -> void:
 	var cf := ConfigFile.new()
 	for k in _values:
 		cf.set_value("settings", k, _values[k])
-	cf.save(PATH)
+	SaveStore.write_config(PATH,cf)

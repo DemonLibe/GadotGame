@@ -69,10 +69,14 @@ var _task_day := 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
-	var tape := ConfigFile.new()
-	if tape.load(CHANNEL_PATH) == OK:
+	var tape := SaveStore.read_config(CHANNEL_PATH, _valid_tape)
+	if tape:
 		tape_found = bool(tape.get_value("archive","found",false))
 		lost_shifts = maxi(0,int(tape.get_value("archive","losses",0)))
+
+
+func _valid_tape(cfg: ConfigFile) -> bool:
+	return cfg.get_value("archive","found",-1) is bool and cfg.get_value("archive","losses",0) is int
 
 
 func has_recorded_knock() -> bool:
@@ -80,24 +84,29 @@ func has_recorded_knock() -> bool:
 	return home_signal or completed.has("knock") or _task_day > 1 or not outcome.is_empty() or not knock.is_equal_approx(DEFAULT_KNOCK)
 
 
+func _valid_episode(cfg: ConfigFile) -> bool:
+	var entry = cfg.get_value("archive","entry",false)
+	if not entry is Dictionary:
+		return false
+	# Пустая запись после финала и начальное депо не открывают «Продолжить».
+	if entry.is_empty():
+		return true
+	return entry.get("place") is int and entry.place >= 0 and entry.place <= 8 \
+		and entry.get("battery") is float and is_finite(entry.battery) and entry.get("cells") is int
+
+
 func read_episode() -> Dictionary:
-	var file := ConfigFile.new()
-	if file.load(EPISODE_FILE) != OK:
+	var file := SaveStore.read_config(EPISODE_FILE, _valid_episode)
+	if not file:
 		return {}
-	var data = file.get_value("archive", "entry", {})
-	if not data is Dictionary or not data.get("place") is int or data.place < 1 or data.place > 8:
-		return {}
-	if not data.get("battery") is float or not is_finite(data.battery) or not data.get("cells") is int:
-		return {}
-	return data
+	var entry: Dictionary = file.get_value("archive","entry")
+	return entry if entry.get("place",0) > 0 else {}
 
 
 func write_episode(entry: Dictionary) -> void:
 	var file := ConfigFile.new()
 	file.set_value("archive", "entry", entry)
-	var tmp := EPISODE_FILE + ".tmp"
-	if file.save(tmp) != OK or DirAccess.rename_absolute(tmp, EPISODE_FILE) != OK:
-		push_error("Cannot save episode")
+	SaveStore.write_config(EPISODE_FILE, file, entry.get("place",0) > 0)
 
 
 ## Запись камеры живёт отдельно от текущей смены, в том числе при повторном просмотре.
@@ -109,7 +118,7 @@ func trace_channel(loss := false) -> void:
 	var tape := ConfigFile.new()
 	tape.set_value("archive","found",tape_found)
 	tape.set_value("archive","losses",lost_shifts)
-	tape.save(CHANNEL_PATH)
+	SaveStore.write_config(CHANNEL_PATH,tape)
 
 
 # --- Поручения -------------------------------------------------------------
@@ -352,19 +361,31 @@ func save_day(d: int, active := true) -> void:
 	cf.set_value("progress", "filed_by_hand", filed_by_hand)
 	cf.set_value("progress", "line_cut", line_cut)
 	cf.set_value("progress", "answered_door", answered_door)
-	# Сначала записать новую копию целиком. Старый файл остаётся при ошибке записи.
-	var tmp := SAVE_PATH + ".tmp"
-	if cf.save(tmp) != OK or DirAccess.rename_absolute(tmp, SAVE_PATH) != OK:
-		push_error("Could not save " + SAVE_PATH)
-		message.emit(tr("Не удалось сохранить смену. Проверь свободное место."), SYSTEM, 6.0)
+	SaveStore.write_config(SAVE_PATH, cf, active)
+
+
+func _valid_progress(cf: ConfigFile) -> bool:
+	var shift = cf.get_value("progress","day",0)
+	if not shift is int or shift < 1 or shift > LAST_DAY:
+		return false
+	for key in ["completed","notes","diary","valves"]:
+		if not cf.get_value("progress",key,[]) is Array:
+			return false
+	if not cf.get_value("progress","network",0) is int:
+		return false
+	var learned = cf.get_value("progress","habit",{})
+	var items = cf.get_value("progress","gear",{})
+	return learned is Dictionary and items is Dictionary \
+		and learned.get("hide",0) is int and learned.get("light",0) is int \
+		and items.get("ammo",0) is int and items.get("batteries",0) is int
 
 
 func load_day() -> int:
 	lift_floor = 0
 	completed.clear()
 	checkpoint_day = 0
-	var cf := ConfigFile.new()
-	if cf.load(SAVE_PATH) != OK:
+	var cf := SaveStore.read_config(SAVE_PATH, _valid_progress)
+	if not cf:
 		active_run = false
 		return 1
 	var d := clampi(int(cf.get_value("progress", "day", 1)), 1, LAST_DAY)
@@ -391,7 +412,8 @@ func load_day() -> int:
 	var entries = cf.get_value("progress", "diary", [])
 	if entries is Array:
 		for entry in entries:
-			if entry is Array and entry.size() == 4:
+			if entry is Array and entry.size() == 4 and entry[0] is int \
+					and entry[1] is String and entry[2] is String and entry[3] is bool:
 				diary.append(entry)
 	var notes = cf.get_value("progress", "notes", [])
 	if notes is Array:
