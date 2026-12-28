@@ -44,8 +44,9 @@ func _run() -> void:
 	for mob in get_nodes_in_group("creatures") + get_nodes_in_group("biters"):
 		if mob != m.stalker:
 			mob.queue_free()
+	var lurker := load("res://scripts/props/lurker.gd")
 	for node in get_nodes_in_group("day_objects"):
-		if node.get_script() == preload("res://scripts/props/lurker.gd"):
+		if node.get_script() == lurker:
 			node.queue_free()
 	await process_frame
 	var p = m.player
