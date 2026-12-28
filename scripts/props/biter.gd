@@ -51,13 +51,15 @@ func _ready() -> void:
 
 
 func _on_noise(pos: Vector3, radius: float) -> void:
+	if not player or player.arriving or is_queued_for_deletion():
+		return
 	if _dead or _chasing or global_position.distance_to(pos) > radius or (level and not level.same_floor(global_position, pos)):
 		return
 	_goal = pos
 
 
 func _physics_process(delta: float) -> void:
-	if _dead or player == null:
+	if _dead or player == null or player.arriving or is_queued_for_deletion():
 		return
 	if not is_on_floor():
 		velocity.y -= 12.0 * delta

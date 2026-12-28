@@ -76,6 +76,8 @@ var filters := 0
 var batteries := 0
 var selected := -1  # -1 — руки пусты
 var cover_mouth := false
+# Только появление в начале смены. Осмотр предмета и чтение записок защиты не дают.
+var arriving := false
 # Выход из осмотра не должен снимать блокировку сюжетной сцены.
 var input_locked := false:
 	get:
@@ -673,8 +675,8 @@ func _physics_process(delta: float) -> void:
 	body.animate(_bob, _bob_amp, clampf((HEAD_STAND - head.position.y) / (HEAD_STAND - HEAD_CROUCH), 0.0, 1.0))
 	var shake := pow(Game.fear / Achievements.fear_max(), 2.0) * 0.02 + extra_shake + rail_shake
 	var sway := .47 if crouching else (1.12 if running else .78)
-	camera.position = Vector3(cos(_bob)*.025, -cos(_bob*2)*.019, sin(_bob*2)*.011) * _bob_amp * sway \
-		+ Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0)
+	camera.position = (Vector3(cos(_bob)*.025, -cos(_bob*2)*.019, sin(_bob*2)*.011) * _bob_amp * sway \
+		+ Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0)) * float(Settings.get_value("shake"))
 
 
 # --- Дрезина ------------------------------------------------------------------
@@ -690,7 +692,7 @@ func _ride_update(delta: float) -> void:
 	global_position = riding.global_position + Vector3(0, 0.48, 0.9)
 	var stop: bool = not input_locked and Input.is_action_pressed("jump")
 	riding.brake(stop, delta)
-	camera.position = Vector3(sin(riding._phase) * 0.011, -absf(sin(riding._phase)) * 0.032, 0) * absf(riding.speed) / riding.MAX_SPEED
+	camera.position = Vector3(sin(riding._phase) * 0.011, -absf(sin(riding._phase)) * 0.032, 0) * absf(riding.speed) / riding.MAX_SPEED * float(Settings.get_value("shake"))
 	var push := 0.0
 	if not input_locked and not stop:
 		push = Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
@@ -836,7 +838,7 @@ func _climb(delta: float) -> void:
 			_rung_sound.play()
 			Game.make_noise(global_position, NOISE_RUNG)
 			footstep.emit()
-	camera.position = Vector3(sin(_bob) * 0.02, absf(cos(_bob)) * 0.03, 0)
+	camera.position = Vector3(sin(_bob) * 0.02, absf(cos(_bob)) * 0.03, 0) * float(Settings.get_value("shake"))
 
 
 # --- Каждый кадр -------------------------------------------------------------
@@ -888,7 +890,7 @@ func _process(delta: float) -> void:
 		# Что в карманах помимо инвентаря — одной строкой под состоянием.
 		var pockets: PackedStringArray = []
 		if bolts > 0:
-			pockets.append(tr("болты %d (G)") % bolts)
+			pockets.append(KeyLayout.hint(tr("болты %d (G)") % bolts))
 		if fuses > 0:
 			pockets.append(tr("предохранитель"))
 		if relays > 0:

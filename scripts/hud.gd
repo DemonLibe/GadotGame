@@ -40,6 +40,9 @@ var _scribble: Label
 var _scribble_t := 0.0
 var _book: PanelContainer
 var _book_text: RichTextLabel
+var _book_foot: Label
+var _note_hint: Label
+var _paper_hint: Label
 var _pulse: HudWidgets.Pulse
 var _item_name: Label
 var _item_t := 0.0
@@ -268,7 +271,6 @@ func _ready() -> void:
 	_map = MapView.new()
 	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map.visible = false
-	_place(_map, 1, 0.5, 1, 0.5, -400, -250, -40, 250)
 	_ingame.add_child(_map)
 	# Выносливость — тонкая шкала над инвентарём; название предмета в руках — над ней.
 	_stamina_bar = HudWidgets.SegBar.new(Color(0.85, 0.85, 0.78), 280.0, 4.0)
@@ -331,7 +333,7 @@ func _ready() -> void:
 	_note_text.add_theme_font_override("font", HudWidgets.mono())
 	_note_scroll.add_child(_note_text)
 	var hint := Label.new()
-	hint.text = tr("колесо мыши / W, S — листать        E / Esc — убрать")
+	_note_hint = hint
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(0.22, 0.19, 0.15))
 	nbox.add_child(hint)
@@ -340,7 +342,8 @@ func _ready() -> void:
 	_build_diary()
 	_build_photo()
 	get_viewport().size_changed.connect(_fit_documents)
-	for doc in [_note_panel,_paper,_diary,_book]:
+	_fit_documents()
+	for doc in [_note_panel,_paper,_diary]:
 		doc.grow_vertical = Control.GROW_DIRECTION_BOTH
 		doc.resized.connect(_fit_document.bind(doc))
 		_fit_document(doc)
@@ -353,10 +356,26 @@ func _ready() -> void:
 
 	Game.tasks_changed.connect(show_sheet)
 	Game.message.connect(_on_message)
+	Settings.changed.connect(_refresh_key_hints)
+	_refresh_key_hints()
+
+
+func _refresh_key_hints() -> void:
+	_note_hint.text = KeyLayout.hint(tr("колесо мыши / W, S — листать        E / Esc — убрать"))
+	_paper_hint.text = KeyLayout.hint(tr("E — дальше"))
+	_book_foot.text = tr("Колесо или PgUp / PgDn — листать     %s / Esc — закрыть") % KeyLayout.cap("diary")
+	_prompt_key_label.text = KeyLayout.cap("interact")
+	_refresh_tasks()
 
 
 func _fit_documents() -> void:
-	for doc in [_note_panel,_paper,_diary,_book]:
+	# Легенда схемы и последняя запись должны остаться выше панели предметов.
+	var height := get_viewport().get_visible_rect().size.y
+	var map_top := maxf(64, (height-500)*.5)
+	_place(_map,1,0,1,0,-446,map_top,-24,minf(map_top+500,height-112))
+	var book_top := maxf(64, (height-560)*.5)
+	_place(_book,0,0,0,0,32,book_top,556,minf(book_top+560,height-148))
+	for doc in [_note_panel,_paper,_diary]:
 		_fit_document(doc)
 
 
@@ -503,7 +522,9 @@ func _process(delta: float) -> void:
 		_book.visible = not _book.visible
 		if _book.visible:
 			_fill_book()
+			_scroll_to_latest.call_deferred()
 			Game.play_ui(Sfx.paper(), -10.0)
+	_scribble.visible = not _book.visible and not _map.visible
 	_photo_t -= delta
 	_photo.modulate.a = clampf(_photo_t, 0.0, 1.0)
 	_photo.visible = _photo_t > 0.0
@@ -543,7 +564,7 @@ func set_prompt(text: String) -> void:
 		_place(_prompt_row,0,y,1,y,0,offset,0,offset+36)
 		_place(_hold,.5,y,.5,y,-90,offset+42,90,offset+47)
 	_prompt_key.visible = key != ""
-	_prompt.text = rest
+	_prompt.text = KeyLayout.hint(rest)
 
 
 func set_hold(progress: float) -> void:
@@ -678,7 +699,8 @@ func _build_newspaper() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(450, 0)
 	row.add_child(body)
-	box.add_child(_paper_label(tr("E — дальше"), 13, Color(ink, 0.6), HORIZONTAL_ALIGNMENT_RIGHT))
+	_paper_hint = _paper_label("", 13, Color(ink, 0.6), HORIZONTAL_ALIGNMENT_RIGHT)
+	box.add_child(_paper_hint)
 
 
 var _loot := 0
@@ -842,7 +864,7 @@ func _show_diary_page() -> void:
 	_diary_scrawl.visible = scrawl
 	_diary_scrawl.queue_redraw()
 	var last := _diary_i == _diary_pages.size() - 1
-	_diary_foot.text = "%d / %d     E — %s" % [_diary_i + 1, _diary_pages.size(), tr("закрыть") if last else tr("дальше")]
+	_diary_foot.text = "%d / %d     %s — %s" % [_diary_i + 1, _diary_pages.size(), KeyLayout.cap("interact"), tr("закрыть") if last else tr("дальше")]
 	if scrawl:
 		Game.play_ui(Sfx.whisper(), -4.0)
 		Game.play_ui(Sfx.sting(), -8.0)
@@ -991,6 +1013,21 @@ func show_note(title: String, text: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _book.is_visible_in_tree() and not _reading:
+		if event.is_action_pressed("ui_cancel"):
+			_book.hide()
+			get_viewport().set_input_as_handled()
+			return
+		var amount := 0.0
+		if event is InputEventMouseButton and event.pressed:
+			if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+				amount = -78.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 78.0
+		elif event is InputEventKey and event.pressed and event.keycode in [KEY_PAGEUP,KEY_PAGEDOWN]:
+			amount = _book_text.size.y * (-.85 if event.keycode == KEY_PAGEUP else .85)
+		if amount != 0:
+			_book_text.get_v_scroll_bar().value += amount
+			get_viewport().set_input_as_handled()
+			return
 	if _diary.visible and (event.is_action_pressed("interact") or event.is_action_pressed("burn") or event.is_action_pressed("ui_accept")):
 		get_viewport().set_input_as_handled()
 		next_diary_page()
@@ -1032,7 +1069,7 @@ func show_toast(text: String) -> void:
 
 func set_status(text: String) -> void:
 	_status.text = text
-	_status.visible = text != ""
+	_status.visible = text != "" and not _book.visible
 
 
 func set_stamina(value: float, exhausted: bool) -> void:
@@ -1115,7 +1152,7 @@ func show_sheet() -> void:
 
 
 func _task_text(task: Dictionary) -> String:
-	var text := str(task["text"])
+	var text := KeyLayout.hint(str(task["text"]))
 	if int(task["target"]) > 1:
 		text += " [%d/%d]" % [int(task["progress"]), int(task["target"])]
 	return text
@@ -1137,7 +1174,7 @@ func _refresh_tasks() -> void:
 			if first.is_empty():
 				first = _task_text(t)
 	var header := tr("СМЕНА № %d") % Game.day
-	var hint := "%d/%d   ·   Tab" % [required-open,required] if compact else ""
+	var hint := "%d/%d   ·   %s" % [required-open,required,KeyLayout.cap("tasks")] if compact else ""
 	_slip.display(header,hint)
 	_slip.offset_bottom = _slip.offset_top
 	_slip.offset_right = 332 if compact else 382
@@ -1176,9 +1213,9 @@ func _refresh_tasks() -> void:
 	if open == 0 and Game.day < Game.FINAL_DAY:
 		lines.append(tr("Всё сделано. Доложить."))
 	if hidden > 0:
-		lines.append(tr("[color=#%s]…ещё %d (Tab)[/color]") % [faded, hidden])
+		lines.append(KeyLayout.hint(tr("[color=#%s]…ещё %d (Tab)[/color]") % [faded, hidden]))
 	lines.append(tr("[font_size=11][color=#%s]записки %d/%d%s[/color][/font_size]") % [faded, Game.notes_count(), Game.NOTES_TOTAL,
-		"" if _tasks_full else tr(" · Tab — весь лист")])
+		"" if _tasks_full else KeyLayout.hint(tr(" · Tab — весь лист"))])
 	_tasks.text = "\n".join(lines)
 
 
@@ -1197,7 +1234,7 @@ func _build_diary_book() -> void:
 	_book = PanelContainer.new()
 	_book.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.48, 0.44, 0.35, 0.97)
+	st.bg_color = Color("d9caabfa")
 	st.border_color = Color(0.22, 0.17, 0.12)
 	st.border_width_left = 10
 	st.set_content_margin_all(18)
@@ -1205,7 +1242,6 @@ func _build_diary_book() -> void:
 	st.shadow_color = Color(0, 0, 0, 0.6)
 	st.shadow_size = 10
 	_book.add_theme_stylebox_override("panel", st)
-	_place(_book, 0, 0.5, 0, 0.5, 40, -280, 560, 280)
 	_book.rotation = deg_to_rad(-0.6)
 	_book.visible = false
 	_ingame.add_child(_book)
@@ -1213,23 +1249,26 @@ func _build_diary_book() -> void:
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override("separation", 8)
 	_book.add_child(box)
-	var head := HudWidgets.label(tr("ДНЕВНИК ОБХОДЧИКА"), 16, HudWidgets.INK, HudWidgets.oswald(600))
+	var head := HudWidgets.label(tr("ДНЕВНИК ОБХОДЧИКА"), 21, HudWidgets.INK, HudWidgets.oswald(600))
 	head.add_theme_constant_override("outline_size", 0)
 	box.add_child(head)
+	var rule := StationUI.rule()
+	rule.color = Color("7a4737")
+	box.add_child(rule)
 	_book_text = RichTextLabel.new()
 	_book_text.bbcode_enabled = true
 	_book_text.scroll_following = true
-	_book_text.custom_minimum_size = Vector2(480, 470)
+	_book_text.custom_minimum_size = Vector2(480, 190)
+	_book_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_book_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_book_text.add_theme_font_override("normal_font", HudWidgets.hand())
 	_book_text.add_theme_font_override("bold_font", HudWidgets.oswald(600))
-	_book_text.add_theme_font_size_override("normal_font_size", 22)
-	_book_text.add_theme_font_size_override("bold_font_size", 14)
+	_book_text.add_theme_font_size_override("normal_font_size", 24)
+	_book_text.add_theme_font_size_override("bold_font_size", 17)
 	_book_text.add_theme_color_override("default_color", Color(0.1, 0.08, 0.06))
 	box.add_child(_book_text)
-	var foot := HudWidgets.label(tr("J — закрыть"), 12, Color(0.2, 0.17, 0.13), HudWidgets.oswald(500))
-	foot.add_theme_constant_override("outline_size", 0)
-	box.add_child(foot)
+	_book_foot = StationUI.label("",15,HudWidgets.INK)
+	box.add_child(_book_foot)
 
 
 func _fill_book() -> void:
@@ -1240,7 +1279,7 @@ func _fill_book() -> void:
 		var e: Array = Game.diary[i]
 		if int(e[0]) != last_day:
 			last_day = int(e[0])
-			lines.append(tr("[b]СМЕНА № %d[/b]") % last_day)
+			lines.append("[color=#72432b]" + tr("[b]СМЕНА № %d[/b]") % last_day + "[/color]")
 		if e.size() > 3 and bool(e[3]):
 			lines.append("[color=#6b1a10][font_size=26]%s[/font_size][/color]" % e[2])
 		else:
@@ -1248,6 +1287,11 @@ func _fill_book() -> void:
 	if lines.is_empty():
 		lines.append(tr("Пусто. Пока."))
 	_book_text.text = "\n".join(lines)
+
+
+func _scroll_to_latest() -> void:
+	var bar := _book_text.get_v_scroll_bar()
+	bar.value = bar.max_value
 
 
 func is_diary_open() -> bool:

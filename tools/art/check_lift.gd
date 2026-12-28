@@ -29,7 +29,10 @@ func _verify_arrival(m, floor_number: int) -> void:
 	var p = m.player
 	var stop: Vector3 = m.signal_story.lift_stop(floor_number)
 	_check(m.signal_story._floor_index == floor_number and p.position.distance_to(stop) < .3, "Reload %d" % floor_number)
-	_check(p.is_on_floor() and p.health == 100 and not p.input_locked, "Safe footing %d" % floor_number)
+	var context := "floor=%d seed=%d pos=%s hp=%s locked=%s" % [floor_number, m._net_seed, p.position, p.health, p.input_locked]
+	_check(p.is_on_floor(), "Safe footing " + context)
+	_check(p.health == 100, "Full health " + context)
+	_check(not p.input_locked and not p.arriving, "Controls ready " + context)
 	# На дистанции 13 м паук успевал увидеть свет и укусить ещё под заставкой.
 	_check(not m._safe_from_lift(stop + Vector3.BACK * 13.0) and m._safe_from_lift(stop + Vector3.BACK * 40.0), "Enemy clearance %d" % floor_number)
 	Input.action_press("move_forward")
@@ -77,7 +80,15 @@ func _run() -> void:
 		_check(g.lift_floor == n,"Lift %d" % n)
 		if n == 1:
 			m.start_day(7,true)
-			await create_timer(5.8).timeout
+			# Нарочно обходим радиус очистки. Укус под заставкой недопустим
+			# даже при появлении врага прямо у ботинок.
+			var spider = m.spawn_biter(p.position + Vector3.FORWARD*.65)
+			spider._chasing = true
+			spider._think = 2.0
+			await create_timer(.4).timeout
+			_check(p.input_locked and p.health==100 and spider._cooldown==0, "Arrival protection")
+			spider.queue_free()
+			await create_timer(5.4).timeout
 			await _verify_arrival(m,n)
 	m.queue_free()
 	await process_frame

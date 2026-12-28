@@ -51,6 +51,7 @@ func _ready() -> void:
 	_language_row.add_child(_language)
 	_style_option(_language)
 	_slider("mouse_sens", "Чувствительность мыши", 0.2, 3.0, 0.05, func(v): return "%.2f×" % v)
+	_slider("shake","Тряска камеры",0.0,1.0,.05,_percent)
 	_check("invert_y", "Инвертировать по вертикали")
 	_check("interference", "Сложный режим — помехи пеленга при страхе")
 	_content = _pages[1]
@@ -138,7 +139,8 @@ func _on_reset() -> void:
 func _refresh() -> void:
 	var size := roundi(20 * float(Settings.get_value("subtitle_scale")))
 	_preview.add_theme_font_size_override("font_size",size)
-	_preview.add_theme_stylebox_override("normal", StationUI.panel(Color(0,0,0,.96 if Settings.get_value("subtitle_solid") else .63),4))
+	_preview.add_theme_stylebox_override("normal",HudWidgets.caption_background())
+	_rows["immersive"].text = KeyLayout.hint(tr("Погружение: без листа дел и подсказок (Tab — лист, J — дневник)"))
 	_rows["pin_tasks"].disabled = Settings.get_value("immersive")
 	_quality.select(int(Settings.get_value("quality")))
 	_language.select(1 if Settings.get_value("language") == "en" else 0)

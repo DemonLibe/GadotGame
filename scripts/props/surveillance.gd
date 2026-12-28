@@ -187,7 +187,7 @@ func select(index: int) -> void:
 		_daughter.stop()
 		_cut = 0.0
 	channel = wrapi(index, 0, EYES.size() + 1)
-	_keys.text = tr("A / D  КАМЕРЫ      E / ESC  ВЫХОД") if channel == 4 else tr("A / D  КАМЕРЫ      F  СВЕТ      R  ВЫЗОВ ПОЕЗДА      E / ESC  ВЫХОД")
+	_keys.text = KeyLayout.hint(tr("A / D  КАМЕРЫ      E / ESC  ВЫХОД") if channel == 4 else tr("A / D  КАМЕРЫ      F  СВЕТ      R  ВЫЗОВ ПОЕЗДА      E / ESC  ВЫХОД"))
 	_caption_line.text = ""
 	_second = -1
 	_replay.visible = channel == 3 and Game.day == 1 and not _positions.is_empty()

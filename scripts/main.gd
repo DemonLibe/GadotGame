@@ -978,6 +978,8 @@ func _spawn_net_props() -> void:
 ## retry — смена начинается заново после провала: обходчик уже внизу, рация при нём.
 func start_day(d: int, retry := false) -> void:
 	_shift_id += 1
+	var arrival_id := _shift_id
+	player.arriving = true
 	busy = true
 	collapsing = false
 	surveillance.reset()
@@ -1103,7 +1105,12 @@ func start_day(d: int, retry := false) -> void:
 		hud.set_black()
 		hud.show_title(tr("Смена %d") % d, tr(DAY_SUBTITLES[d]), 2.5)
 		await get_tree().create_timer(3.0).timeout
+		if arrival_id != _shift_id:
+			return
 		await hud.fade_to(0.0, 2.0).finished
+		if arrival_id != _shift_id:
+			return
+	player.arriving = false
 	player.input_locked = false
 	busy = false
 	hud.show_sheet()
@@ -1646,7 +1653,7 @@ func _finish(which: String) -> void:
 	hud.set_black()
 	var masha := tr("Деньги на операцию Маши отложены. Хватило.") if Meta.operation_paid() \
 		else tr("На операцию Маши отложено %d из %d ₽.") % [Meta.savings, Meta.OPERATION_COST]
-	hud.show_title("HOPE LIGHT", which + "\n\n" + masha + "\n\n" + tr("E — смена 08     R — новая игра     Esc — в меню"), 0.0)
+	hud.show_title("HOPE LIGHT", which + "\n\n" + masha + "\n\n" + KeyLayout.hint(tr("E — смена 08     R — новая игра     Esc — в меню")), 0.0)
 
 
 ## Концовка 4: ждать у двери вместо того, чтобы зайти в вагон.

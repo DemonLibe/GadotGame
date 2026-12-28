@@ -3419,3 +3419,69 @@ msgstr "Saved. Could not update the backup."
 
 msgid "Запись не удалась. Проверь свободное место и права доступа."
 msgstr "Save failed. Check free space and write permissions."
+
+msgid "Вперёд"
+msgstr "Forward"
+
+msgid "Влево"
+msgstr "Move left"
+
+msgid "Вправо"
+msgstr "Move right"
+
+msgid "Прыжок / дыхание"
+msgstr "Jump / hold breath"
+
+msgid "Выглянуть влево"
+msgstr "Lean left"
+
+msgid "Выглянуть вправо"
+msgstr "Lean right"
+
+msgid "Действие"
+msgstr "Interact"
+
+msgid "Фонарь"
+msgstr "Headlamp"
+
+msgid "Динамо / вызов поезда"
+msgstr "Crank / call train"
+
+msgid "Пеленг-08"
+msgstr "Bearing-08"
+
+msgid "Частота рации"
+msgstr "Radio channel"
+
+msgid "НАЗНАЧЕНИЕ КЛАВИШ"
+msgstr "KEY BINDINGS"
+
+msgid "Изменить клавиши"
+msgstr "Rebind keys"
+
+msgid "Сбросить клавиши"
+msgstr "Reset keys"
+
+msgid "Выбери действие, затем нажми новую клавишу."
+msgstr "Select an action, then press a new key."
+
+msgid "Нажми A–Z, Shift, Tab или пробел. Esc — отмена."
+msgstr "Press A–Z, Shift, Tab or Space. Esc cancels."
+
+msgid "Исходные клавиши восстановлены."
+msgstr "Default keys restored."
+
+msgid "Доступны A–Z, Shift, Tab и пробел. Esc — отмена."
+msgstr "Use A–Z, Shift, Tab or Space. Esc cancels."
+
+msgid "Клавиша занята — %s. Выбери другую или нажми Esc."
+msgstr "Already assigned to %s. Try a different key or press Esc."
+
+msgid "Тряска камеры"
+msgstr "Camera shake"
+
+msgid "Колесо или PgUp / PgDn — листать     %s / Esc — закрыть"
+msgstr "Wheel or PgUp / PgDn to scroll     %s / Esc to close"
+
+msgid "Двигаться назад"
+msgstr "Move backward"

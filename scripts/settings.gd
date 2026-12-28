@@ -7,6 +7,8 @@ signal changed
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"language": "ru",
+	"keys": {},
+	"shake": 1.0,
 	"quality": 2,
 	"mouse_sens": 1.0,    # множитель чувствительности мыши
 	"invert_y": false,
@@ -122,6 +124,10 @@ func get_value(key: String) -> Variant:
 
 
 func set_value(key: String, value: Variant) -> void:
+	if key == "keys" and (not value is Dictionary or not KeyLayout.valid(value)):
+		return
+	if key == "shake":
+		value = clampf(float(value),0.0,1.0)
 	if key == "ui_scale":
 		value = clampf(float(value),.8,1.25)
 	if key == "subtitle_scale":
@@ -159,6 +165,7 @@ func bind_postfx(owner_node: Node, mat: ShaderMaterial) -> void:
 
 
 func _apply(window: bool) -> void:
+	KeyLayout.apply(_values["keys"])
 	var language: String = _values["language"]
 	if TranslationServer.get_locale() != language:
 		TranslationServer.set_locale(language)
@@ -199,7 +206,7 @@ func _valid_settings(cfg: ConfigFile) -> bool:
 		if value is float and not is_finite(value):
 			return false
 		recognized = true
-	return recognized
+	return recognized and KeyLayout.valid(cfg.get_value("settings","keys",{}))
 
 
 func _load() -> void:
@@ -212,6 +219,7 @@ func _load() -> void:
 			_values[k] = type_convert(v, typeof(DEFAULTS[k]))
 	_values["ui_scale"] = clampf(float(_values["ui_scale"]),.8,1.25)
 	_values["subtitle_scale"] = clampf(float(_values["subtitle_scale"]),.9,1.4)
+	_values["shake"] = clampf(float(_values["shake"]),0.0,1.0)
 	_values["quality"] = clampi(int(_values["quality"]),0,3)
 	if _values["language"] not in ["ru", "en"]:
 		_values["language"] = DEFAULTS["language"]

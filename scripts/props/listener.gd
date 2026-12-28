@@ -75,6 +75,8 @@ func _build() -> void:
 
 ## Слух — единственное, что у него есть.
 func _on_noise(pos: Vector3, radius: float) -> void:
+	if not player or player.arriving or is_queued_for_deletion():
+		return
 	if level and not level.same_floor(global_position, pos):
 		return
 	if global_position.distance_to(pos) > radius * HEAR_MULT:
@@ -120,7 +122,7 @@ func _face(pos: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if player == null:
+	if player == null or player.arriving or is_queued_for_deletion():
 		return
 	_t += delta
 	_cooldown -= delta

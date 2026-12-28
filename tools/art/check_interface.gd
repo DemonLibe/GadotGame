@@ -34,6 +34,48 @@ func _fits(node: Control, tag: String) -> void:
 	_check(node.is_visible_in_tree() and root.get_visible_rect().grow(1).encloses(rect),"%s %s / %s" % [tag,rect,root.get_visible_rect()])
 
 
+func _physical(key: Key) -> void:
+	for down in [true,false]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = key
+		ev.keycode = key
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		await process_frame
+	await _settle()
+
+
+func _keys(menu, settings) -> void:
+	var layout = load("res://scripts/key_layout.gd")
+	menu._edit_keys.pressed.emit()
+	await _settle()
+	var editor = menu._key_panel
+	_fits(menu._page,"Key editor")
+	_fits(editor._buttons.diary,"Last key")
+	_check(editor._buttons.size()==18,"Missing remappable keys")
+	editor._buttons.interact.pressed.emit()
+	await _physical(KEY_F)
+	_check(editor._listening=="interact" and layout.cap("interact")=="E","Accepted duplicate key")
+	await _physical(KEY_ESCAPE)
+	_check(editor.is_visible_in_tree() and editor._listening.is_empty(),"Esc left key editor")
+	editor._buttons.interact.pressed.emit()
+	await _physical(KEY_H)
+	_check(InputMap.action_get_events("interact")[0].physical_keycode==KEY_H,"Physical key not applied")
+	_check(layout.hint("E — [E]")== "H — [H]","Stale key hints")
+	editor._buttons.crank.pressed.emit()
+	await _physical(KEY_E)
+	_check(layout.hint("E / R")=="H / E" and layout.cap("crank")=="E","Cascading replacements")
+	_check(InputMap.action_get_events("restart")[0].physical_keycode==KEY_E,"Restart mismatch")
+	_check(InputMap.action_get_events("listen").size()==2,"Lost right click")
+	await _physical(KEY_ESCAPE)
+	_check(menu._guide.is_visible_in_tree() and root.gui_get_focus_owner()==menu._edit_keys,"Return to guide")
+	_fits(menu._page,"Updated guide")
+	menu._edit_keys.pressed.emit()
+	editor._reset()
+	_check(layout.cap("interact")=="E" and settings.get_value("keys").is_empty(),"Reset bindings")
+	await _cancel()
+
+
 func _run() -> void:
 	var game = root.get_node("Game")
 	var settings = root.get_node("Settings")
@@ -65,6 +107,7 @@ func _run() -> void:
 			keys.pressed.emit()
 			await _settle()
 			_fits(menu._page,"Key guide")
+			await _keys(menu,settings)
 			await _cancel()
 			_check(root.gui_get_focus_owner()==keys,"Focus lost after key guide")
 			menu.open_settings()
@@ -121,6 +164,45 @@ func _play_ui(settings, game) -> void:
 	var hud = m.hud
 	var p = m.player
 	hud.clear_messages()
+	settings.set_value("shake",0.0)
+	p.extra_shake = .12
+	await _settle()
+	_check(p.camera.position.is_zero_approx(),"Shake disabled")
+	settings.set_value("shake",1.0)
+	await _settle()
+	_check(not p.camera.position.is_zero_approx(),"Shake enabled")
+	p.extra_shake = 0.0
+	settings.set_value("keys",{"interact":KEY_H,"diary":KEY_K,"tasks":KEY_M})
+	hud.set_prompt("E — panel")
+	_check(hud._prompt_key_label.text=="H" and hud._prompt.text=="panel","Prompt key")
+	_check("K" in hud._book_foot.text and "H" in hud._note_hint.text,"Document hints")
+	game.diary.clear()
+	for i in 40:
+		game.write_diary("Test entry " + str(i))
+	await _physical(KEY_K)
+	await _settle()
+	_check(hud.is_diary_open(),"Remapped diary")
+	_fits(hud._book,"Diary")
+	_check(not hud._book.get_global_rect().intersects(hud._slots[2].get_global_rect()),"Diary covers inventory")
+	p.hold("map")
+	await _settle()
+	_fits(hud._map,"Map")
+	_check(not hud._map.get_global_rect().intersects(hud._slots[5].get_global_rect()),"Map covers inventory")
+	_check(not hud._map.get_global_rect().intersects(hud._book.get_global_rect()),"Map covers diary")
+	var bar = hud._book_text.get_v_scroll_bar()
+	var last: float = bar.value
+	var item: int = p.selected
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	Input.parse_input_event(wheel)
+	await _settle()
+	_check(bar.value < last and p.selected==item,"Wheel should only scroll diary")
+	await _physical(KEY_PAGEDOWN)
+	_check(bar.value > last-1.0,"Page down")
+	await _physical(KEY_ESCAPE)
+	_check(not hud.is_diary_open() and not paused,"Diary Escape")
+	settings.set_value("keys",{})
 	hud.show_sheet()
 	var brief: String = hud._tasks.text
 	Input.action_press("tasks")

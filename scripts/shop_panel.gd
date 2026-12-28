@@ -111,7 +111,7 @@ func _rebuild() -> void:
 	_list.add_child(_label(tr("На смену"), 16, AMBER))
 	for id in Meta.SUPPLIES:
 		var s: Array = Meta.SUPPLIES[id]
-		_row(tr(s[0]), tr(s[1]), "%d ₽" % int(s[2]), tr("Купить"), int(s[2]) <= Meta.money and _room_for(id), _buy_supply.bind(id))
+		_row(tr(s[0]), KeyLayout.hint(tr(s[1])), "%d ₽" % int(s[2]), tr("Купить"), int(s[2]) <= Meta.money and _room_for(id), _buy_supply.bind(id))
 	_list.add_child(_label(tr("Снаряжение — навсегда"), 16, AMBER))
 	for id in Meta.UPGRADES:
 		var u: Array = Meta.UPGRADES[id]

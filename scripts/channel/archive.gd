@@ -161,6 +161,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _resume() -> void:
+	_kit_state = Vector2i(-1,-1)
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_ui.show()
@@ -571,22 +572,22 @@ func _process(delta: float) -> void:
 		_caption.text = ""
 	_dot.visible = not player.hands.inspecting and ending.is_empty()
 	if not ending.is_empty():
-		_prompt.text = tr("[E]  Вернуться в меню") if _clock > 3.4 and _speaking <= 0 else ""
+		_prompt.text = KeyLayout.hint(tr("[E]  Вернуться в меню") if _clock > 3.4 and _speaking <= 0 else "")
 		return
 	var kit := Vector2i(roundi(player.battery), player.batteries)
 	if kit != _kit_state:
 		_kit_state = kit
-		_kit.text = tr("F  Фонарь %d%%    R  Динамо    3  Батарейки ×%d    4 + ЛКМ  Рация") % [kit.x, kit.y]
+		_kit.text = KeyLayout.hint(tr("F  Фонарь %d%%    R  Динамо    3  Батарейки ×%d    4 + ЛКМ  Рация") % [kit.x, kit.y])
 	_prompt.text = ""
 	_prompt.anchor_top = 0.78 if player.hands.inspecting else 0.603
 	_prompt.anchor_bottom = _prompt.anchor_top
 	if player.hands.inspecting:
-		_prompt.text = tr("Мышь — вращать   /   Q — убрать")
+		_prompt.text = KeyLayout.hint(tr("Мышь — вращать   /   Q — убрать"))
 	elif not busy and (not waiting or _wait_time >= _pattern_time) and is_instance_valid(player._target):
 		if place == Place.RECORDS and player._target == room.points.get("tape") and _speaking > 0:
 			_prompt.text = tr("Канал 08 занят…")
 		else:
-			_prompt.text = player._target.get_prompt(player)
+			_prompt.text = KeyLayout.hint(player._target.get_prompt(player))
 	if mask_on:
 		_visor.material.set_shader_parameter("breath", 0.26 + sin(_clock * 2.7) * 0.18)
 	if room is EvidenceRoom:

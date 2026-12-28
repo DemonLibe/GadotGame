@@ -208,7 +208,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	_prompt.text = ""
 	if not _done and is_instance_valid(player._target):
-		_prompt.text = player._target.get_prompt(player)
+		_prompt.text = KeyLayout.hint(player._target.get_prompt(player))
 	if branch == "train":
 		if not _done:
 			room.animate(delta,player)
@@ -216,7 +216,7 @@ func _process(delta: float) -> void:
 			if Input.is_action_pressed("jump"):
 				_line.text = tr("Под ладонью дрожат губы. В вагоне тишина.")
 			elif _time > 12.0:
-				_line.text = tr("[Пробел] Прикрыть рот ладонью")
+				_line.text = KeyLayout.hint(tr("[Пробел] Прикрыть рот ладонью"))
 			_voice.volume_db = -34 if Input.is_action_pressed("jump") else -1
 			if not _voice.playing:
 				_voice.play()

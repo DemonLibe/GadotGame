@@ -18,6 +18,8 @@ var _footer := HBoxContainer.new()
 var _page := PanelContainer.new()
 var _guide := VBoxContainer.new()
 var _guide_back: Button
+var _edit_keys: Button
+var _key_panel := KeyPanel.new()
 var _settings := SettingsPanel.new()
 var _ach := AchievementsPanel.new()
 var _mode := ""
@@ -108,7 +110,8 @@ func _ready() -> void:
 	_page.add_child(_ach)
 	_ach.closed.connect(_close_achievements)
 	_page.add_child(_guide)
-	_build_guide()
+	_page.add_child(_key_panel)
+	_key_panel.closed.connect(_back_to_guide)
 	_page.hide()
 	get_viewport().size_changed.connect(_fit)
 	visible = false
@@ -260,8 +263,21 @@ func _toggle_controls() -> void:
 	if _guide.is_visible_in_tree():
 		_close_page()
 		return
+	_build_guide()
 	_open(_guide)
 	_guide_back.grab_focus()
+
+
+func _open_keys() -> void:
+	_guide.hide()
+	_key_panel.open()
+
+
+func _back_to_guide() -> void:
+	_key_panel.hide()
+	_build_guide()
+	_guide.show()
+	_edit_keys.grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -298,6 +314,9 @@ func _button(text: String, action: Callable, symbol: String) -> void:
 
 
 func _build_guide() -> void:
+	for child in _guide.get_children():
+		_guide.remove_child(child)
+		child.queue_free()
 	_guide.add_theme_constant_override("separation",12)
 	_guide.add_child(StationUI.label("УПРАВЛЕНИЕ",32,StationUI.WHITE))
 	_guide.add_child(StationUI.rule())
@@ -305,19 +324,21 @@ func _build_guide() -> void:
 	columns.add_theme_constant_override("separation",36)
 	_guide.add_child(columns)
 	_key_list(columns,"ДВИЖЕНИЕ",[
-		["W A S D","Идти"], ["Shift","Бежать"], ["C / Ctrl","Присесть"], ["Z / X","Выглянуть"],
+		[KeyLayout.movement(),"Идти"], ["Shift","Бежать"], ["C / Ctrl","Присесть"], ["Z / X","Выглянуть"],
 		["Пробел","Прыжок или тормоз дрезины"], ["Пробел","В укрытии задержать дыхание"],
 		["E","Действие, удержать при ремонте"], ["Tab","Путевой лист"], ["J","Дневник"]])
 	_key_list(columns,"СНАРЯЖЕНИЕ",[
 		["1 – 7","Предмет (также колесо мыши)"], ["ЛКМ","Использовать предмет"], ["Q","Осмотреть предмет"],
 		["F","Включить фонарь"], ["R","Крутить динамо"], ["G","Бросить болт"],
-		["ПКМ / V","Слушать «Пеленг-08»"], ["T","Сменить частоту рации"], ["A / D","Сменить камеру на пульте"]])
+		[tr("ПКМ / V"),"Слушать «Пеленг-08»"], ["T","Сменить частоту рации"], ["A / D","Сменить камеру на пульте"]])
 	_guide.add_child(StationUI.rule())
 	var foot := HBoxContainer.new()
 	_guide.add_child(foot)
-	var note := StationUI.label("Пульт   /   F — свет     R — вызов поезда     E — выйти",16,StationUI.SILVER)
+	var note := StationUI.label(KeyLayout.hint(tr("Пульт   /   F — свет     R — вызов поезда     E — выйти")),16,StationUI.SILVER)
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(note)
+	_edit_keys = StationUI.button("Изменить клавиши",_open_keys)
+	foot.add_child(_edit_keys)
 	_guide_back = StationUI.button("Назад",_close_page,true)
 	_guide_back.size_flags_horizontal = Control.SIZE_SHRINK_END
 	foot.add_child(_guide_back)
@@ -333,5 +354,9 @@ func _key_list(parent: Control, heading: String, rows: Array) -> void:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation",16)
 		col.add_child(line)
-		line.add_child(StationUI.key(str(pair[0]),98))
+		var binding := str(pair[0]) if pair[1]=="Идти" else KeyLayout.hint(tr(str(pair[0])))
+		var key := StationUI.key(binding,110)
+		if binding.length() > 9:
+			key.add_theme_font_size_override("font_size",12)
+		line.add_child(key)
 		line.add_child(StationUI.label(str(pair[1]),18,StationUI.WHITE))

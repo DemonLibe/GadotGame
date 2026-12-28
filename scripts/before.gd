@@ -76,7 +76,7 @@ func _ready() -> void:
 		if room.points.has("dinner") and not _leaving and _call.stream.resource_path.ends_with("m_call.ogg"):
 			_reply("m_shoe",tr("— Пап, у тебя опять шнурок развязался. Я вижу.")))
 	ChannelRoom.caption(_ui, .5, 23).text = "·"
-	ChannelRoom.caption(_ui, .946, 15, Color("bbc0bb")).text = tr("WASD — идти    /    E — действие    /    Esc — сразу на смену")
+	ChannelRoom.caption(_ui, .946, 15, Color("bbc0bb")).text = KeyLayout.hint(tr("WASD — идти    /    E — действие    /    Esc — сразу на смену"))
 	_ui.add_child(_fade)
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.color = Color.BLACK
@@ -92,7 +92,7 @@ func _process(delta: float) -> void:
 	_gap += delta
 	_prompt.text = ""
 	if not _leaving and is_instance_valid(player._target):
-		_prompt.text = player._target.get_prompt(player)
+		_prompt.text = KeyLayout.hint(player._target.get_prompt(player))
 
 
 func _reply(id: String, line: String) -> void:

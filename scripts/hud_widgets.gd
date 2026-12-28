@@ -241,6 +241,15 @@ class Slip extends PanelContainer:
 			draw_set_transform(Vector2.ZERO)
 
 
+static func caption_background() -> StyleBoxFlat:
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.01,.025,.025,.96 if Settings.get_value("subtitle_solid") else .73)
+	bg.set_content_margin_all(6)
+	bg.content_margin_left = 14
+	bg.content_margin_right = 14
+	return bg
+
+
 ## Реплика на экране. Переносит текст по ширине шрифта, включая длинные
 ## английские фразы и явные переводы строки. Пустая реплика не оставляет плашку.
 class Caption extends Label:
@@ -272,12 +281,7 @@ class Caption extends Label:
 	func _style() -> void:
 		var px := roundi(20 * float(Settings.get_value("subtitle_scale")))
 		add_theme_font_size_override("font_size",px)
-		var bg := StyleBoxFlat.new()
-		bg.bg_color = Color(0.01,.025,.025,.96 if Settings.get_value("subtitle_solid") else .73)
-		bg.set_content_margin_all(6)
-		bg.content_margin_left = 14
-		bg.content_margin_right = 14
-		add_theme_stylebox_override("normal", bg)
+		add_theme_stylebox_override("normal", HudWidgets.caption_background())
 		_layout()
 
 	func _process(_delta: float) -> void:

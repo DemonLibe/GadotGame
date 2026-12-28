@@ -443,6 +443,8 @@ func say(text: String, color := THOUGHT, duration := 4.0) -> void:
 		write_diary(text)
 		return
 	# «Погружение»: подсказок на экране нет — они уходят в дневник, как всё остальное.
+	if color == SYSTEM:
+		text = KeyLayout.hint(text)
 	if color == SYSTEM and Settings.get_value("immersive"):
 		write_diary(text)
 		return
@@ -523,36 +525,8 @@ func play_ui(stream: AudioStream, volume_db := 0.0) -> void:
 # Физические клавиши: работают и на русской раскладке.
 
 func _setup_input() -> void:
-	_bind("move_forward", [KEY_W, KEY_UP])
-	_bind("move_back", [KEY_S, KEY_DOWN])
-	_bind("move_left", [KEY_A, KEY_LEFT])
-	_bind("move_right", [KEY_D, KEY_RIGHT])
-	_bind("run", [KEY_SHIFT])
-	_bind("interact", [KEY_E])
-	_bind("inspect", [KEY_Q])
-	_bind("flashlight", [KEY_F])
-	_bind("restart", [KEY_R])
-	_bind("crank", [KEY_R])
-	_bind("throw", [KEY_G])  # во время игры R — ручка динамо, на финальном экране — заново
-	_bind("slot_1", [KEY_1])
-	_bind("slot_2", [KEY_2])
-	_bind("slot_3", [KEY_3])
-	_bind("slot_4", [KEY_4])
-	_bind("slot_5", [KEY_5])
-	_bind("slot_6", [KEY_6])
-	_bind("slot_7", [KEY_7])
-	_bind("jump", [KEY_SPACE])
-	_bind("crouch", [KEY_C, KEY_CTRL])
-	_bind("slot_8", [KEY_8])
-	_bind("tasks", [KEY_TAB])
-	_bind("lean_left", [KEY_Z])
-	_bind("lean_right", [KEY_X])
-	_bind("tune", [KEY_T])
-	_bind("listen", [KEY_V])
-	var listen := InputEventMouseButton.new()
-	listen.button_index = MOUSE_BUTTON_RIGHT
-	InputMap.action_add_event("listen", listen)
-	_bind("diary", [KEY_J])
+	for n in range(1,9):
+		_bind("slot_%d" % n, [KEY_1+n-1])
 	if not InputMap.has_action("burn"):
 		InputMap.add_action("burn")
 	var mb := InputEventMouseButton.new()
