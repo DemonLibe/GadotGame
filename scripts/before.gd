@@ -70,7 +70,7 @@ func _ready() -> void:
 	_task = ChannelRoom.caption(_ui, .122, 18)
 	_task.text = tr("Отнеси Маше ужин. Тарелка на комоде у лампы.")
 	_prompt = ChannelRoom.caption(_ui, .61, 19, Color("ffcd84"))
-	_answer = ChannelRoom.caption(_ui, .81, 22)
+	_answer = HudWidgets.Caption.new(_ui,.81,Color("fff3db"))
 	_answer.text = tr("Папа?.. Папа, ты где?")
 	_call.finished.connect(func():
 		if room.points.has("dinner") and not _leaving and _call.stream.resource_path.ends_with("m_call.ogg"):

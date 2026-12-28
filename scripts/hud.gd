@@ -51,6 +51,7 @@ var _slot_styles: Array[StyleBoxFlat] = []
 var _slot_labels: Array[Label] = []
 const ICON_SIZE := 0.3  # наибольший размер модели в иконке слота, м
 var _slot_icons: Array[Node3D] = []
+var _slot_views: Array[SubViewport] = []
 var _hotbar_state := ""
 var _stamina_bar: HudWidgets.SegBar
 var _health_bar: HudWidgets.SegBar
@@ -88,11 +89,11 @@ var _sealed := false
 var _paper_open := false
 var player: Player
 var _subtitle: Label
-var _subtitle_box: PanelContainer
 var _air_bar: HudWidgets.SegBar
 var _air_label: Label
 var _health_label: Label
 var _slip_timer := 0.0
+var _pinned := false
 var _tasks_full := false
 var _tasks_shown_full := false
 var _slot_counts: Array[Label] = []
@@ -134,12 +135,17 @@ func _ready() -> void:
 	var prompt_box := HBoxContainer.new()
 	prompt_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prompt_box.add_theme_constant_override("separation", 8)
-	prompt_row.add_child(prompt_box)
+	var prompt_panel := PanelContainer.new()
+	prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_panel.add_theme_stylebox_override("panel",_panel_style(Color("071012d9"),5))
+	prompt_row.add_child(prompt_panel)
+	prompt_panel.add_child(prompt_box)
+	prompt_row.hide()
 	_prompt_key = PanelContainer.new()
 	_prompt_key.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var keycap := StyleBoxFlat.new()
-	keycap.bg_color = Color(0.85, 0.82, 0.72)
-	keycap.border_color = Color(0.4, 0.38, 0.33)
+	keycap.bg_color = AMBER
+	keycap.border_color = Color("a16624")
 	keycap.border_width_bottom = 3
 	keycap.set_corner_radius_all(3)
 	keycap.content_margin_left = 7
@@ -149,7 +155,7 @@ func _ready() -> void:
 	_prompt_key_label.add_theme_constant_override("outline_size", 0)
 	_prompt_key.add_child(_prompt_key_label)
 	prompt_box.add_child(_prompt_key)
-	_prompt = HudWidgets.label("", 18, TEXT)
+	_prompt = StationUI.label("", 18, StationUI.WHITE)
 	prompt_box.add_child(_prompt)
 
 	_hold = ProgressBar.new()
@@ -202,10 +208,11 @@ func _ready() -> void:
 	_build_diary_book()
 
 	# Приборный щиток — слева снизу: фонарь, воздух, здоровье; над ним — состояние и карманы.
-	_status = HudWidgets.label("", 13, DIM)
+	_status = HudWidgets.label("", 15, StationUI.SILVER)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_place(_status, 0, 1, 0, 1, 20, -190, 300, -138)
+	_status.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_place(_status, 0, 1, 0, 1, 20, -228, 230, -145)
 	_ingame.add_child(_status)
 	var vit := HudWidgets.Plate.new(8)
 	vit.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -221,7 +228,7 @@ func _ready() -> void:
 	row = _vital_row(vbox, tr("ВОЗДУХ"), Color(0.5, 0.82, 0.95))
 	_air_label = row[0]
 	_air_bar = row[1]
-	row = _vital_row(vbox, tr("ЗДОРОВЬЕ"), Color(0.9, 0.25, 0.2))
+	row = _vital_row(vbox, tr("ЗДОРОВЬЕ"), Color("ec6751"))
 	_health_label = row[0]
 	_health_bar = row[1]
 
@@ -279,20 +286,7 @@ func _ready() -> void:
 	_add_full(_fade)
 
 	# Субтитры — над инвентарём, на тёмной подложке по ширине текста.
-	var sub_row := CenterContainer.new()
-	sub_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(sub_row, 0, 1, 1, 1, 0, -210, 0, -104)
-	_root.add_child(sub_row)
-	_subtitle_box = PanelContainer.new()
-	_subtitle_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_subtitle_box.add_theme_stylebox_override("panel", _panel_style(Color(0, 0, 0, 0.6), 8))
-	_subtitle_box.size_flags_vertical = Control.SIZE_SHRINK_END
-	sub_row.add_child(_subtitle_box)
-	_subtitle = Label.new()
-	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_subtitle.add_theme_font_size_override("font_size", 19)
-	_subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_subtitle_box.add_child(_subtitle)
+	_subtitle = HudWidgets.Caption.new(_root,1,TEXT,true)
 
 	_title = _make_label(_root, 56, HORIZONTAL_ALIGNMENT_CENTER)
 	_place(_title, 0, 0.5, 1, 0.5, 0, -130, 0, -50)
@@ -345,6 +339,11 @@ func _ready() -> void:
 	_build_newspaper()
 	_build_diary()
 	_build_photo()
+	get_viewport().size_changed.connect(_fit_documents)
+	for doc in [_note_panel,_paper,_diary,_book]:
+		doc.grow_vertical = Control.GROW_DIRECTION_BOTH
+		doc.resized.connect(_fit_document.bind(doc))
+		_fit_document(doc)
 	# Плашка «Достижение получено» справа сверху.
 	_toast = _make_label(_root, 18, HORIZONTAL_ALIGNMENT_RIGHT)
 	_toast.add_theme_color_override("font_color", AMBER)
@@ -356,13 +355,25 @@ func _ready() -> void:
 	Game.message.connect(_on_message)
 
 
-## Панель инвентаря внизу по центру: в каждом слоте — вращающаяся модель предмета.
+func _fit_documents() -> void:
+	for doc in [_note_panel,_paper,_diary,_book]:
+		_fit_document(doc)
+
+
+## Бумажные страницы имеют фиксированную вёрстку. Оставляем место под наклон и тень.
+func _fit_document(doc: Control) -> void:
+	var room := get_viewport().get_visible_rect().size - Vector2(48,48)
+	doc.pivot_offset = doc.size * .5
+	doc.scale = Vector2.ONE * minf(1, minf(room.x / maxf(doc.size.x,1),room.y / maxf(doc.size.y,1)))
+
+
+## Вращается только предмет в руках. Для остальных достаточно одного кадра.
 func setup_hotbar(player: Player, with_icons := true) -> void:
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 6)
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(bar, 0, 1, 1, 1, 0, -82, 0, -18)
+	_place(bar, 0, 1, 1, 1, 0, -76, 0, -18)
 	_ingame.add_child(bar)
 	for i in Player.ITEMS.size():
 		var item: String = Player.ITEMS[i]
@@ -372,7 +383,7 @@ func setup_hotbar(player: Player, with_icons := true) -> void:
 		style.border_color = Color(1, 1, 1, 0.15)
 		style.set_corner_radius_all(4)
 		var panel := PanelContainer.new()
-		panel.custom_minimum_size = Vector2(76, 62)
+		panel.custom_minimum_size = Vector2(68, 58)
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_theme_stylebox_override("panel", style)
 		bar.add_child(panel)
@@ -388,7 +399,7 @@ func setup_hotbar(player: Player, with_icons := true) -> void:
 			plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			panel.add_child(plate)
 		if not with_icons:
-			_slot_icons.append(Node3D.new())
+			_slot_icons.append(null)
 			var plain := Label.new()
 			plain.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 			plain.add_theme_font_size_override("font_size", 13)
@@ -408,8 +419,9 @@ func setup_hotbar(player: Player, with_icons := true) -> void:
 		vp.own_world_3d = true
 		vp.transparent_bg = true
 		vp.size = Vector2i(76, 62)
-		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_slot_views.append(vp)
 		holder.add_child(vp)
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		var cam := Camera3D.new()
 		cam.position = Vector3(0, 0.02, 0.55)
 		cam.fov = 32.0
@@ -439,7 +451,7 @@ func setup_hotbar(player: Player, with_icons := true) -> void:
 		# Номер клавиши и количество поверх картинки.
 		var label := Label.new()
 		label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		label.add_theme_font_size_override("font_size", 12)
+		label.add_theme_font_size_override("font_size", 15)
 		label.add_theme_constant_override("outline_size", 4)
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -448,7 +460,7 @@ func setup_hotbar(player: Player, with_icons := true) -> void:
 		var count := Label.new()
 		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		count.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		count.add_theme_font_size_override("font_size", 12)
+		count.add_theme_font_size_override("font_size", 15)
 		count.add_theme_constant_override("outline_size", 4)
 		count.add_theme_color_override("font_outline_color", Color.BLACK)
 		count.add_theme_color_override("font_color", AMBER)
@@ -464,18 +476,19 @@ func _process(delta: float) -> void:
 	_sub_left -= delta
 	if _sub_left <= 0.0 and not _queue.is_empty():
 		var m: Array = _queue.pop_front()
-		_subtitle.text = _wrap(str(m[0]), 70)
+		_subtitle.text = str(m[0])
 		_subtitle.add_theme_color_override("font_color", m[1])
 		_sub_left = m[2]
-	_subtitle_box.modulate.a = clampf(_sub_left * 2.0, 0.0, 1.0)
+	_subtitle.modulate.a = clampf(_sub_left * 2.0, 0.0, 1.0)
 	_tasks_full = Input.is_action_pressed("tasks")
 	# «Погружение»: таблички скрыты, путевой лист — только пока держишь Tab.
 	var immersive: bool = Settings.get_value("immersive")
 	for c in _chrome:
 		c.visible = not immersive
 	_slip_timer = maxf(0.0, _slip_timer - delta)
-	_slip.visible = _tasks_full or (not immersive and (_slip_timer > 0 or Settings.get_value("pin_tasks")))
-	if _tasks_full != _tasks_shown_full:
+	var auto_sheet: bool = not immersive and not Game.tasks.is_empty() and (_slip_timer > 0 or Settings.get_value("pin_tasks"))
+	_slip.visible = (_tasks_full or auto_sheet) and not _reading and not is_shop_open() and not _book.visible
+	if _tasks_full != _tasks_shown_full or _pinned != bool(Settings.get_value("pin_tasks")):
 		_refresh_tasks()
 	_toast_t -= delta
 	_toast.modulate.a = clampf(_toast_t, 0.0, 1.0)
@@ -499,8 +512,9 @@ func _process(delta: float) -> void:
 		_diary_cry.rotation = deg_to_rad(-4.0 + randf_range(-0.6, 0.6))
 		_diary_cry.pivot_offset = _diary_cry.size / 2.0
 		_diary_cry.position = (_diary_scrawl.size - _diary_cry.size) / 2.0 + Vector2(randf_range(-1.5, 1.5), randf_range(-1.5, 1.5))
-	for m in _slot_icons:
-		m.rotate_y(delta * 0.6)
+	if _last_selected >= 0 and _last_selected < _slot_views.size() and _ingame.is_visible_in_tree():
+		_slot_icons[_last_selected].rotate_y(delta * .65)
+		_slot_views[_last_selected].render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 # --- API ---------------------------------------------------------------------
@@ -519,9 +533,15 @@ func set_prompt(text: String) -> void:
 			key = "E"
 			rest = (tr("держать: ") if pre != "E — " else "") + text.substr(pre.length())
 			break
-	var y := 0.77 if player and player.hands.inspecting else 0.5
-	if _prompt_row.anchor_top != y:
-		_place(_prompt_row, 0, y, 1, y, 0, 30, 0, 66)
+	_prompt_row.visible = not text.is_empty()
+	var y := 0.61 if player and player.hands.inspecting else 0.5
+	var occupied := _sub_left > 0 and _subtitle.visible and _subtitle.position.y < get_viewport().get_visible_rect().size.y * y + 85
+	if occupied:
+		y = .5
+	var offset := -86 if occupied else 30
+	if _prompt_row.anchor_top != y or _prompt_row.offset_top != offset:
+		_place(_prompt_row,0,y,1,y,0,offset,0,offset+36)
+		_place(_hold,.5,y,.5,y,-90,offset+42,90,offset+47)
 	_prompt_key.visible = key != ""
 	_prompt.text = rest
 
@@ -544,7 +564,10 @@ func set_hotbar(selected: int, counts: Array, ammo: int) -> void:
 	_hotbar_state = state
 	for i in _slots.size():
 		var n: int = counts[i]
-		_slot_labels[i].text = " %d" % (i + 1)
+		if not _slot_icons[i]:
+			_slot_labels[i].text = "%d\n%s" % [i+1, tr(Player.ITEM_NAMES[i]) if n>0 else ""]
+		else:
+			_slot_labels[i].text = " %d" % (i + 1)
 		if i < _slot_counts.size():
 			var c := ""
 			if Player.ITEMS[i] == "filter" or Player.ITEMS[i] == "battery" or (Player.ITEMS[i] == "canister" and n > 1):
@@ -553,8 +576,14 @@ func set_hotbar(selected: int, counts: Array, ammo: int) -> void:
 				c = tr("%d пт ") % ammo
 			_slot_counts[i].text = c
 			_slot_counts[i].modulate.a = 1.0 if n > 0 else 0.35
-		_slot_icons[i].visible = n > 0
-		_slot_labels[i].modulate.a = 1.0 if n > 0 else 0.35
+		if _slot_icons[i]:
+			_slot_icons[i].visible = n > 0
+			if i != selected:
+				_slot_icons[i].rotation.y = .9
+			_slot_views[i].render_target_update_mode = SubViewport.UPDATE_ONCE
+		_slots[i].modulate.a = 1.0 if n>0 or i == selected else .48
+		_slot_labels[i].add_theme_color_override("font_color",AMBER if i == selected else StationUI.WHITE)
+		_slot_styles[i].border_width_bottom = 4 if i == selected else 2
 		_slot_styles[i].border_color = AMBER if i == selected else HudWidgets.STEEL_EDGE
 		_slot_styles[i].bg_color = Color(0.28, 0.19, 0.06, 0.85) if i == selected else HudWidgets.STEEL
 	if selected != _last_selected:
@@ -679,7 +708,7 @@ func set_loot(amount: int) -> void:
 func open_shop(who: Player) -> void:
 	if _shop == null:
 		_shop = ShopPanel.new()
-		_place(_shop, 0.5, 0.5, 0.5, 0.5, -350, -300, 350, 300)
+		_place(_shop, 0.5, 0.5, 0.5, 0.5, -390, -300, 390, 300)
 		_root.add_child(_shop)
 		_shop.closed.connect(close_shop)
 	who.input_locked = true
@@ -1071,7 +1100,7 @@ func clear_messages() -> void:
 func _on_message(text: String, color: Color, duration: float) -> void:
 	# Фраза в трубке или рации должна совпасть с голосом, даже когда закрылось поручение.
 	if color == Dispatcher.COLOR or color == WallPhone.MASHA or color == Haunting.VOICE_COLOR:
-		_subtitle.text = _wrap(text, 70)
+		_subtitle.text = text
 		_subtitle.add_theme_color_override("font_color", color)
 		_sub_left = duration
 		return
@@ -1085,23 +1114,49 @@ func show_sheet() -> void:
 	_refresh_tasks()
 
 
+func _task_text(task: Dictionary) -> String:
+	var text := str(task["text"])
+	if int(task["target"]) > 1:
+		text += " [%d/%d]" % [int(task["progress"]), int(task["target"])]
+	return text
+
+
 func _refresh_tasks() -> void:
 	_tasks_shown_full = _tasks_full
+	_pinned = Settings.get_value("pin_tasks")
+	var compact := not _tasks_full and not _pinned
+	var required := 0
 	var open := 0
+	var first := ""
 	for t in Game.tasks:
-		if not t["done"] and not t.get("optional", false):
+		if t.get("optional",false):
+			continue
+		required += 1
+		if not t["done"]:
 			open += 1
-	_slip.stamp = tr("СМЕНА № %d") % Game.day
-	_slip.queue_redraw()
-	var faded := Color(HudWidgets.INK, 0.45).to_html()
+			if first.is_empty():
+				first = _task_text(t)
+	var header := tr("СМЕНА № %d") % Game.day
+	var hint := "%d/%d   ·   Tab" % [required-open,required] if compact else ""
+	_slip.display(header,hint)
+	_slip.offset_bottom = _slip.offset_top
+	_slip.offset_right = 332 if compact else 382
+	_tasks.custom_minimum_size.x = 290 if compact else 340
+	_tasks.add_theme_font_override("normal_font",HudWidgets.oswald(500) if compact else HudWidgets.mono())
+	_tasks.add_theme_font_size_override("normal_font_size",19 if compact else 14)
+	_tasks.add_theme_color_override("default_color",StationUI.WHITE if compact else HudWidgets.INK)
+	if compact:
+		_tasks.text = first if open > 0 else tr("Всё сделано. Доложить.")
+		if open == 0 and Game.day >= Game.FINAL_DAY:
+			_slip_timer = 0
+		return
+	var faded := Color(HudWidgets.INK, .65).to_html()
 	var lines: PackedStringArray = []
 	var shown := 0
 	var hidden := 0
 	var side: PackedStringArray = []
 	for t in Game.tasks:
-		var text := str(t["text"])
-		if int(t["target"]) > 1:
-			text += " [%d/%d]" % [int(t["progress"]), int(t["target"])]
+		var text := _task_text(t)
 		if t.get("optional", false):
 			if _tasks_full and not t["done"]:
 				side.append("＋ " + text + "   %d ₽" % Meta.task_pay(t.kind))
@@ -1213,29 +1268,15 @@ func _vital_row(parent: Control, title: String, color: Color) -> Array:
 	var head := HBoxContainer.new()
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(head)
-	var name_l := HudWidgets.label(title, 12, DIM, HudWidgets.oswald(500))
+	var name_l := HudWidgets.label(title, 14, StationUI.SILVER, HudWidgets.oswald(500))
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_l)
-	var val := HudWidgets.label("", 13, color, HudWidgets.oswald(600))
+	var val := HudWidgets.label("", 14, color, HudWidgets.oswald(600))
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	head.add_child(val)
 	var bar := HudWidgets.SegBar.new(color, 168.0, 8.0)
 	parent.add_child(bar)
 	return [val, bar]
-
-
-## Перенос субтитра по словам (ширина подложки — по тексту).
-static func _wrap(text: String, width: int) -> String:
-	var out: PackedStringArray = []
-	var line := ""
-	for w in text.split(" "):
-		if line.length() + w.length() + 1 > width and line != "":
-			out.append(line)
-			line = w
-		else:
-			line = w if line == "" else line + " " + w
-	out.append(line)
-	return "\n".join(out)
 
 
 func _bar(color: Color) -> ProgressBar:

@@ -3281,3 +3281,111 @@ msgstr "A pen scratching. I can hear myself crossing out the time."
 
 msgid "Канал 08 занят…"
 msgstr "Channel 08 busy…"
+
+msgid "Выбор"
+msgstr "Select"
+
+msgid "Подтвердить"
+msgstr "Confirm"
+
+msgid "ЧЕТВЁРТЫЙ СТУК"
+msgstr "THE FOURTH KNOCK"
+
+msgid "ПЯТЫЙ КАНАЛ"
+msgstr "CHANNEL FIVE"
+
+msgid "НАСТРОЙКИ"
+msgstr "SETTINGS"
+
+msgid "Игра"
+msgstr "Gameplay"
+
+msgid "Интерфейс"
+msgstr "Interface"
+
+msgid "Громкость голосов"
+msgstr "Voices"
+
+msgid "Размер субтитров"
+msgstr "Subtitle size"
+
+msgid "Плотный фон субтитров"
+msgstr "High-contrast subtitle background"
+
+msgid "В этой категории пока пусто."
+msgstr "Nothing in this category yet."
+
+msgid "УПРАВЛЕНИЕ"
+msgstr "CONTROLS"
+
+msgid "ДВИЖЕНИЕ"
+msgstr "MOVEMENT"
+
+msgid "Идти"
+msgstr "Walk"
+
+msgid "Бежать"
+msgstr "Run"
+
+msgid "Присесть"
+msgstr "Crouch"
+
+msgid "Выглянуть"
+msgstr "Lean"
+
+msgid "Пробел"
+msgstr "Space"
+
+msgid "Прыжок или тормоз дрезины"
+msgstr "Jump or brake the trolley"
+
+msgid "В укрытии задержать дыхание"
+msgstr "Hold breath in cover"
+
+msgid "Путевой лист"
+msgstr "Task sheet"
+
+msgid "Дневник"
+msgstr "Journal"
+
+msgid "СНАРЯЖЕНИЕ"
+msgstr "EQUIPMENT"
+
+msgid "ЛКМ"
+msgstr "LMB"
+
+msgid "Использовать предмет"
+msgstr "Use item"
+
+msgid "Осмотреть предмет"
+msgstr "Inspect item"
+
+msgid "Включить фонарь"
+msgstr "Toggle headlamp"
+
+msgid "Крутить динамо"
+msgstr "Crank the dynamo"
+
+msgid "Бросить болт"
+msgstr "Throw a bolt"
+
+msgid "ПКМ / V"
+msgstr "RMB / V"
+
+msgid "Слушать «Пеленг-08»"
+msgstr "Use the Peleng-08"
+
+msgid "Сменить частоту рации"
+msgstr "Change radio channel"
+
+msgid "Сменить камеру на пульте"
+msgstr "Switch CCTV camera"
+
+msgid "Пульт   /   F — свет     R — вызов поезда     E — выйти"
+msgstr "CCTV   /   F — lights     R — call train     E — exit"
+
+msgid "Действие, удержать при ремонте"
+msgstr "Interact, hold to repair"
+
+msgid "Предмет (также колесо мыши)"
+msgstr "Equip item (or use mouse wheel)"

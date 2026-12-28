@@ -89,8 +89,8 @@ func _apply_settings() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	# Камера чуть покачивается, будто кто-то стоит и дышит.
-	_camera.position = Vector3(sin(_t * 0.31) * 0.05, 1.55 + sin(_t * 0.53) * 0.025, 1.5)
-	_camera.rotation = Vector3(-0.03 + sin(_t * 0.23) * 0.012, sin(_t * 0.17) * 0.025, 0.0)
+	_camera.position = Vector3(-.26 + sin(_t * .31) * .035, 1.28 + sin(_t * .53) * .016, 1.5)
+	_camera.rotation = Vector3(-.036 + sin(_t * .23) * .007, .235 + sin(_t * .17) * .009, 0)
 	for l in _lamps:
 		_update_lamp(l, delta)
 	# Иногда на краю света второй лампы кто-то стоит — на долю секунды.
@@ -122,12 +122,12 @@ func _build_backdrop() -> void:
 	env.background_color = Color.BLACK
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.25, 0.28, 0.35)
-	env.ambient_light_energy = 0.05
+	env.ambient_light_energy = 0.13
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = not Main.debug_flag("noglow")
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.015, 0.015, 0.02)
-	env.fog_density = 0.06
+	env.fog_light_color = Color("142023")
+	env.fog_density = 0.048
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -164,7 +164,10 @@ func _build_backdrop() -> void:
 	Geo.cylinder(self, Vector3(-(_tube_half(2.2) - 0.16), 2.2, -LENGTH / 2), 0.09, LENGTH,
 		ProcTex.flat(Color(0.35, 0.2, 0.12), 0.85, 0.4), along)
 
-	_add_lamp(Vector3(-1.5, 2.3, -5.0), 1.0, false)
+	_signal_post()
+	_add_lamp(Vector3(-1.5, 2.3, -5.0), 2.8, false)
+	_add_lamp(Vector3(.18, 3.08, -9.0), 3.6, false,Color("8acecf"))
+	_add_lamp(Vector3(-1.42, 2.36, -19.0), 3.1, false,Color("8ad1d2"))
 	_add_lamp(Vector3(1.5, 2.3, -15.0), 0.9, true)
 	_add_lamp(Vector3(-1.5, 2.3, -27.0), 0.7, false)
 
@@ -179,11 +182,11 @@ func _build_backdrop() -> void:
 	_figure_t = randf_range(6.0, 12.0)
 
 
-func _add_lamp(pos: Vector3, energy: float, flicker: bool) -> void:
+func _add_lamp(pos: Vector3, energy: float, flicker: bool, color := Color("ffb365")) -> void:
 	var inward := Vector3(-signf(pos.x), 0, 0)
 	var basis := Basis(Vector3.UP, atan2(inward.x, inward.z))
 	Geo.box(self, pos - inward * 0.05, Vector3(0.25, 0.3, 0.06), ProcTex.flat(Color(0.35, 0.36, 0.38), 0.45, 0.8), false, basis)
-	var color := Color(1.0, 0.74, 0.45)
+	_halo(pos + inward*.18, color, 2.3, .36)
 	var mat := ProcTex.emissive(color, 3.0)
 	Geo.sphere(self, pos + inward * 0.04, 0.07, mat)
 	var light := OmniLight3D.new()
@@ -200,6 +203,60 @@ func _add_lamp(pos: Vector3, energy: float, flicker: bool) -> void:
 static func _tube_half(y: float) -> float:
 	var dy := y - TUBE_CY
 	return sqrt(maxf(TUBE_R * TUBE_R - dy * dy, 0.0))
+
+
+## Маневровый светофор у входа в тоннель. Свет на рельсах остаётся и в режиме Compatibility.
+func _signal_post() -> void:
+	var post := Node3D.new()
+	add_child(post)
+	post.position = Vector3(1.35,0,-1.85)
+	post.rotation.y = -.36
+	var iron := ProcTex.paint(Color("344444"),"signal")
+	var dark := ProcTex.flat(Color("161a1c"),.58,.4)
+	var brass := ProcTex.flat(Color("ac7e42"),.61,.3)
+	var red := ProcTex.emissive(Color("ff0e05"),1.8)
+	var axis := Basis(Vector3.RIGHT,PI/2)
+	Geo.cylinder(post,Vector3(0,.69,0),.089,1.38,iron)
+	for i in 5:
+		Geo.cylinder(post,Vector3(0,.26+i*.18,0),.093,.08,brass)
+	Geo.box(post,Vector3(0,1.66,0),Vector3(.58,1.04,.24),iron,false)
+	Geo.box(post,Vector3(0,1.66,.125),Vector3(.53,.98,.035),dark,false)
+	for y in [1.45,1.89]:
+		var at := Vector3(0,y,.145)
+		Geo.cylinder(post,at,.205,.07,iron,axis)
+		Geo.cylinder(post,at+Vector3.BACK*.045,.178,.06,dark,axis)
+		Geo.cylinder(post,at+Vector3.BACK*.079,.147,.024,red if y>1.6 else ProcTex.flat(Color("203132"),.16),axis)
+		Geo.box(post,at+Vector3(0,.20,.095),Vector3(.43,.025,.24),iron,false)
+		for x in [-.225,.225]:
+			Geo.sphere(post,at+Vector3(x,-.18,.012),.016,brass)
+	Geo.box(post,Vector3(0,.94,.12),Vector3(.48,.27,.035),iron,false)
+	var marker := Geo.label(post,Vector3(0,.94,.142),"08",0,72,Color("f7e3b1"),false,.0028)
+	marker.font = HudWidgets.oswald(600)
+	var bulb := OmniLight3D.new()
+	bulb.position = Vector3(0,1.89,.44)
+	bulb.light_color = Color("ff2c13")
+	bulb.light_energy = 2.45
+	bulb.omni_range = 3.6
+	post.add_child(bulb)
+	_halo(post.position+post.basis*Vector3(0,1.89,.27),Color("ff250d"),1.9,.45)
+
+
+func _halo(at: Vector3, color: Color, width: float, strength: float) -> void:
+	var glow := Sprite3D.new()
+	glow.texture = ProcTex.soft_dot()
+	glow.pixel_size = width / glow.texture.get_width()
+	glow.position = at
+	glow.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	glow.modulate = Color(color,strength)
+	var fade := StandardMaterial3D.new()
+	fade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fade.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	fade.vertex_color_use_as_albedo = true
+	fade.albedo_texture = glow.texture
+	fade.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	glow.material_override = fade
+	add_child(glow)
 
 
 # --- Проверка без экрана -----------------------------------------------------

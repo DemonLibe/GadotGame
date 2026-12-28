@@ -23,7 +23,7 @@ func _ready() -> void:
 	add_child(room)
 	add_child(_ui)
 	_ui.layer = 5
-	_line = ChannelRoom.caption(_ui, .84, 23)
+	_line = HudWidgets.Caption.new(_ui,.84,Color("fff3db"))
 	_prompt = ChannelRoom.caption(_ui, .60, 19, Color("ffd288"))
 	_dot = ChannelRoom.caption(_ui, .5, 23)
 	_dot.text = "·"

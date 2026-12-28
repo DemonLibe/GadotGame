@@ -182,6 +182,7 @@ class Pulse extends Control:
 ## Путевой лист обходчика: бумажка с рваным низом и красной печатью смены.
 class Slip extends PanelContainer:
 	var stamp := ""
+	var summary := ""
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -195,7 +196,25 @@ class Slip extends PanelContainer:
 		st.shadow_offset = Vector2(2, 3)
 		add_theme_stylebox_override("panel", st)
 
+	func display(header: String, progress: String) -> void:
+		stamp = header
+		summary = progress
+		var compact := not summary.is_empty()
+		var st := get_theme_stylebox("panel") as StyleBoxFlat
+		st.bg_color = Color("091214e5") if compact else Color(HudWidgets.PAPER,.95)
+		st.border_color = StationUI.GOLD
+		st.border_width_left = 3 if compact else 0
+		st.content_margin_top = 34 if compact else 42
+		st.content_margin_bottom = 10 if compact else 18
+		rotation = 0.0 if compact else deg_to_rad(-.8)
+		queue_redraw()
+
 	func _draw() -> void:
+		if not summary.is_empty():
+			draw_string(HudWidgets.mono(),Vector2(13,21),stamp,HORIZONTAL_ALIGNMENT_LEFT,-1,14,StationUI.GOLD)
+			draw_string(HudWidgets.mono(),Vector2(12,21),summary,HORIZONTAL_ALIGNMENT_RIGHT,size.x-24,14,StationUI.SILVER)
+			draw_line(Vector2(12,29),Vector2(size.x-12,29),StationUI.LINE)
+			return
 		# Шапка бланка.
 		var f := HudWidgets.oswald(600)
 		draw_string(f, Vector2(12, 21), tr("ПУТЕВОЙ ЛИСТ"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(HudWidgets.INK, 0.75))
@@ -220,3 +239,66 @@ class Slip extends PanelContainer:
 			draw_rect(Rect2(-44, -14, 88, 26), c, false, 2.0)
 			draw_string(f, Vector2(-40, 5), stamp, HORIZONTAL_ALIGNMENT_CENTER, 80, 15, c)
 			draw_set_transform(Vector2.ZERO)
+
+
+## Реплика на экране. Переносит текст по ширине шрифта, включая длинные
+## английские фразы и явные переводы строки. Пустая реплика не оставляет плашку.
+class Caption extends Label:
+	var _last_text := ""
+	var _bottom := false
+
+	func _init(parent: Node, row: float, color := HudWidgets.PAPER, bottom := false) -> void:
+		_bottom = bottom
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		add_theme_color_override("font_color",color)
+		add_theme_font_override("font",HudWidgets.oswald(500))
+		add_theme_constant_override("outline_size",0)
+		parent.add_child(self)
+		anchor_left = .5
+		anchor_right = .5
+		anchor_top = row
+		anchor_bottom = row
+		grow_horizontal = Control.GROW_DIRECTION_BOTH
+		grow_vertical = Control.GROW_DIRECTION_BEGIN if bottom else Control.GROW_DIRECTION_BOTH
+		if bottom:
+			offset_top = -126
+			offset_bottom = -126
+		get_viewport().size_changed.connect(_layout)
+		Settings.changed.connect(_style)
+		_style()
+
+	func _style() -> void:
+		var px := roundi(20 * float(Settings.get_value("subtitle_scale")))
+		add_theme_font_size_override("font_size",px)
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0.01,.025,.025,.96 if Settings.get_value("subtitle_solid") else .73)
+		bg.set_content_margin_all(6)
+		bg.content_margin_left = 14
+		bg.content_margin_right = 14
+		add_theme_stylebox_override("normal", bg)
+		_layout()
+
+	func _process(_delta: float) -> void:
+		if text != _last_text:
+			_layout()
+
+	func _layout() -> void:
+		_last_text = text
+		visible = not text.is_empty()
+		if not visible:
+			return
+		var viewport := get_viewport_rect().size
+		var width := minf(826, viewport.x - 480 if _bottom else viewport.x * .85)
+		var measure := get_theme_font("font").get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,get_theme_font_size("font_size"))
+		var w := ceilf(minf(measure.x + 32, width))
+		offset_left = -.5*w
+		offset_right = .5*w
+		# Label пересчитывает высоту только после принятия новой ширины.
+		# Не сохраняем высоту предыдущей реплики в отступах.
+		_fit_height.call_deferred()
+
+	func _fit_height() -> void:
+		offset_top = -126 if _bottom else 0
+		offset_bottom = offset_top

@@ -21,6 +21,8 @@ const DEFAULTS := {
 	"pin_tasks": false,
 	"immersive": false,   # «Погружение»: без путевого листа, табличек и подсказок на экране — всё в дневнике
 	"fullscreen": false,
+	"subtitle_scale": 1.0,
+	"subtitle_solid": false,
 	"ui_scale": 1.0,      # масштаб интерфейса поверх подстройки под разрешение
 }
 const BUSES := ["Voice", "Ambience", "Music"]
@@ -110,7 +112,9 @@ func _physics_process(delta: float) -> void:
 	_room.predelay_msec = lerpf(_room.predelay_msec,acoustics.z,.55)
 	for source in get_tree().get_nodes_in_group("echo_source"):
 		if source.playing and source.global_position.distance_squared_to(camera.global_position) < 1600:
-			source.bus = spatial_bus(source)
+			var destination := spatial_bus(source)
+			if source.bus != destination:
+				source.bus = destination
 
 
 func get_value(key: String) -> Variant:
@@ -118,6 +122,10 @@ func get_value(key: String) -> Variant:
 
 
 func set_value(key: String, value: Variant) -> void:
+	if key == "ui_scale":
+		value = clampf(float(value),.8,1.25)
+	if key == "subtitle_scale":
+		value = clampf(float(value),.9,1.4)
 	if key == "quality":
 		value = clampi(int(value),0,3)
 	if key == "language" and value not in ["ru", "en"]:
@@ -188,6 +196,8 @@ func _load() -> void:
 		var v: Variant = cf.get_value("settings", k, DEFAULTS[k])
 		if typeof(v) == typeof(DEFAULTS[k]) or (v is int and DEFAULTS[k] is float):
 			_values[k] = type_convert(v, typeof(DEFAULTS[k]))
+	_values["ui_scale"] = clampf(float(_values["ui_scale"]),.8,1.25)
+	_values["subtitle_scale"] = clampf(float(_values["subtitle_scale"]),.9,1.4)
 	_values["quality"] = clampi(int(_values["quality"]),0,3)
 	if _values["language"] not in ["ru", "en"]:
 		_values["language"] = DEFAULTS["language"]

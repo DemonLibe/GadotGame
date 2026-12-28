@@ -85,7 +85,7 @@ func _ready() -> void:
 	_goal = _label(0.098, 19, Color("eee3cf"), true)
 	_prompt = _label(0.603, 20, Color("ffce79"))
 	_roster = _label(0.69, 19, Color("ffe2aa"))
-	_caption = _label(0.81, 22, Color("fff1d2"))
+	_caption = HudWidgets.Caption.new(_ui,.81,Color("fff1d2"))
 	_dot = _label(0.5, 23, Color("fff7de"))
 	_dot.text = "·"
 	_cover(_fade)
@@ -155,7 +155,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().paused = true
 		_ui.hide()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		_menu.show_pause()
+		_menu.show_pause(8)
 	elif not ending.is_empty() and _clock > 3.4 and _speaking <= 0 and event.is_action_pressed("interact"):
 		_return()
 

@@ -55,7 +55,9 @@ func _ready() -> void:
 		tabs.add_child(b)
 
 	_scroll = ScrollContainer.new()
-	_scroll.custom_minimum_size = Vector2(780, 440)
+	_scroll.custom_minimum_size.x = 780
+	get_viewport().size_changed.connect(_fit)
+	_fit()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_scroll)
 	var inner := VBoxContainer.new()
@@ -82,6 +84,10 @@ func _ready() -> void:
 	_back = _button("Назад", func(): closed.emit(), 22)
 	bottom.add_child(_back)
 	visible = false
+
+
+func _fit() -> void:
+	_scroll.custom_minimum_size.y = clampf(get_viewport().get_visible_rect().size.y-298,216,476)
 
 
 func open() -> void:
@@ -129,6 +135,8 @@ func _rebuild() -> void:
 		if _filter == "locked" and e["got"]:
 			continue
 		_list.add_child(_card(e))
+	if not _list.get_children().any(func(row: Node): return not row.is_queued_for_deletion()):
+		_list.add_child(StationUI.label("В этой категории пока пусто.",18,TEXT))
 	var finds: Array = Achievements.find_entries()
 	var found := 0
 	for f in finds:

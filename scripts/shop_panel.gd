@@ -15,16 +15,15 @@ var _list: VBoxContainer
 var _bar: ProgressBar
 var _fund: Label
 var _first: Button
+var _close: Button
+var _scroll := ScrollContainer.new()
+var _pending := false
 
 
 func _ready() -> void:
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.06, 0.055, 0.05, 0.96)
-	st.border_color = Color(0.35, 0.3, 0.22)
-	st.set_border_width_all(2)
-	st.set_corner_radius_all(6)
-	st.set_content_margin_all(22)
-	add_theme_stylebox_override("panel", st)
+	add_theme_stylebox_override("panel",StationUI.sheet())
+	get_viewport().size_changed.connect(_fit)
+	_fit()
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.custom_minimum_size = Vector2(640, 0)
@@ -37,7 +36,12 @@ func _ready() -> void:
 	head.add_child(_money)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
-	box.add_child(_list)
+	_scroll.follow_focus = true
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(_scroll)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_list)
 	# Копилка на операцию.
 	box.add_child(_label(tr("ОПЕРАЦИЯ МАШИ"), 16, AMBER))
 	_bar = ProgressBar.new()
@@ -60,17 +64,31 @@ func _ready() -> void:
 	var bottom := HBoxContainer.new()
 	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(bottom)
-	bottom.add_child(_button(tr("Закрыть (Esc)"), func(): closed.emit()))
-	Meta.changed.connect(_rebuild)
+	_close = _button(tr("Закрыть (Esc)"),func(): closed.emit())
+	bottom.add_child(_close)
+	Meta.changed.connect(_schedule_refresh)
 	visible = false
 
 
 func open(who: Player) -> void:
 	player = who
 	visible = true
+	_scroll.scroll_vertical = 0
 	_rebuild()
-	if _first:
-		_first.grab_focus()
+	(_first if _first else _close).grab_focus()
+
+
+func _fit() -> void:
+	var half := minf(328,get_viewport_rect().size.y*.5-20)
+	offset_top = -half
+	offset_bottom = half
+
+
+## Списание денег приходит раньше изменения инвентаря. Дожидаемся конца покупки.
+func _schedule_refresh() -> void:
+	if visible and not _pending:
+		_pending = true
+		_rebuild.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -80,9 +98,13 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _rebuild() -> void:
+	_pending = false
 	if not visible:
 		return
+	var focus := get_viewport().gui_get_focus_owner()
+	var index := focus.get_parent().get_index() if focus and _list.is_ancestor_of(focus) else -1
 	for c in _list.get_children():
+		_list.remove_child(c)
 		c.queue_free()
 	_first = null
 	_money.text = "%d ₽" % Meta.money
@@ -100,6 +122,12 @@ func _rebuild() -> void:
 			_row(title, tr(u[1]), tr("куплено"), "—", false, Callable())
 		else:
 			_row(title, tr(u[1]), "%d ₽" % price, tr("Купить"), price <= Meta.money, _buy_upgrade.bind(id))
+	if index >= 0:
+		var candidate := _list.get_child(index).get_child(-1) as Button
+		if candidate and not candidate.disabled:
+			candidate.grab_focus()
+		else:
+			_close.grab_focus()
 	_bar.value = 100.0 * Meta.savings / Meta.OPERATION_COST
 	_fund.text = tr("Отложено %d из %d ₽") % [Meta.savings, Meta.OPERATION_COST] + (tr("  ·  хватает!") if Meta.operation_paid() \
 		else tr("  ·  в эту смену ещё до %d ₽") % Meta.can_send())
@@ -114,7 +142,9 @@ func _row(title: String, desc: String, price: String, action: String, enabled: b
 	col.add_theme_constant_override("separation", 0)
 	row.add_child(col)
 	col.add_child(_label(title, 17, TEXT))
-	col.add_child(_label(desc, 13, DIM))
+	var detail := _label(desc,15,StationUI.SILVER)
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(detail)
 	var p := _label(price, 16, TEXT)
 	p.custom_minimum_size = Vector2(80, 0)
 	p.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -178,12 +208,9 @@ func _label(text: String, size: int, color: Color, expand := false) -> Label:
 
 
 func _button(text: String, action: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_size_override("font_size", 15)
-	b.add_theme_color_override("font_color", TEXT)
-	b.add_theme_color_override("font_hover_color", AMBER)
-	b.add_theme_color_override("font_focus_color", AMBER)
-	b.pressed.connect(action)
+	var b := StationUI.button(text,action)
+	b.custom_minimum_size = Vector2(96,34)
+	b.add_theme_font_size_override("font_size",16)
+	b.add_theme_color_override("font_disabled_color",Color("83908d"))
+	b.add_theme_stylebox_override("disabled",StationUI.panel(Color("192425"),6))
 	return b

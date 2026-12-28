@@ -1,7 +1,6 @@
 class_name Menu
 extends CanvasLayer
-## Экран меню: главное (отдельная сцена main_menu.tscn) и пауза в игре, у обоих — настройки.
-## Работает и при остановленной игре.
+## Главное меню и пауза используют одни и те же страницы.
 
 signal archive
 signal new_game
@@ -10,85 +9,139 @@ signal resume
 signal main_menu
 signal quit
 
-const CONTROLS := "WASD — идти        Shift — бежать        Мышь — смотреть\n" \
-	+ "C / Ctrl — присесть        Space — прыжок, в шкафу — задержать дыхание\n" \
-	+ "E — действие (удерживать: люк, генератор, щиток, фильтр)\n" \
-	+ "R — крутить ручку фонаря (треск слышно)        G — бросить болт (отвлечь)\n" \
-	+ "Q — осмотр     ПКМ / V — пеленг     Пробел — тормоз     Z / X — выглянуть\n" \
-	+ "1–7 или колесо мыши — предмет в руках (та же клавиша — убрать)\n" \
-	+ "ЛКМ — использовать предмет        F — налобный фонарь        Esc — пауза\n" \
-	+ "Пульт — A / D камеры, F свет, R вызов поезда, E выход"
-const AMBER := Color(1.0, 0.75, 0.3)
-
-var _bg: ColorRect
+var _shade := ColorRect.new()
+var _box := VBoxContainer.new()
 var _title: Label
 var _sub: Label
-var _buttons: VBoxContainer
-var _controls: Label
-var _ach: AchievementsPanel
-var _box: VBoxContainer
-var _scroll := ScrollContainer.new()
-var _settings: SettingsPanel
-var _bg_alpha := 0.6
+var _buttons := VBoxContainer.new()
+var _footer := HBoxContainer.new()
+var _page := PanelContainer.new()
+var _guide := VBoxContainer.new()
+var _guide_back: Button
+var _settings := SettingsPanel.new()
+var _ach := AchievementsPanel.new()
 var _mode := ""
 var _saved_day := 1
 var _settings_locale := ""
-var _t := 0.0
-var _blink := 0.0
+var _return_index := 0
 
 
 func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_bg = ColorRect.new()
-	_bg.color = Color(0, 0, 0, 0.8)
-	_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(_bg)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.theme = HudWidgets.theme()
+	root.theme.set_constant("outline_size","Label",0)
+	add_child(root)
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0,.27,.54,1])
+	gradient.colors = PackedColorArray([Color("040908f9"),Color("050a0ae4"),Color("06090938"),Color("00000012")])
+	var tex := GradientTexture2D.new()
+	tex.gradient = gradient
+	var fade := TextureRect.new()
+	fade.texture = tex
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(fade)
+	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(_shade)
+
+	var rail := CenterContainer.new()
+	rail.anchor_left = .076
+	rail.anchor_right = .076
+	rail.anchor_bottom = 1.0
+	rail.offset_bottom = -42.0
+	rail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(rail)
+	_box.custom_minimum_size.x = 412
+	_box.add_theme_constant_override("separation",0)
+	rail.add_child(_box)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation",12)
+	_box.add_child(line)
+	var code := StationUI.label("08",16,StationUI.INK,HudWidgets.mono())
+	code.add_theme_stylebox_override("normal",StationUI.panel(StationUI.GOLD,4))
+	line.add_child(code)
+	line.add_child(StationUI.label("СТАНЦИЯ «ПРОЛЕТАРСКАЯ»",15,StationUI.GOLD,HudWidgets.mono()))
+	var dash := StationUI.rule()
+	dash.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dash.color = Color(StationUI.GOLD,.6)
+	line.add_child(dash)
+	_title = StationUI.label("",94,StationUI.WHITE,HudWidgets.oswald(650))
+	_box.add_child(_title)
+	_sub = StationUI.label("",18,StationUI.SILVER,HudWidgets.mono())
+	_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_box.add_child(_sub)
+	var spacer := Control.new()
+	spacer.name = "Gap"
+	_box.add_child(spacer)
+	_box.add_child(_buttons)
+	_footer.anchor_left = .076
+	_footer.anchor_right = .94
+	_footer.anchor_top = 1
+	_footer.anchor_bottom = 1
+	_footer.offset_top = -54
+	_footer.offset_bottom = -22
+	_footer.add_theme_constant_override("separation",10)
+	root.add_child(_footer)
+	_footer.add_child(StationUI.key("↑ ↓",54))
+	_footer.add_child(StationUI.label("Выбор",16,StationUI.SILVER))
+	var space := Control.new()
+	space.custom_minimum_size.x = 10
+	_footer.add_child(space)
+	_footer.add_child(StationUI.key("Enter",62))
+	_footer.add_child(StationUI.label("Подтвердить",16,StationUI.SILVER))
+	var version := StationUI.label("v"+str(ProjectSettings.get_setting("application/config/version","")),15,StationUI.SILVER,HudWidgets.mono())
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	version.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_footer.add_child(version)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.theme = HudWidgets.theme()  # шрифты — как в игре
-	add_child(center)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
-	box.custom_minimum_size = Vector2(560, 0)
-	center.add_child(box)
-	_box = box
-
-	_title = _label(box, 84, AMBER)
-	_sub = _label(box, 18, Color(0.75, 0.73, 0.68))
-	var version := Label.new()
-	version.text = "v" + str(ProjectSettings.get_setting("application/config/version", ""))
-	version.add_theme_font_override("font", HudWidgets.mono())
-	version.add_theme_font_size_override("font_size", 15)
-	version.modulate = Color(0.83, 0.78, 0.66, 0.85)
-	add_child(version)
-	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	version.position -= Vector2(22, 16)
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 24)
-	box.add_child(spacer)
-	_buttons = VBoxContainer.new()
-	_buttons.add_theme_constant_override("separation", 6)
-	box.add_child(_buttons)
-	_controls = _label(box, 17, Color(0.85, 0.83, 0.78))
-	_controls.text = CONTROLS
-
-	_settings = SettingsPanel.new()
-	_settings.visible = false
-	_scroll.follow_focus = true
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.hide()
-	center.add_child(_scroll)
-	_scroll.add_child(_settings)
-	_settings.visibility_changed.connect(func(): _scroll.visible = _settings.visible)
-	get_viewport().size_changed.connect(_fit_settings)
-	_fit_settings()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(center)
+	_page.add_theme_stylebox_override("panel",StationUI.sheet())
+	center.add_child(_page)
+	_page.add_child(_settings)
 	_settings.closed.connect(_close_settings)
-	_ach = AchievementsPanel.new()
-	center.add_child(_ach)
+	_page.add_child(_ach)
 	_ach.closed.connect(_close_achievements)
+	_page.add_child(_guide)
+	_build_guide()
+	_page.hide()
+	get_viewport().size_changed.connect(_fit)
 	visible = false
+
+
+func _fit() -> void:
+	var height := get_viewport().get_visible_rect().size.y
+	var compact := height < 670 or (_buttons.get_child_count() >= 8 and height < 709)
+	_title.add_theme_font_size_override("font_size", (72 if compact else 94) if _mode == "main" else 60)
+	_box.get_node("Gap").custom_minimum_size.y = 17 if compact else 30
+	_buttons.add_theme_constant_override("separation",2 if compact else 4)
+	for b in _buttons.get_children():
+		b.custom_minimum_size.y = 36 if compact else 43
+		b.add_theme_font_size_override("font_size",20 if compact else 23)
+	_box.queue_sort()
+
+
+func show_main(saved_day: int) -> void:
+	_saved_day = saved_day
+	_present("main","HOPE LIGHT",tr("ЧЕТВЁРТЫЙ СТУК"))
+	if Game.active_run or saved_day > 1:
+		_button(tr("Продолжить — смена %d") % saved_day,continue_game.emit,"play")
+	_button("Новая игра",_start_over,"new" if _buttons.get_child_count() else "play")
+	if Game.tape_found:
+		if not Game.read_episode().is_empty():
+			_button("Продолжить «Пятый канал»",_open_archive.bind(true),"archive")
+			_button("Смена 8 с начала",_restart_archive,"new")
+		else:
+			_button("Смена 8  /  Пятый канал",_open_archive.bind(false),"archive")
+	_options()
+	if not OS.has_feature("web"):
+		_button("Выход",quit.emit,"exit")
+	_focus()
 
 
 func _open_archive(resume_episode: bool) -> void:
@@ -97,202 +150,188 @@ func _open_archive(resume_episode: bool) -> void:
 
 
 func _restart_archive() -> void:
-	_mode = "confirm"
-	_show_box()
-	_sub.text = tr("Заменить сохранение восьмой смены?")
-	_button("Назад", show_main.bind(_saved_day))
-	_button("Смена 8 с начала", _open_archive.bind(false))
-	_focus_first()
-
-
-func show_main(saved_day: int) -> void:
-	_mode = "main"
-	_saved_day = saved_day
-	visible = true
-	_bg.color.a = 0.35
-	_title.text = "HOPE LIGHT"
-	_sub.text = "ЧЕТВЁРТЫЙ СТУК   /   СТАНЦИЯ «ПРОЛЕТАРСКАЯ»"
-	_show_box()
-	if Game.active_run or saved_day > 1:
-		_button(tr("Продолжить — смена %d") % saved_day, func(): continue_game.emit())
-	_button("Новая игра", _start_over)
-	if Game.tape_found:
-		if not Game.read_episode().is_empty():
-			_button("Продолжить «Пятый канал»", _open_archive.bind(true))
-			_button("Смена 8 с начала", _restart_archive)
-		else:
-			_button("Смена 8  /  Пятый канал", _open_archive.bind(false))
-	_button("Настройки", open_settings)
-	_button("Управление", _toggle_controls)
-	_button("Достижения", open_achievements)
-	if not OS.has_feature("web"):
-		_button("Выход", func(): quit.emit())
-	_focus_first()
+	_present("confirm",tr("ПЯТЫЙ КАНАЛ"),tr("Заменить сохранение восьмой смены?"))
+	_button("Назад",show_main.bind(_saved_day),"back")
+	_button("Смена 8 с начала",_open_archive.bind(false),"new")
+	_focus()
 
 
 func _start_over() -> void:
-	if not Game.active_run:
+	if not Game.active_run and _saved_day <= 1:
 		new_game.emit()
 		return
-	_mode = "confirm"
-	_show_box()
-	_title.text = tr("НОВАЯ ИГРА?")
-	_sub.text = tr("Смена %d и взносы на операцию будут сброшены.") % _saved_day
-	_button("Назад", func(): show_main(_saved_day))
-	_button(tr("Начать заново"), func(): new_game.emit())
-	_focus_first()
+	_present("confirm",tr("НОВАЯ ИГРА?"),tr("Смена %d и взносы на операцию будут сброшены.") % _saved_day)
+	_button("Назад",show_main.bind(_saved_day),"back")
+	_button("Начать заново",new_game.emit,"new")
+	_focus()
 
 
-func show_pause() -> void:
-	_mode = "pause"
+func show_pause(day := Game.day) -> void:
+	_present("pause",tr("ПАУЗА"),tr("СМЕНА № %d") % day)
+	_button("Продолжить",resume.emit,"play")
+	_options()
+	_button("В главное меню",main_menu.emit,"exit")
+	_focus()
+
+
+func _options() -> void:
+	_button("Настройки",open_settings,"settings")
+	_button("Управление",_toggle_controls,"keys")
+	_button("Достижения",open_achievements,"award")
+
+
+func _present(mode: String, title: String, subtitle: String) -> void:
+	_mode = mode
 	visible = true
-	_bg.color.a = 0.6
-	_title.text = "ПАУЗА"
-	_sub.text = "Темнота подождёт. Недолго."
-	_show_box()
-	_button("Продолжить", func(): resume.emit())
-	_button("Настройки", open_settings)
-	_button("Управление", _toggle_controls)
-	_button("Достижения", open_achievements)
-	_button("В главное меню", func(): main_menu.emit())
-	_focus_first()
+	_page.hide()
+	_box.show()
+	_footer.show()
+	_shade.color = Color(0,0,0,0 if mode=="main" else .62)
+	_title.text = title
+	_sub.text = subtitle
+	for child in _buttons.get_children():
+		_buttons.remove_child(child)
+		child.queue_free()
 
 
-## Надпись вместо кнопок, пока строится уровень.
 func show_loading() -> void:
-	_show_box()
-	_sub.text = "Спуск…"
-
-
-func _fit_settings() -> void:
-	var size := get_viewport().get_visible_rect().size
-	_scroll.custom_minimum_size = Vector2(586,clampf(size.y-36,280,680))
-
-
-func open_settings() -> void:
-	_scroll.show()
-	_scroll.scroll_vertical = 0
-	_settings_locale = TranslationServer.get_locale()
-	_box.visible = false
-	_bg_alpha = _bg.color.a
-	_bg.color.a = maxf(_bg_alpha, 0.75)
-	_settings.open(_mode == "main")
-
-
-func is_settings_open() -> bool:
-	return _settings.visible
+	_present("loading","HOPE LIGHT",tr("Спуск…"))
+	_footer.hide()
+	_fit()
 
 
 func hide_all() -> void:
 	_mode = ""
 	visible = false
-	_settings.visible = false
-	_ach.visible = false
+	_page.hide()
 
 
-func _process(delta: float) -> void:
-	if not visible:
-		return
-	# Заголовок мигает, как старая лампа.
-	_t += delta
-	_blink -= delta
-	if _blink <= 0.0 and randf() < 0.01:
-		_blink = randf_range(0.05, 0.25)
-	var a := 0.85 + 0.15 * sin(_t * 2.0)
-	_title.modulate.a = 0.15 if _blink > 0.0 else a
+func _open(content: Control) -> void:
+	var focus := get_viewport().gui_get_focus_owner()
+	_return_index = focus.get_index() if focus and focus.get_parent() == _buttons else 0
+	_box.hide()
+	_footer.hide()
+	_shade.color = Color(0,0,0,.68)
+	for node in _page.get_children():
+		node.visible = node == content
+	_page.show()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if visible and _mode == "confirm" and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		show_main(_saved_day)
-		return
-	if visible and _mode == "pause" and not _settings.visible and not _ach.visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		resume.emit()
+func open_settings() -> void:
+	_settings_locale = TranslationServer.get_locale()
+	_open(_settings)
+	_settings.open(_mode == "main")
 
 
-func _toggle_controls() -> void:
-	_controls.visible = not _controls.visible
-
-
-## Экран достижений — вместо кнопок, как настройки.
-func open_achievements() -> void:
-	_box.visible = false
-	_bg_alpha = _bg.color.a
-	_bg.color.a = maxf(_bg_alpha, 0.85)
-	_ach.open()
-
-
-func is_achievements_open() -> bool:
-	return _ach.visible
-
-
-func _close_achievements() -> void:
-	_ach.visible = false
-	_bg.color.a = _bg_alpha
-	_box.visible = true
-	_focus_first()
+func is_settings_open() -> bool:
+	return _settings.is_visible_in_tree()
 
 
 func _close_settings() -> void:
 	if _mode == "main" and _settings_locale != TranslationServer.get_locale():
 		show_main(_saved_day)
+		_focus(_return_index)
+	else:
+		_close_page()
+
+
+func open_achievements() -> void:
+	_open(_ach)
+	_ach.open()
+
+
+func is_achievements_open() -> bool:
+	return _ach.is_visible_in_tree()
+
+
+func _close_achievements() -> void:
+	_close_page()
+
+
+func _close_page() -> void:
+	_page.hide()
+	_box.show()
+	_footer.show()
+	_shade.color.a = 0 if _mode == "main" else .62
+	_focus(_return_index)
+
+
+func _toggle_controls() -> void:
+	if _guide.is_visible_in_tree():
+		_close_page()
 		return
-	_settings.visible = false
-	_bg.color.a = _bg_alpha
-	_box.visible = true
-	_focus_first()
+	_open(_guide)
+	_guide_back.grab_focus()
 
 
-func _show_box() -> void:
-	_settings.visible = false
-	_box.visible = true
-	_controls.visible = false
-	_ach.visible = false
-	_clear()
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or not event.is_action_pressed("ui_cancel"):
+		return
+	if _page.visible:
+		_close_page()
+	elif _mode == "confirm":
+		show_main(_saved_day)
+	elif _mode == "pause":
+		resume.emit()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 
-func _focus_first() -> void:
-	# Кнопки создаются в этом же кадре, фокус ставим, когда они попадут в дерево.
-	await get_tree().process_frame
-	for c in _buttons.get_children():
-		if not c.is_queued_for_deletion():
-			(c as Button).grab_focus()
-			return
+func _focus(index := 0) -> void:
+	_fit()
+	var n := _buttons.get_child_count()
+	if n == 0:
+		return
+	for i in n:
+		var b := _buttons.get_child(i) as Button
+		b.focus_neighbor_top = b.get_path_to(_buttons.get_child(posmod(i-1,n)))
+		b.focus_neighbor_bottom = b.get_path_to(_buttons.get_child((i+1)%n))
+	_buttons.get_child(clampi(index,0,n-1)).grab_focus()
 
 
-func _clear() -> void:
-	for c in _buttons.get_children():
-		c.queue_free()
-
-
-func _button(text: String, action: Callable) -> void:
-	var b := Button.new()
+func _button(text: String, action: Callable, symbol: String) -> void:
+	var b := StationUI.RouteButton.new(symbol)
 	b.text = text
-	b.flat = true
-	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_font_size_override("font_size", 26)
-	b.add_theme_color_override("font_color", Color(0.85, 0.83, 0.78))
-	b.add_theme_color_override("font_hover_color", AMBER)
-	b.add_theme_color_override("font_focus_color", AMBER)
-	b.add_theme_color_override("font_pressed_color", Color.WHITE)
-	var hover := StyleBoxFlat.new()
-	hover.bg_color = Color(1.0, 0.75, 0.3, 0.12)
-	hover.set_corner_radius_all(4)
-	b.add_theme_stylebox_override("hover", hover)
-	b.add_theme_stylebox_override("focus", hover)
 	b.pressed.connect(action)
 	_buttons.add_child(b)
 
 
-func _label(parent: Control, size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	l.add_theme_constant_override("outline_size", 6)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	parent.add_child(l)
-	return l
+func _build_guide() -> void:
+	_guide.add_theme_constant_override("separation",12)
+	_guide.add_child(StationUI.label("УПРАВЛЕНИЕ",32,StationUI.WHITE))
+	_guide.add_child(StationUI.rule())
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation",36)
+	_guide.add_child(columns)
+	_key_list(columns,"ДВИЖЕНИЕ",[
+		["W A S D","Идти"], ["Shift","Бежать"], ["C / Ctrl","Присесть"], ["Z / X","Выглянуть"],
+		["Пробел","Прыжок или тормоз дрезины"], ["Пробел","В укрытии задержать дыхание"],
+		["E","Действие, удержать при ремонте"], ["Tab","Путевой лист"], ["J","Дневник"]])
+	_key_list(columns,"СНАРЯЖЕНИЕ",[
+		["1 – 7","Предмет (также колесо мыши)"], ["ЛКМ","Использовать предмет"], ["Q","Осмотреть предмет"],
+		["F","Включить фонарь"], ["R","Крутить динамо"], ["G","Бросить болт"],
+		["ПКМ / V","Слушать «Пеленг-08»"], ["T","Сменить частоту рации"], ["A / D","Сменить камеру на пульте"]])
+	_guide.add_child(StationUI.rule())
+	var foot := HBoxContainer.new()
+	_guide.add_child(foot)
+	var note := StationUI.label("Пульт   /   F — свет     R — вызов поезда     E — выйти",16,StationUI.SILVER)
+	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(note)
+	_guide_back = StationUI.button("Назад",_close_page,true)
+	_guide_back.size_flags_horizontal = Control.SIZE_SHRINK_END
+	foot.add_child(_guide_back)
+
+
+func _key_list(parent: Control, heading: String, rows: Array) -> void:
+	var col := VBoxContainer.new()
+	col.custom_minimum_size.x = 368
+	col.add_theme_constant_override("separation",7)
+	parent.add_child(col)
+	col.add_child(StationUI.label(heading,16,StationUI.GOLD,HudWidgets.mono()))
+	for pair in rows:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation",16)
+		col.add_child(line)
+		line.add_child(StationUI.key(str(pair[0]),98))
+		line.add_child(StationUI.label(str(pair[1]),18,StationUI.WHITE))
