@@ -50,13 +50,16 @@ func _leave() -> void:
 	if _leaving:
 		return
 	_leaving = true
+	menu.hide_all()
 	if Game.tape_found or randf() < 0.28:
-		menu.hide_all()
 		Game.play_ui(Sfx.door_tap(),-3.0)
 		await get_tree().create_timer(0.37).timeout
 		Game.play_ui(Sfx.door_tap(true),-3.0)
 		await get_tree().create_timer(0.45).timeout
-	get_tree().quit()
+	# Удаляем сцену с музыкой и фоном до остановки аудиосервера.
+	RenderingServer.set_default_clear_color(Color.BLACK)
+	Main._quit_after_audio(get_tree(), 0)
+	queue_free()
 
 
 func _on_new_game() -> void:

@@ -3022,7 +3022,10 @@ static func _quit_after_audio(tree: SceneTree, result: int) -> void:
 		if child is AudioStreamPlayer:
 			child.stop()
 			child.queue_free()
-	for frame in 24:
+	var headless := DisplayServer.get_name() == "headless"
+	var deadline := Time.get_ticks_msec() + (360 if headless else 200)
+	while Time.get_ticks_msec() < deadline:
 		await tree.process_frame
-		OS.delay_msec(15)
+		if headless:
+			OS.delay_msec(15)
 	tree.quit(result)
