@@ -1056,6 +1056,7 @@ func start_day(d: int, retry := false) -> void:
 		Game.line_cut = false
 	elif Game.line_cut:
 		journal.show_wire()
+	post.hang_sheet(d)
 	_station_t = 0.0
 	dispatcher.collapse_mode = false
 	# На третий день вагонетка уезжает в тоннель сама.
@@ -1156,7 +1157,15 @@ func start_day(d: int, retry := false) -> void:
 	elif not debug_flag("s_say"):
 		Game.say(DAY_THOUGHTS[d], Game.THOUGHT, 6.0)
 		if d <= Game.FINAL_DAY:
-			Game.say(tr("На столе шипит рация — диспетчер ждёт."), Game.SYSTEM, 3.5)
+			if d == 1 and Game.path_marks == 0:
+				var clue := tr("На столе рация. Справа от неё Машин рисунок.")
+				if Game.took_sheet:
+					clue = tr("Рация на столе. Машин рисунок я приколол справа.")
+				elif Game.home_signal:
+					clue = tr("Машин рисунок висит у рации. Я же оставил его над кроватью.")
+				Game.say(clue, Game.SYSTEM, 4.5)
+			else:
+				Game.say(tr("На столе шипит рация — диспетчер ждёт."), Game.SYSTEM, 3.5)
 		if d in [1,2,6,7] and not Meta.operation_paid():
 			Game.say(tr("Снабжение принимает переводы для Маши. Осталось собрать %d ₽.") % (Meta.OPERATION_COST - Meta.savings), Game.SYSTEM, 4.5)
 		if d == 5:
@@ -1651,6 +1660,23 @@ func _play_final(branch: String) -> void:
 	curtain = null
 
 
+func _ending_line(branch: String) -> String:
+	match branch:
+		"report":
+			if _reported:
+				return tr("Я доложил, где я. Дома на мой голос открыли дверь.")
+			return tr("Я замешкался у лестницы. Он поднялся первым.")
+		"train":
+			return tr("Я сел в вагон. Маша так и не услышала наш стук.")
+		"seal":
+			return tr("Девять листков сложились в чертёж. Я запер решётку изнутри.")
+		"home":
+			if Game.answered_door:
+				return tr("Я дождался Маши. Но в третью смену я ответил ему.")
+			return tr("Я погасил фонарь у двери и дал Маше время дойти.")
+	return ""
+
+
 func _finish(which: String) -> void:
 	Game.ended = true
 	Game.trace_channel()
@@ -1660,7 +1686,7 @@ func _finish(which: String) -> void:
 	hud.set_black()
 	var masha := tr("Деньги на операцию Маши отложены. Хватило.") if Meta.operation_paid() \
 		else tr("На операцию Маши отложено %d из %d ₽.") % [Meta.savings, Meta.OPERATION_COST]
-	hud.show_title("HOPE LIGHT", which + "\n\n" + masha + "\n\n" + KeyLayout.hint(tr("E — смена 08     R — новая игра     Esc — в меню")), 0.0)
+	hud.show_title("HOPE LIGHT", which + "\n" + _ending_line(Game.outcome) + "\n" + masha + "\n\n" + KeyLayout.hint(tr("E — смена 08     R — новая игра     Esc — в меню")), 0.0)
 
 
 ## Концовка 4: ждать у двери вместо того, чтобы зайти в вагон.

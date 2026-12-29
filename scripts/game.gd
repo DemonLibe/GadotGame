@@ -46,6 +46,8 @@ var outcome := ""
 var home_signal := false
 var knock := DEFAULT_KNOCK
 var answered_door := false
+var took_sheet := false
+var path_marks := 0  # По одному биту на смену. Синие следы отца на листе Маши.
 var day := 1
 var tasks: Array[Dictionary] = []
 var fear := 0.0
@@ -91,7 +93,7 @@ func _valid_episode(cfg: ConfigFile) -> bool:
 	# Пустая запись после финала и начальное депо не открывают «Продолжить».
 	if entry.is_empty():
 		return true
-	return entry.get("place") is int and entry.place >= 0 and entry.place <= 8 \
+	return entry.get("place") is int and entry.place >= 0 and entry.place <= 9 \
 		and entry.get("battery") is float and is_finite(entry.battery) and entry.get("cells") is int
 
 
@@ -344,6 +346,8 @@ func reset_story() -> void:
 	outcome = ""
 	home_signal = false
 	answered_door = false
+	took_sheet = false
+	path_marks = 0
 
 
 func save_day(d: int, active := true) -> void:
@@ -368,6 +372,8 @@ func save_day(d: int, active := true) -> void:
 	cf.set_value("progress", "filed_by_hand", filed_by_hand)
 	cf.set_value("progress", "line_cut", line_cut)
 	cf.set_value("progress", "answered_door", answered_door)
+	cf.set_value("progress", "took_sheet", took_sheet)
+	cf.set_value("progress", "path_marks", path_marks)
 	SaveStore.write_config(SAVE_PATH, cf, active)
 
 
@@ -437,6 +443,9 @@ func load_day() -> int:
 	if rhythm is Vector2 and rhythm.is_finite():
 		knock = rhythm.clamp(Vector2.ONE * 0.16, Vector2.ONE * 1.8)
 	answered_door = bool(cf.get_value("progress", "answered_door", false))
+	took_sheet = cf.get_value("progress", "took_sheet", false) == true
+	var steps = cf.get_value("progress", "path_marks", 0)
+	path_marks = steps if steps is int and steps >= 0 and steps < 128 else 0
 	return d
 
 

@@ -67,13 +67,7 @@ func _ready() -> void:
 	panel.add_child(pane)
 	for z in [-0.96, 0, 0.96]:
 		Geo.box(panel, Vector3(0.064, 0, z), Vector3(0.058, 1.77, 0.05), _dark, false)
-	var paper := ProcTex.flat(Color("fff0d6"))
-	for i in 3:
-		var picture := Geo.box(divider, Vector3(-2.44 + i * 0.47, 1.504 + 0.1 * sin(i), 0.095), Vector3(0.418, 0.5, 0.014), paper, false)
-		picture.rotation.z = sin(i - 1) * 0.13
-		var text := Geo.label(picture, Vector3(0, 0, 0.014), [tr("МАМА"), tr("ПАПА"), "08"][i], 0, 58, Color("64452c"), true, 0.0019)
-		text.font=HudWidgets.hand()
-		Geo.sphere(picture, Vector3(0, 0.187, 0.021), 0.018, rug)
+	hang_sheet(0)
 	Geo.box(self, Vector3(2.42, 0.427, -0.52), Vector3(1.67, 0.835, 0.64), _timber)
 	for j in 3:
 		Geo.box(self, Vector3(2.42, 0.18 + j * 0.24, -0.184), Vector3(1.5, 0.208, 0.037), _dark, false)
@@ -84,6 +78,20 @@ func _ready() -> void:
 	_light(Vector3(-2.7, 1.86, 1.1), Color("739fcc"), 1.9, 5.6)
 	_light(Vector3(-0.21, 2.2, -3.35), Color("ffa54d"), 2.45, 5.1)
 	_light(Vector3(0, 0.3, -4.53), Color("ffaf49"), 0.9, 2.1)
+
+
+func hang_sheet(marks: int, morning := false) -> void:
+	var old := divider.get_node_or_null("Steps")
+	if old:
+		divider.remove_child(old)
+		old.queue_free()
+	var sheet := preload("res://scripts/props/step_sheet.gd").new()
+	sheet.name = "Steps"
+	sheet.position = Vector3(-2.01,1.48,.10)
+	sheet.rotation.z = .045
+	sheet.marks = marks
+	sheet.morning = morning
+	divider.add_child(sheet)
 
 
 func set_home(home: bool) -> void:

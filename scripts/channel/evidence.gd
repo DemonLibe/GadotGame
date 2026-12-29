@@ -2,6 +2,9 @@ class_name EvidenceRoom
 extends ChannelRoom
 ## Помещения на пути из убежища. Все источники, включая экран проявителя, живут одну комнату.
 var breakers := 0
+var side_door: Node3D
+var path_marks := 0
+var side_pilot: MeshInstance3D
 var screen: MeshInstance3D
 var counter: Label3D
 var witness: Double
@@ -53,11 +56,26 @@ func _records() -> void:
 			Geo.solid(self, shelf + Vector3.UP, Vector3(0.66, 2.0, 2.0))
 		var x: float = side * 2.94
 		Geo.cylinder(self, Vector3(x, 3.19, 0), 0.076, 12.8, _iron, _axis)
-		poster(self, Vector3(x, 1.83, -6.36), 0, tr("НЕ ОСТАВЛЯЙ ПОСТ"))
+		if side < 0:
+			poster(self, Vector3(x, 1.83, -6.36), 0, tr("НЕ ОСТАВЛЯЙ ПОСТ"))
 	_lamp(Vector3(0, 3.21, 3.9), "66868c", 6, 2.2)
 	_lamp(Vector3(0, 3.21, -1.32), "ffd59c", 6, 2.5, true)
 	_lamp(Vector3(0, 3.21, -5.7), "992d22", 4, 1.85)
 	_exit_door(-6.4, tr("ШЛЮЗ  /  НАСОСНАЯ"))
+	_sign(Vector3(2.83,2.58,-6.18), 2.26, tr("ПЕШКОМ  /  48"))
+	Geo.box(self,Vector3(2.83,1.15,-6.33),Vector3(1.48,2.3,.09),_iron,false)
+	side_door = Node3D.new()
+	add_child(side_door)
+	side_door.position = Vector3(3.49,0,-6.21)
+	Geo.box(side_door,Vector3(-.66,1.13,0),Vector3(1.32,2.26,.12),ProcTex.kit("wood",Color("315d4a")),false)
+	Geo.box(side_door,Vector3(-1.13,1.05,.11),Vector3(.22,.06,.12),_gold,false)
+	var path := preload("res://scripts/props/step_sheet.gd").new()
+	path.marks = path_marks
+	path.scale = Vector3.ONE*.77
+	path.position = Vector3(-.66,1.55,.09)
+	side_door.add_child(path)
+	side_pilot = Geo.sphere(side_door,Vector3(-1.13,1.21,.09),.043,ProcTex.emissive(Color("f2533b"),1.4))
+	_point("walk",tr("Открыть дверь с рисунком"),Vector3(2.83,1.13,-6.08),Vector3(1.4,2.26,.19))
 	# Свободные обходы щита справа и слева.
 	Geo.box(self, Vector3(0, 1.23, -2.74), Vector3(3.83, 2.46, 0.39), _steel)
 	Geo.box(self, Vector3(0, 1.24, -2.523), Vector3(3.63, 2.24, 0.041), _iron, false)

@@ -239,7 +239,7 @@ func _run() -> void:
 	menu._restart_archive()
 	await process_frame
 	await process_frame
-	_check(root.gui_get_focus_owner() == menu._buttons.get_child(0) and menu._buttons.get_child(0).text == "Назад", "Фокус при перезапуске")
+	_check(root.gui_get_focus_owner() == menu._buttons.get_child(0) and menu._buttons.get_child(0).text == TranslationServer.translate("Назад"), "Фокус при перезапуске")
 	await _key("ui_cancel")
 	_check(menu._mode == "main" and game.read_episode().get("place") == 8, "Отмена перезапуска")
 	for button in menu._buttons.get_children():

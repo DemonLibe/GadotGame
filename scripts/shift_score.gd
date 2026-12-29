@@ -91,6 +91,7 @@ func archive(place: int, voice: bool, waiting: bool, wake: float, ending: String
 		6: target = Vector3(-18, -16, FLOOR_DB)
 		7: target = Vector3(-14, -25, -18)
 		8: target = Vector3(-19, -13, FLOOR_DB)
+		9: target = Vector3(FLOOR_DB, -31, FLOOR_DB)
 	if waiting:
 		target = Vector3.ONE * FLOOR_DB
 	if not ending.is_empty():

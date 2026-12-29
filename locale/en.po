@@ -3530,3 +3530,162 @@ msgstr "Your torch or dynamo gave away your hiding place."
 
 msgid "Он услышал дыхание. В укрытии зажми Пробел."
 msgstr "He heard you breathing. Hold Space while hiding."
+
+msgid "Взять Машин рисунок на смену"
+msgstr "Take Masha’s drawing to work"
+
+msgid "Можно взять рисунок над кроватью. Покажи свой стук на зелёной двери."
+msgstr "You can take the drawing above the bed. Show Masha your knock on the green door."
+
+msgid "ПЕШЕХОДНЫЙ ПЕРЕХОД"
+msgstr "PEDESTRIAN UNDERPASS"
+
+msgid "Остановись на жёлтой полосе. Подожди, пока шаги догонят тебя."
+msgstr "Stop on the yellow line. Wait for the footsteps to catch up."
+
+msgid "Синие следы заканчиваются здесь. Красные ведут на платформу."
+msgstr "The blue prints stop here. The red ones lead to the platform."
+
+msgid "За спиной стукнула решётка. На плитке две пары мокрых следов."
+msgstr "A gate clanged shut behind me. Two sets of wet footprints on the tiles."
+
+msgid "На полях Машиным почерком. «Пап, послушай плёнку. Потом выключи всё. Пойдём пешком»."
+msgstr "In the margin, in Masha’s hand. “Dad, listen to the tape. Then switch everything off. Let’s walk.”"
+
+msgid "Сквозь дерево слышно, как крутятся катушки. На щите есть магнитофон."
+msgstr "I can hear reels turning through the wood. There’s a tape recorder on the panel."
+
+msgid "Замок держит ток. Все три рубильника должны быть выключены."
+msgstr "Power keeps the lock shut. Switch off all three breakers."
+
+msgid "Справа за щитом открылась дверь с рисунком. Через неё можно выйти к поезду."
+msgstr "The door with the drawing opened to the right of the panel. It leads to the train."
+
+msgid "Шлюз открыт. Чтобы пойти пешком, выключи все три рубильника."
+msgstr "The airlock is open. To go on foot, switch off all three breakers."
+
+msgid "Я вернул снимок вместе с пробитым билетом и дождался её шага."
+msgstr "I put the photo back with the punched ticket and waited for her footsteps."
+
+msgid "Я дождался, пока она сама откроет дверь."
+msgstr "I waited for her to open the door herself."
+
+msgid "Я постучал ещё раз. За спиной повернулся ключ."
+msgstr "I knocked again. A key turned behind me."
+
+msgid "На второй полосе погаси фонарь (F). Стой и слушай."
+msgstr "At the second line, switch off your torch (F). Stay still and listen."
+
+msgid "На третьей полосе смотри в сторону выхода. Не оборачивайся."
+msgstr "At the third line, face the exit. Don’t look back."
+
+msgid "Все три решётки открыты. Иди на платформу."
+msgstr "All three gates are open. Head to the platform."
+
+msgid "Маш, я стоял. Кто тогда сделал последний шаг?"
+msgstr "Masha, I was standing still. Who took that last step?"
+
+msgid "Без питания откроется дверь справа. С питанием на шлюзе можно идти через насосную."
+msgstr "Cut the power to open the door on the right. Power the airlock to go through the pump room."
+
+msgid "ПЕШКОМ  /  48"
+msgstr "ON FOOT  /  48"
+
+msgid "Открыть дверь с рисунком"
+msgstr "Open the door with the drawing"
+
+msgid "НА ПЛАТФОРМУ"
+msgstr "TO THE PLATFORM"
+
+msgid "СТОЙ"
+msgstr "STOP"
+
+msgid "БЕЗ СВЕТА"
+msgstr "LIGHTS OUT"
+
+msgid "НЕ ОГЛЯДЫВАЙСЯ"
+msgstr "DON’T LOOK BACK"
+
+msgid "ИДИ"
+msgstr "GO"
+
+msgid "На столе рация. Справа от неё Машин рисунок."
+msgstr "The radio’s on the desk. Masha’s drawing is to the right."
+
+msgid "Рация на столе. Машин рисунок я приколол справа."
+msgstr "The radio’s on the desk. I pinned Masha’s drawing just to the right."
+
+msgid "Машин рисунок висит у рации. Я же оставил его над кроватью."
+msgstr "Masha’s drawing is by the radio. I left it above her bed."
+
+msgid "Я доложил, где я. Дома на мой голос открыли дверь."
+msgstr "I radioed my location. At home, they heard my voice and let him in."
+
+msgid "Я замешкался у лестницы. Он поднялся первым."
+msgstr "I hesitated at the ladder. He got up there first."
+
+msgid "Я сел в вагон. Маша так и не услышала наш стук."
+msgstr "I boarded the train. Masha never heard our knock."
+
+msgid "Девять листков сложились в чертёж. Я запер решётку изнутри."
+msgstr "Nine scraps made a blueprint. I locked the gate from inside."
+
+msgid "Я дождался Маши. Но в третью смену я ответил ему."
+msgstr "I waited for Masha. But on my third shift, I’d answered him."
+
+msgid "Я погасил фонарь у двери и дал Маше время дойти."
+msgstr "I turned off my torch at the door and gave Masha time to get there."
+
+msgid "От кровати до двери"
+msgstr "From bed to door"
+
+msgid "Маша"
+msgstr "Masha"
+
+msgid "Папа"
+msgstr "Dad"
+
+msgid "Я дошла. Твой карандаш на подоконнике."
+msgstr "I made it. Your pencil’s on the windowsill."
+
+msgid "Пап, я дошла сама."
+msgstr "Dad, I made it all by myself."
+
+msgid "Ты шаг, я шаг. Чур, не обгонять!"
+msgstr "You take a step, I take a step. No overtaking!"
+
+msgid "Пап, рисуй синим. Красный мой."
+msgstr "Dad, you take blue. Red’s mine."
+
+msgid "Сегодня до стула сама. Мама видела."
+msgstr "Made it to the chair by myself today. Mum saw."
+
+msgid "Я тоже зачеркнула. Ты же ещё на работе."
+msgstr "I crossed it out too. You’re still at work."
+
+msgid "Ты уже звонил. Зачем ты звонишь опять?"
+msgstr "You already called. Why are you calling again?"
+
+msgid "Ты ему ответил. Он теперь ходит за мной."
+msgstr "You answered him. Now he follows me."
+
+msgid "Он долго ждал. Я тоже молчала."
+msgstr "He waited a long time. I kept quiet too."
+
+msgid "Пап, а кто рисует чёрным?"
+msgstr "Dad, who’s using black?"
+
+msgid "В телефоне тихо. Слышу, как ты идёшь."
+msgstr "The phone’s quiet. I can hear you walking."
+
+msgid "В трубке твой голос. Слова не кончаются."
+msgstr "It’s your voice on the phone. The words never stop."
+
+msgid "Последний шаг я сама. Подожди."
+msgstr "Let me take the last step. Wait for me."
+
+msgid "E — нарисовать свой шаг рядом с Машиным"
+msgstr "E — draw your footprint next to Masha’s"
+
+msgid "Я за папу."
+msgstr "I’ll be Dad."

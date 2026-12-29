@@ -54,6 +54,7 @@ func _ready() -> void:
 		_:
 			flat = Apartment.new()
 			add_child(flat)
+			flat.hang_sheet(Game.path_marks)
 			flat.worker.visible = branch == "report" or Game.answered_door
 			flat.worker.position = Vector3(-1.03,0,.19)
 			flat.worker.rotation.y = 1.1

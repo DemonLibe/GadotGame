@@ -124,7 +124,20 @@ func _use(id: String) -> void:
 			_bowl.position = Vector3(-1.18,.68,1.12)
 			_reply("m_three",tr("— Давай так. Ты три раза. Я один. Только дай мне дойти."))
 			room.points.exit.hint = tr("Постучать")
-			_task.text = tr("Покажи Маше свой стук на зелёной двери.")
+			var paper := flat.divider.get_node("Steps") as Node3D
+			room._point("drawing", tr("Взять Машин рисунок на смену"), room.to_local(paper.global_position) + Vector3.BACK*.04, Vector3(1.24,.81,.11))
+			_task.text = tr("Можно взять рисунок над кроватью. Покажи свой стук на зелёной двери.")
+		"drawing":
+			if not room.points.has(id):
+				return
+			room.consume(id)
+			flat.divider.get_node("Steps").hide()
+			Game.took_sheet = true
+			Game.play_ui(Sfx.paper())
+			if Game.home_signal:
+				Game.save_day(1)
+			else:
+				_task.text = tr("Покажи Маше свой стук на зелёной двери.")
 		"exit":
 			if not _supper:
 				_reply("p_supper",tr("Сначала ужин. Обещал."))

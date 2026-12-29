@@ -20,6 +20,9 @@ const IVORY := Color("f6e1aa")
 const AMBER := Color("ffbf52")
 const LAMP_BLUE := Color("92dce2")
 
+const StepSheet := preload("res://scripts/props/step_sheet.gd")
+
+var sheet: StepSheet
 var _cups := Node3D.new()
 var _tea := Node3D.new()
 var _steam: CPUParticles3D
@@ -173,10 +176,19 @@ func tea_position() -> Vector3:
 	return _tea.to_global(Vector3(-.44,.874,-.13))
 
 
+func hang_sheet(day: int) -> void:
+	sheet = StepSheet.new()
+	sheet.shift = day
+	sheet.marks = Game.path_marks
+	sheet.position = Vector3(3.43,1.51,-.14)
+	sheet.rotation.y = -PI / 2
+	add_child(sheet)
+
+
 func shift(day: int) -> void:
 	_pencil.visible = day >= 3
 	_pencil.rotation.y = .4 if day < 5 else -.38
-	_tea.visible = day >= 4
+	_tea.visible = day >= 3
 	_steam.emitting = day >= 6
 	if _level._window_glass:
 		_level._window_glass.set_shader_parameter("visitor",float(day >= 5))

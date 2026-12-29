@@ -1,9 +1,13 @@
 extends Node3D
 ## Восьмая смена открывается с монитора. Не вызываем start_day, save_day и выдачу наград.
-enum Place { DEPOT, SHELTER, FLOOD, DUCT, OLD_STATION, HOME, RECORDS, CAR, HALL }
+enum Place { DEPOT, SHELTER, FLOOD, DUCT, OLD_STATION, HOME, RECORDS, CAR, HALL, FOOTWAY }
 # Первые шесть индексов остаются прежними, путь проходит через архив и вагон.
-const NEXT := [1, 6, 3, 4, 7, -1, 2, 8, 5]
+const NEXT := [1, 6, 3, 4, 7, -1, 2, 8, 5, 4]
 # Отдельный снимок истории для этой записи камеры. Новая игра не меняет старую плёнку.
+const Footway := preload("res://scripts/channel/footway.gd")
+var _heard_tape := false
+var _walked := false
+var _marks := 0
 var _tapped := 0
 var _last_tap := 0.0
 var _rhythm := Vector2.ZERO
@@ -108,6 +112,9 @@ func _ready() -> void:
 	_paid = entry.get("paid",Meta.operation_paid()) == true
 	_cut = entry.get("cut",Game.line_cut) == true
 	_signed = entry.get("signed",Game.filed_by_hand) == true
+	var steps = Game.path_marks if entry.is_empty() else entry.get("marks",0)
+	_marks = steps if steps is int and steps >= 0 and steps < 128 else 0
+	_walked = entry.get("walked",false) == true
 	if not entry.is_empty():
 		photo = entry.get("photo", false) == true
 		stamped = entry.get("stamped", false) == true
@@ -179,10 +186,13 @@ func _load_place(index: int) -> void:
 		room.queue_free()
 	player.hands.stop(player)
 	place = index
+	_heard_tape = false
+	if place == Place.FOOTWAY:
+		_walked = true
 	Game.write_episode({"place": place, "photo": photo, "stamped": stamped, "returned": returned,
 		"battery": player.battery, "cells": player.batteries,
-		"rhythm": _rhythm, "visitor": _visitor, "prior": _prior, "paid": _paid, "cut": _cut, "signed": _signed})
-	player.floor_sound = ["steel", "tile", "water", "steel", "tile", "boards", "tile", "steel", "boards"][index]
+		"rhythm": _rhythm, "visitor": _visitor, "prior": _prior, "paid": _paid, "cut": _cut, "signed": _signed, "marks": _marks, "walked": _walked})
+	player.floor_sound = ["steel", "tile", "water", "steel", "tile", "boards", "tile", "steel", "boards", "tile"][index]
 	_clock = 0
 	_wait_time = 0
 	_wake = 0
@@ -195,7 +205,12 @@ func _load_place(index: int) -> void:
 	_voice.stop()
 	_speaking = 0.0
 	_prompt.text = ""
-	room = EvidenceRoom.new() if place >= Place.RECORDS else ChannelRoom.new()
+	if place == Place.FOOTWAY:
+		room = Footway.new()
+	else:
+		room = EvidenceRoom.new() if place >= Place.RECORDS else ChannelRoom.new()
+	if place == Place.RECORDS:
+		room.path_marks = _marks
 	add_child(room)
 	var start := room.build(index)
 	room.used.connect(_use)
@@ -209,11 +224,11 @@ func _load_place(index: int) -> void:
 	player.global_position = start
 	player.velocity = Vector3.ZERO
 	player.rotation = Vector3.ZERO
-	player.debug_look(-0.035, [0.0, 0.0, 0.0, 0.0, PI, 0.36, 0.0, 0.0, 0.0][place])
-	_env.fog_density = [0.039, 0.022, 0.041, 0.05, 0.012, 0.012, 0.026, 0.022, 0.027][index]
-	_env.ambient_light_energy = [0.19, 0.12, 0.21, 0.11, 0.29, 0.14, 0.21, 0.16, 0.23][index]
-	Game.fear = [19.0, 24.0, 52.0, 67.0, 9.0, 34.0, 38.0, 43.0, 61.0][index]
-	var names := [tr("ДЕПО"), tr("УБЕЖИЩЕ ГО"), tr("ЗАТОПЛЕННАЯ СТАНЦИЯ"), tr("ВЕНТИЛЯЦИЯ"), tr("ПРОЛЕТАРСКАЯ   /   1986"), tr("КВАРТИРА 48"), tr("АРХИВ СЛУЖБЫ БЕЗОПАСНОСТИ"), tr("ВАГОН 0340"), tr("ДОМ НАД СТАНЦИЕЙ")]
+	player.debug_look(-0.035, [0.0, 0.0, 0.0, 0.0, PI, 0.36, 0.0, 0.0, 0.0, 0.0][place])
+	_env.fog_density = [0.039, 0.022, 0.041, 0.05, 0.012, 0.012, 0.026, 0.022, 0.027, 0.036][index]
+	_env.ambient_light_energy = [0.19, 0.12, 0.21, 0.11, 0.29, 0.14, 0.21, 0.16, 0.23, 0.115][index]
+	Game.fear = [19.0, 24.0, 52.0, 67.0, 9.0, 34.0, 38.0, 43.0, 61.0, 45.0][index]
+	var names := [tr("ДЕПО"), tr("УБЕЖИЩЕ ГО"), tr("ЗАТОПЛЕННАЯ СТАНЦИЯ"), tr("ВЕНТИЛЯЦИЯ"), tr("ПРОЛЕТАРСКАЯ   /   1986"), tr("КВАРТИРА 48"), tr("АРХИВ СЛУЖБЫ БЕЗОПАСНОСТИ"), tr("ВАГОН 0340"), tr("ДОМ НАД СТАНЦИЕЙ"), tr("ПЕШЕХОДНЫЙ ПЕРЕХОД")]
 	_header.text = tr("СМЕНА 08") + "    /    " + names[place]
 	match place:
 		Place.DEPOT:
@@ -234,16 +249,26 @@ func _load_place(index: int) -> void:
 		Place.DUCT:
 			_goal.text = tr("Доберись до выключателя справа от вентилятора.")
 			_sound(Sfx.engine())
+		Place.FOOTWAY:
+			mask_on = false
+			room.trail(_marks)
+			_goal.text = tr("Остановись на жёлтой полосе. Подожди, пока шаги догонят тебя.")
+			_sound(Sfx.drips())
+			if _marks:
+				_roster.text = tr("Синие следы заканчиваются здесь. Красные ведут на платформу.")
 		Place.OLD_STATION:
 			_goal.text = tr("Дождись поезда. Войди в вагон № 0340.")
 			mask_on = false
-			if photo:
+			if _walked:
+				_roster.text = tr("За спиной стукнула решётка. На плитке две пары мокрых следов.")
+			elif photo:
 				_roster.text = tr("Между снимком и прибытием поезда прошёл 21 день. Минутная стрелка не сдвинулась.")
 			_sound(Sfx.hum())
 			_speak("d_last", tr("Поезд прибывает на первый путь. Пассажиров с детьми просим выйти через квартиру номер сорок восемь."))
 		Place.RECORDS:
 			_goal.text = tr("На щите мигает аварийная лампа. За ним — шлюз.")
 			_sound(Sfx.hum())
+			_roster.text = tr("На полях Машиным почерком. «Пап, послушай плёнку. Потом выключи всё. Пойдём пешком».")
 			if _signed or _cut:
 				room.trace_report(_signed,_cut)
 			_speak("d_count", tr("Авария на восьмом пути. По списку вывели сорок семь человек. Счётчик у выхода показал сорок восемь."))
@@ -265,6 +290,7 @@ func _load_place(index: int) -> void:
 			room.reveal_time = _speaking
 			room.create_tween().tween_callback(Game.play_at.bind(Sfx.step(),Vector3(0,0,-4),-2.0)).set_delay(5.6)
 		Place.HOME:
+			room.flat.hang_sheet(_marks)
 			_goal.text = tr("На записи Маша спала здесь. Теперь кровать пуста. Постучи в дверь № 48.")
 			_sound(Sfx.wind())
 			if _visitor:
@@ -421,6 +447,17 @@ func _evidence(action: String, area: EvidenceRoom) -> void:
 				_speak("p_report",tr("Диспетчер, приём. Все поручения выполнены."))
 				lead = _speaking
 			_speaking = area.rewind_log(_rhythm,_signed,_cut,lead) + .15
+			if not _heard_tape:
+				area._playback.finished.connect(func():
+					_heard_tape = true
+					_side_access(area), CONNECT_ONE_SHOT)
+		"walk":
+			if not _heard_tape:
+				_note(tr("Сквозь дерево слышно, как крутятся катушки. На щите есть магнитофон."))
+			elif area.breakers != 0:
+				_note(tr("Замок держит ток. Все три рубильника должны быть выключены."))
+			else:
+				_next(Place.FOOTWAY)
 		"main", "gate", "lamp":
 			area.flip(action)
 			_effect(Sfx.click())
@@ -438,6 +475,7 @@ func _evidence(action: String, area: EvidenceRoom) -> void:
 				_goal.text = tr("Фотография в кармане. Где-то за щитом заело дверь.")
 			else:
 				_goal.text = tr("На щите мигает аварийная лампа. За ним — шлюз.")
+			_side_access(area)
 		"film":
 			if not area.screen.visible:
 				_note(tr("Фотобумага холодная. Над рамкой погас красный фонарь."))
@@ -470,6 +508,16 @@ func _evidence(action: String, area: EvidenceRoom) -> void:
 			_goal.text = tr("Иди к двери квартиры 48 в конце коридора.")
 
 
+func _side_access(area: EvidenceRoom) -> void:
+	var opened := _heard_tape and area.breakers == 0
+	area.side_pilot.material_override = ProcTex.emissive(Color("9dffbc") if opened else Color("f2533b"), 1.8)
+	if opened:
+		Game.play_at(Sfx.unlock(),area.side_pilot.global_position)
+		_goal.text = tr("Справа за щитом открылась дверь с рисунком. Через неё можно выйти к поезду.")
+	elif _heard_tape and area.breakers == 3:
+		_goal.text = tr("Шлюз открыт. Чтобы пойти пешком, выключи все три рубильника.")
+
+
 func _shelter_goal() -> void:
 	ready_to_leave = roster and mask_on
 	if ready_to_leave:
@@ -480,7 +528,7 @@ func _shelter_goal() -> void:
 		_goal.text = tr("Прочти список на столе.")
 
 
-func _next() -> void:
+func _next(alternate := -1) -> void:
 	busy = true
 	player.hands.stop(player)
 	player.input_locked = true
@@ -492,13 +540,14 @@ func _next() -> void:
 		player.hands.stop(player)
 		player.input_locked = true
 	var change := create_tween()
-	if room.door:
+	var door := (room as EvidenceRoom).side_door if alternate == Place.FOOTWAY else room.door
+	if door:
 		_effect(Sfx.creak(), -6)
-		change.tween_property(room.door, "rotation:y", 1.33, 0.59).set_trans(Tween.TRANS_SINE)
+		change.tween_property(door, "rotation:y", 1.33, 0.59).set_trans(Tween.TRANS_SINE)
 	else:
 		_effect(Sfx.clank(), -7)
 	change.tween_property(_fade, "color:a", 1.0, 0.48)
-	change.tween_callback(_load_place.bind(NEXT[place]))
+	change.tween_callback(_load_place.bind(alternate if alternate >= 0 else NEXT[place]))
 
 
 func _finish(waited: bool) -> void:
@@ -512,6 +561,13 @@ func _finish(waited: bool) -> void:
 	_ui.move_child(_fade, 1)
 	room.flat.worker.visible = not waited
 	room.flat.set_home(waited)
+	room.flat.hang_sheet(_marks, waited)
+	if ending == "released":
+		_roster.text = tr("Я вернул снимок вместе с пробитым билетом и дождался её шага.")
+	elif waited:
+		_roster.text = tr("Я дождался, пока она сама откроет дверь.")
+	else:
+		_roster.text = tr("Я постучал ещё раз. За спиной повернулся ключ.")
 	_kit.hide()
 	_header.text = tr("05:48    /    ОБА ДОМА") if waited else tr("06:00    /    СМЕНА ПРИНЯТА")
 	_goal.text = tr("Маша завязала мне шнурок. В списке эвакуации осталась одна строка на двоих.") if waited else tr("В 06:00 за меня расписались. Из прихожей слышно, как Маша называет его папой.")
@@ -590,7 +646,21 @@ func _process(delta: float) -> void:
 			_prompt.text = KeyLayout.hint(player._target.get_prompt(player))
 	if mask_on:
 		_visor.material.set_shader_parameter("breath", 0.26 + sin(_clock * 2.7) * 0.18)
-	if room is EvidenceRoom:
+	if room is Footway and not busy:
+		var old: int = room.passed
+		room.advance(player,_rhythm,delta)
+		if room.passed != old:
+			match room.passed:
+				1:
+					_roster.text = ""
+					_goal.text = KeyLayout.hint(tr("На второй полосе погаси фонарь (F). Стой и слушай."))
+				2:
+					_goal.text = tr("На третьей полосе смотри в сторону выхода. Не оборачивайся.")
+				3:
+					ready_to_leave = true
+					_goal.text = tr("Все три решётки открыты. Иди на платформу.")
+					_note(tr("Маш, я стоял. Кто тогда сделал последний шаг?"))
+	elif room is EvidenceRoom:
 		room.animate(delta, player)
 	elif place == Place.FLOOD:
 		_water_noise(delta)
@@ -629,6 +699,8 @@ func radio_pressed(_day: int) -> void:
 	_effect(Sfx.radio(), -10)
 	if waiting:
 		_note(tr("В эфире слышно, как ты дышишь. С той стороны двери дышат в такт."))
+	elif place == Place.RECORDS and _heard_tape:
+		_note(tr("Без питания откроется дверь справа. С питанием на шлюзе можно идти через насосную."))
 	elif place == Place.RECORDS:
 		_note(tr("Один ввод. Хватит либо на свет в фотолаборатории, либо на замок."))
 	elif place == Place.FLOOD and room.points.has("pump"):
