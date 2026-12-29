@@ -6,6 +6,8 @@ extends CharacterBody3D
 ## Два попадания из пистолета — и он рассыпается.
 
 const ATTACK_RANGE := 1.4
+const WINDUP := .22  # контакт в середине анимации укуса
+const RECOVERY := .65
 const DAMAGE := 25.0
 const SIGHT_DARK := 4.0     # видит обходчика без фонаря
 const SIGHT_LIT := 16.0     # видит фонарь
@@ -20,6 +22,7 @@ var hp := 2
 var state := "wander"  # wander / investigate / chase / retreat
 var _dead := false
 var _cooldown := 0.0
+var _windup := 0.0
 var _think := 0.0
 var _goal := Vector3.ZERO
 var _wait := 0.0
@@ -63,13 +66,15 @@ func _ready() -> void:
 func _on_noise(pos: Vector3, radius: float) -> void:
 	if not player or player.creatures_paused() or is_queued_for_deletion():
 		return
-	if _dead or state in ["chase", "retreat"]:
+	if _dead or state == "retreat" or (state == "chase" and _unseen == 0.0):
 		return
 	var distance := level.noise_distance(global_position, pos, radius) if level else global_position.distance_to(pos)
 	if distance > radius:
 		return
-	state = "investigate"
 	_goal = pos
+	if state == "chase":
+		return
+	state = "investigate"
 	_wait = 0.0
 	if randf() < 0.5:
 		_hiss.play()
@@ -85,10 +90,8 @@ func _physics_process(delta: float) -> void:
 	if _think <= 0.0:
 		_think = 0.2
 		_perceive()
-	var to := player.global_position - global_position
-	to.y = 0.0
-	var dist := to.length()
-	var final := player.global_position if state == "chase" else _goal
+	# За поворотом идём к последнему месту, где видели или слышали игрока.
+	var final := _goal
 	var target := final
 	if level:
 		target = level.next_waypoint(global_position, final)  # в старой линии — по коридорам, а не сквозь стену
@@ -115,7 +118,9 @@ func _physics_process(delta: float) -> void:
 	elif left.length() > (ATTACK_RANGE * 0.8 if state == "chase" else 0.6) and go.length() > 0.05:
 		v = go.normalized() * s
 		look_at(global_position + go, Vector3.UP)
-	else:
+	elif state != "chase":
+		# Сближение с игроком не завершает погоню. Иначе каждые 0,2 с
+		# вновь срабатывают шипение и страх от первого обнаружения.
 		_arrived()
 	v = _unstuck.steer(v, delta)
 	velocity.x = v.x
@@ -127,17 +132,29 @@ func _physics_process(delta: float) -> void:
 	if not _anim.current_animation.begins_with("Attack"):
 		_anim.play("Run" if moving else "Idle", 0.2)
 		_anim.speed_scale = clampf(v.length() / 2.0, 0.6, 1.6) if moving else 1.0
-	if state == "chase" and dist < ATTACK_RANGE and _cooldown <= 0.0 \
-			and absf(player.global_position.y - global_position.y) < 1.5 \
-			and _clear(global_position + Vector3.UP * 0.5, player.camera.global_position):
-		_cooldown = 1.3
-		_anim.speed_scale = 1.0
-		_anim.play("Attack_000" if randf() < 0.5 else "Attack_001", 0.1)
-		if player.hiding:
-			player.exit_hide()  # вытащил из шкафа
-		player.take_damage(DAMAGE)
-		Game.add_fear(15.0)
-		Game.play_ui(Sfx.sting(), -6.0)
+	_attack(delta)
+
+
+func _attack(delta: float) -> void:
+	if state != "chase":
+		_windup = 0.0
+		return
+	var gap := player.global_position - global_position
+	var close := absf(gap.y) < 1.5 and Vector2(gap.x, gap.z).length() < ATTACK_RANGE
+	var mouth := global_position + Vector3.UP * .5
+	if _windup > 0.0:
+		_windup = maxf(0.0, _windup - delta)
+		if _windup == 0.0 and close:
+			player.take_creature_hit(mouth, DAMAGE, 15.0, -6.0)
+		return
+	if _cooldown > 0.0 or not close or not _clear(mouth, player.camera.global_position):
+		return
+	# Остановиться для броска. Если обходчик успел отступить, укус проходит мимо.
+	_windup = WINDUP
+	_wait = WINDUP + RECOVERY
+	_cooldown = 1.6
+	_anim.speed_scale = 1.0
+	_anim.play("Attack_000" if randf() < 0.5 else "Attack_001", 0.08)
 
 
 ## Видит ли он обходчика.
@@ -181,8 +198,6 @@ func _perceive() -> void:
 		_goal = player.global_position
 	elif state == "chase":
 		_unseen += 0.2
-		if not player.hiding:
-			_goal = player.global_position
 		if _unseen > LOSE_TIME or (player.hiding and _unseen > 1.0):
 			_lose()
 
@@ -225,6 +240,7 @@ func hit() -> void:
 		return
 	hp -= 1
 	state = "chase"
+	_goal = player.global_position
 	_unseen = 0.0
 	_hiss.play()
 	velocity = -global_transform.basis.z * -3.0

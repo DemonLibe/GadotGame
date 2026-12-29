@@ -534,6 +534,41 @@ func random_cell(min_dist: int, exclude_goal := true) -> Vector2i:
 	return pool[rng.randi_range(0, pool.size() - 1)]
 
 
+## Сначала занимаем залы Слушателями. В первую ночь внизу оставляем
+## противникам четыре клетки друг от друга, в следующие — три.
+func patrol_spots(listeners: int, crawlers: int, first_visit: bool) -> Array[Vector2i]:
+	var free: Array[Vector2i] = []
+	for cell: Vector2i in cells:
+		if cells[cell]["dist"] >= 4 and not locked.has(cell) and cell.distance_squared_to(goal) >= 9:
+			free.append(cell)
+	var posts: Array[Vector2i] = []
+	var gap := 4 if first_visit else 3
+	var route := _path(ENTRY, goal)
+	for i in listeners + crawlers:
+		if free.is_empty():
+			break
+		var spaced := free.filter(func(c):
+			for other in posts:
+				if other.distance_squared_to(c) < gap * gap:
+					return false
+			return true)
+		var pool := free if spaced.is_empty() else spaced
+		if i < listeners:
+			var halls := pool.filter(func(c): return cells[c]["kind"] == "hall")
+			if not halls.is_empty():
+				pool = halls
+		elif first_visit and i == listeners:
+			# Первый Ползун у развилки, где есть выход в сторону.
+			var forks := pool.filter(func(c):
+				return cells[c]["links"].size() >= 3 and route.has(c) and cells[c]["dist"] <= route.size() * .5)
+			if not forks.is_empty():
+				pool = forks
+		var pick: Vector2i = pool[rng.randi_range(0, pool.size() - 1)]
+		posts.append(pick)
+		free.erase(pick)
+	return posts
+
+
 ## Точка на полу клетки со случайным сдвигом (не в стену).
 func floor_spot(c: Vector2i) -> Vector3:
 	return center(c) + Vector3(rng.randf_range(-0.9, 0.9), 0.05, rng.randf_range(-0.9, 0.9))

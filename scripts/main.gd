@@ -64,6 +64,8 @@ const PISTOL_ROUNDS := [0, 0, 0, 6, 4, 6, 6, 0]
 const BITERS_AT_START := 8
 ## Старая линия по сменам: сколько клеток прорастёт, сколько в ней существ и находок.
 const LOWER_CELLS := {3: 240, 4: 320, 5: 384, 6: 430}
+## На длинном пути к двери при тихом шаге уходит почти весь заряд.
+const LONG_PLATFORM_WALK := 210.0
 const LOWER_CRAWLERS := {3: 3, 4: 5, 5: 7, 6: 3}
 const LOWER_RELICS := {3: 8, 4: 10, 5: 12, 6: 10}
 ## Служебки за решёткой: [наверняка, ещё одна с вероятностью]. Ключ от каждой — у останков где-то в линии.
@@ -158,6 +160,7 @@ var trolley: Trolley
 var _smoke_bad := false
 var vents: Array[Vent] = []
 var crates: Array[FilterCrate] = []
+var entry_crate: FilterCrate
 var doors: Array[RoomDoor] = []
 var _door_of := {}            # индекс комнаты → её дверь (у генераторных дверей нет)
 var generator: Generator      # главный — на станции
@@ -1258,6 +1261,7 @@ func end_day() -> void:
 ## Каждую смену она другая (после провала — та же, и там, где упал, лежит вещмешок с находками).
 func _setup_lower(d: int, retry: bool) -> void:
 	var lower := level.lower
+	entry_crate = null
 	_in_lower = false
 	_carried_ids.clear()
 	level.set_old_breach(LOWER_CELLS.has(d))
@@ -1270,6 +1274,12 @@ func _setup_lower(d: int, retry: bool) -> void:
 		_lost = {}
 		_lower_taken = Meta.banked.duplicate()
 	lower.generate(_lower_seed, LOWER_CELLS[d])
+	if d == 3 and int(lower.cells[lower.goal]["dist"]) * LowerLine.CELL >= LONG_PLATFORM_WALK:
+		# Слева под первой лампой, за границей пути через пролом.
+		entry_crate = FilterCrate.new()
+		entry_crate.position = lower.center(LowerLine.ENTRY) + Vector3(-2.05, 0, -1.16)
+		lower.add_child(entry_crate)
+		entry_crate.set_contents(0, 1)
 	_spawn_storerooms(d)
 	# Сюжет: на четвёртую смену в самом низу — жетон Седьмого, на шестую — патроны.
 	if d == 4 and Game.has_open_task("token"):
@@ -1296,16 +1306,12 @@ func _setup_lower(d: int, retry: bool) -> void:
 		l.rotate_object_local(Vector3.FORWARD, randf_range(-0.06, 0.06))
 		l.add_to_group("day_objects")
 	_spawn_lower_hideouts(int(LOWER_HIDEOUTS.get(d, 0)))
-	for i in LOWER_CRAWLERS[d]:
-		spawn_crawler(lower.floor_spot(lower.random_cell(4)))
-	# Слушатели стоят в залах (если залов мало — в коридорах), подальше от лестницы.
-	var halls: Array[Vector2i] = []
-	for c in lower.cells:
-		if lower.cells[c]["kind"] == "hall" and int(lower.cells[c]["dist"]) >= 3:
-			halls.append(c)
-	halls.shuffle()
-	for i in LOWER_LISTENERS[d]:
-		spawn_listener(lower.center(halls[i]) if i < halls.size() else lower.floor_spot(lower.random_cell(4)))
+	var posts := lower.patrol_spots(LOWER_LISTENERS[d], LOWER_CRAWLERS[d], d == 3)
+	for i in posts.size():
+		if i < LOWER_LISTENERS[d]:
+			spawn_listener(lower.center(posts[i]))
+		else:
+			spawn_crawler(lower.floor_spot(posts[i]))
 
 
 ## Шкафы у глухих стен: сначала в залах, потом в тупиках, не у самой лестницы.

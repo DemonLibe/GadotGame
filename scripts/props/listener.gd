@@ -179,11 +179,9 @@ func _physics_process(delta: float) -> void:
 	if (state == "charge" or state == "search") and dist < HIT_RANGE and _cooldown <= 0.0 \
 			and absf(player.global_position.y - global_position.y) < 1.5:
 		_cooldown = RECOVERY
-		player.take_damage(DAMAGE)
-		Game.add_fear(20.0)
-		Game.play_ui(Sfx.sting(), -4.0)
+		var struck := player.take_creature_hit(global_position + Vector3.UP * 1.2, DAMAGE, 20.0, -4.0)
 		state = "search"
 		_search = RECOVERY
 		_goal = player.global_position
-		if player.health > 0:
+		if struck and player.health > 0:
 			Game.say_once("listener_hit", tr("Он замер. Зажми C и тихо отойди."), Game.SYSTEM, 3.0)

@@ -473,6 +473,7 @@ func _old_line() -> void:
 	await _walk(1.2,lower.MOUTH.z)
 	await _charge()
 	var entry: Vector3 = lower.center(lower.ENTRY)
+	await _entry_supply(entry)
 	await _walk(entry.x,entry.z)
 	var path: Array = lower._path(lower.ENTRY,lower.goal)
 	print("CROSS ",path.size()," cells to ",lower.goal, " light ",p.battery," fear ",game.fear)
@@ -501,4 +502,16 @@ func _old_line() -> void:
 	var save := ConfigFile.new()
 	if save.load(game.SAVE_PATH) != OK or not save.get_value("progress", "answered_door", false) or "door" not in save.get_value("progress", "completed", []):
 		_fail("Answer at door not saved")
+		await process_frame
+
+
+func _entry_supply(entry: Vector3) -> void:
+	var box = m.entry_crate
+	if not is_instance_valid(box) or p.batteries == p.max_batteries():
+		return
+	var count: int = p.batteries
+	await _walk(box.global_position.x, entry.z)
+	await _use(box, box.global_position + Vector3.UP * .25, "old line supply")
+	if p.batteries != count + 1 or box.batteries != 0:
+		_fail("Old line supply missing")
 		await process_frame

@@ -195,7 +195,51 @@ func _run() -> void:
 	p.position = m.level.lower.center(m.level.lower.ENTRY)
 	await create_timer(.15).timeout
 	_check(not p.creatures_paused(), "Leaving the door resumes pursuit")
+	blind.queue_free()
+	await process_frame
+	await _pair(m, g)
 	m.queue_free()
 	await process_frame
 	print("HUNT FAILED" if failed else "HUNT OK")
 	await load("res://scripts/main.gd")._quit_after_audio(self, int(failed))
+
+
+## Оба существа нападают в одной точке. Должно быть время отойти,
+## но стоять вплотную к Ползуну всё ещё опасно.
+func _pair(m, game) -> void:
+	var p = m.player
+	p.position = Vector3(1.2, -14.98, -68)
+	p.rotation = Vector3.ZERO
+	p.health = 100
+	game.fear = 0
+	var bug = m.spawn_crawler(p.position + Vector3.FORWARD * 1.08)
+	await create_timer(.1).timeout
+	_check(bug._windup > 0 and p.health == 100, "Bite windup")
+	await create_timer(.26).timeout
+	_check(p.health == 75 and bug.state == "chase", "First bite")
+	var blind = m.spawn_listener(p.position + Vector3.BACK * .83)
+	await create_timer(.45).timeout
+	_check(blind.state == "search" and p.health == 75, "No stacked damage")
+	_check(game.fear <= 37.1, "No repeated sighting fear")
+	blind.queue_free()
+	await create_timer(1.25).timeout
+	_check(p.health == 50, "Second bite if stationary")
+	bug.queue_free()
+	await create_timer(1.55).timeout
+	bug = m.spawn_crawler(p.position + Vector3.FORWARD * 1.25)
+	await physics_frame
+	Input.action_press("move_back")
+	await create_timer(.55).timeout
+	Input.action_release("move_back")
+	_check(bug._cooldown > 0 and p.health == 50 and p.position.z > -67, "Dodge bite during windup")
+	# Из-за преграды он может узнать новое направление только по шуму.
+	var cover = load("res://scripts/geo.gd").box(m, p.position + Vector3.FORWARD, Vector3(4, 2.7, .12), null)
+	cover.position.y = -13.7
+	await create_timer(.35).timeout
+	var remembered: Vector3 = bug._goal
+	p.position += Vector3.BACK * 1.0
+	await create_timer(.35).timeout
+	_check(bug._unseen > 0.0 and bug._goal.is_equal_approx(remembered), "Last known position behind cover")
+	var sound: Vector3 = p.position + Vector3.RIGHT * .65
+	game.make_noise(sound, 10.0)
+	_check(bug._goal.is_equal_approx(sound), "Noise redirects the crawler")

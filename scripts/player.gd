@@ -129,6 +129,7 @@ var has_pistol := false
 var ammo := 0
 var health := HEALTH_MAX
 var _hurt_wait := 0.0
+var _creature_recovery := 0.0
 var _shot_cd := 0.0
 var _muzzle: OmniLight3D
 var dispatcher  # Dispatcher — повторить последнее сообщение по рации
@@ -503,6 +504,8 @@ func reset_for_day(pos: Vector3, yaw: float, start_battery: float) -> void:
 	has_pistol = false
 	ammo = 0
 	health = HEALTH_MAX
+	_hurt_wait = 0.0
+	_creature_recovery = 0.0
 	crouching = false
 	hiding = false
 	riding = null
@@ -616,6 +619,7 @@ func pushing_cart() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	_creature_recovery = maxf(0.0, _creature_recovery - delta)
 	_lean(delta)
 	if climbing:
 		_climb(delta)
@@ -1123,6 +1127,22 @@ func throw_bolt() -> void:
 ## Чем меньше воздуха, тем хуже отдышаться.
 func air_regen() -> float:
 	return clampf(air / 40.0, 0.3, 1.0)
+
+
+## Общая передышка после укуса Ползуна или броска Слушателя.
+## Два противника не складывают урон и страх в одном ударе.
+func take_creature_hit(origin: Vector3, damage: float, fear: float, volume_db: float) -> bool:
+	if health <= 0 or _creature_recovery > 0.0 or creatures_paused():
+		return false
+	if not _clear_line(origin, camera.global_position):
+		return false
+	_creature_recovery = 1.5 if Game.day == 3 else 1.0
+	if hiding:
+		exit_hide()
+	take_damage(damage)
+	Game.add_fear(fear)
+	Game.play_ui(Sfx.sting(), volume_db)
+	return true
 
 
 func take_damage(amount: float) -> void:
