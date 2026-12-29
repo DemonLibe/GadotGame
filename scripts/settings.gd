@@ -95,10 +95,11 @@ func _physics_process(delta: float) -> void:
 		return
 	var compact := camera.global_position.y > 8.0
 	var scene := get_tree().current_scene
-	if scene and scene.scene_file_path.ends_with("archive.tscn"):
-		compact = scene.place in [1, 3, 5, 6, 7, 8]
 	var shaft := false
 	var tunnel := false
+	if scene and scene.scene_file_path.ends_with("archive.tscn"):
+		compact = scene.place in [1, 3, 5, 6, 7, 8]
+		tunnel = scene.place == scene.Place.FOOTWAY
 	if scene and scene.scene_file_path.ends_with("main.tscn"):
 		var y := camera.global_position.y
 		shaft = y > Level.FLOOR_Y+4.0 and y < Level.ROOM_Y

@@ -72,7 +72,7 @@ func setup(main: Main, hall: Concourse) -> void:
 	_caption_line = _label(image, Control.PRESET_CENTER_BOTTOM, Vector2(0, -138), Color("ffdfbe"), 19)
 	_caption_line.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_caption_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_daughter.stream = load(Game.voice_path("m_fifth"))
+	Game.prepare_voice(_daughter, "m_fifth")
 	_daughter.bus = "Voice"
 	add_child(_daughter)
 	main.level.get_node("DutyPost").selected.connect(open)

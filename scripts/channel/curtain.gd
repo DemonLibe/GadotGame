@@ -40,7 +40,7 @@ func _ready() -> void:
 			_ticket = Geo.box(self, Vector3(-.86,.53,1.52), Vector3(.32,.048,.43), ProcTex.flat(Color("ba6b42")), false)
 			Geo.box(_ticket,Vector3(0,.026,0),Vector3(.19,.008,.1),ProcTex.flat(Color("fbe7c4")),false)
 			room._point("book", tr("Поднять тетрадь"), _ticket.position, Vector3(.57,.53,.74))
-			_voice.stream = load(Game.voice_path("p_report"))
+			Game.prepare_voice(_voice, "p_report")
 			_reflection = Double.new()
 			_reflection.headlamp_on = false
 			_reflection.position = Vector3(0,0,-5.51)
@@ -127,8 +127,7 @@ func _pencil() -> void:
 
 
 func _speak(id: String) -> void:
-	_voice.stream = load(Game.voice_path(id))
-	_voice.volume_db = 0
+	Game.prepare_voice(_voice, id)
 	_voice.play()
 
 
@@ -218,7 +217,7 @@ func _process(delta: float) -> void:
 				_line.text = tr("Под ладонью дрожат губы. В вагоне тишина.")
 			elif _time > 12.0:
 				_line.text = KeyLayout.hint(tr("[Пробел] Прикрыть рот ладонью"))
-			_voice.volume_db = -34 if Input.is_action_pressed("jump") else -1
+			_voice.volume_db = Game.voice_gain(_voice.stream.resource_path) + (-34 if Input.is_action_pressed("jump") else -1)
 			if not _voice.playing:
 				_voice.play()
 			_reflection.visible = player.position.z > -4.0

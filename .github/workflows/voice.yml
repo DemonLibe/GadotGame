@@ -47,6 +47,9 @@ jobs:
       - name: Generate voice lines
         run: python tools/voice/generate.py models/ru_RU-dmitri-medium.onnx models/ru_RU-denis-medium.onnx models/ru_RU-irina-medium.onnx
 
+      - name: Match Russian and English playback levels
+        run: python tools/voice/levels.py
+
       - name: Commit voice files
         id: commit
         run: |

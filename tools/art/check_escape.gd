@@ -65,11 +65,25 @@ func _run() -> void:
 	Input.action_release("move_forward")
 	_check(m.collapsing and m.stalker.is_chasing(),"Нет погони после решётки")
 	_check(m.stalker._anchors.size() == 2, "Отсутствует каска или ремни")
+	# После skeleton_updated Godot отменяет временный наклон SkeletonModifier3D.
+	# Проверяем обе привязки в каждом кадре итоговой позы, в том числе в наклоне.
+	var rig = m.stalker._pose.get_skeleton()
+	var report := {"frames":0, "leaning":0, "detached":0}
+	var verify_gear := func():
+		report.frames += 1
+		if m.stalker._pose.bend > .01:
+			report.leaning += 1
+		for index in m.stalker._anchors:
+			var anchor = m.stalker._anchors[index]
+			if anchor.get_parent() != rig or not anchor.transform.is_equal_approx(rig.get_bone_global_pose(index)):
+				report.detached += 1
+	rig.skeleton_updated.connect(verify_gear)
 	p.flashlight_on = true
 	await create_timer(6.2).timeout
-	for index in m.stalker._anchors:
-		var anchor = m.stalker._anchors[index]
-		_check(anchor.transform.is_equal_approx(anchor.get_parent().get_bone_global_pose(index)), "Нарушена привязка к скелету")
+	rig.skeleton_updated.disconnect(verify_gear)
+	print("GEAR ", report)
+	_check(report.frames > 0 and report.leaning > 0, "Нет кадров с наклоном корпуса")
+	_check(report.detached == 0, "Нарушена привязка к скелету")
 	_check(m.stalker._flash_delay > 0 and p.health == 100,"Луч не остановил погоню")
 	p.flashlight_on = false
 	for i in 120:

@@ -123,7 +123,7 @@ func _repeat() -> void:
 	if _replied or not jack.live:
 		return
 	var phrase := "p_where" if Game.filed_by_hand else "p_report"
-	_voice.stream = load(Game.voice_path(phrase))
+	Game.prepare_voice(_voice, phrase)
 	_voice.play()
 	var words := tr("Диспетчер! Тоннель рушится! Я бегу к станции!") if Game.filed_by_hand else tr("Диспетчер, приём. Все поручения выполнены.")
 	Game.say(tr("Из-за стекла моим голосом — «%s»") % words,Game.WHISPER,_voice.stream.get_length()+.4)

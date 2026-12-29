@@ -16,7 +16,8 @@ var _ready_to_leave := false
 var _leaving := false
 var _bowl := Node3D.new()
 var _lamp: OmniLight3D
-var _call := AudioStreamPlayer.new()
+var _call := AudioStreamPlayer3D.new()
+var _reply_left := 0.0
 
 
 func _ready() -> void:
@@ -30,7 +31,10 @@ func _ready() -> void:
 	flat.worker.hide()
 	add_child(_call)
 	_call.bus = "Voice"
-	_call.stream = load(Game.voice_path("m_call"))
+	_call.position = Vector3(-2.16,.85,.58)
+	_call.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	_call.panning_strength = .64
+	Game.prepare_voice(_call, "m_call")
 	_call.play()
 	for side in [-1,1]:
 		ExtModels.fixture(flat,"work_boot",Vector3(.85+side*.12,.008,-4.33),PI + .17*side)
@@ -89,6 +93,7 @@ func _bowl_hint() -> String:
 
 
 func _process(delta: float) -> void:
+	_reply_left = maxf(0.0,_reply_left - delta)
 	_gap += delta
 	_prompt.text = ""
 	if not _leaving and is_instance_valid(player._target):
@@ -97,7 +102,9 @@ func _process(delta: float) -> void:
 
 func _reply(id: String, line: String) -> void:
 	_answer.text = line
-	_call.stream = load(Game.voice_path(id))
+	Game.prepare_voice(_call, id)
+	_call.panning_strength = .64 if id.begins_with("m_") else 0.0
+	_reply_left = _call.stream.get_length()
 	_call.play()
 
 
@@ -160,10 +167,12 @@ func _tap() -> void:
 	Game.home_signal = true
 	Game.save_day(1)
 	_task.text = ""
-	_answer.text = ""
-	_call.stop()
+	# Даже при быстрых нажатиях Маша успевает договорить про четвёртый удар.
 	room.points.exit.hint = "…"
-	await get_tree().create_timer(2.4).timeout
+	create_tween().tween_callback(_answer_knock).set_delay(maxf(2.4, _reply_left + .18))
+
+
+func _answer_knock() -> void:
 	if _leaving:
 		return
 	Game.play_at(Sfx.door_tap(true), _lamp.position)

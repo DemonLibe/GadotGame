@@ -351,7 +351,9 @@ func _update_mimic(delta: float) -> void:
 	var a := AudioStreamPlayer3D.new()
 	a.stream = load(path) if ResourceLoader.exists(path) else Sfx.whisper()
 	a.unit_size = 10.0
-	a.volume_db = 4.0
+	a.volume_db = 4.0 + Game.voice_gain(path)
+	a.bus = "Voice"
+	a.add_to_group("story_voice")
 	main.add_child(a)
 	a.global_position = c + Vector3(0, 1.4, 0)
 	a.finished.connect(a.queue_free)
@@ -678,7 +680,9 @@ func _masha() -> bool:
 	var a := AudioStreamPlayer3D.new()
 	a.stream = voice
 	a.unit_size = 14.0
-	a.volume_db = 6.0
+	a.volume_db = 6.0 + Game.voice_gain(path)
+	a.bus = "Voice"
+	a.add_to_group("story_voice")
 	main.add_child(a)
 	a.global_position = _masha_pos + Vector3(0, 1.2, 0)
 	a.finished.connect(a.queue_free)

@@ -50,7 +50,6 @@ func _ready() -> void:
 	_static.bus = "Voice"
 	add_child(_static)
 	_speech = AudioStreamPlayer.new()
-	_speech.volume_db = 2.0
 	_speech.bus = "Voice"
 	add_child(_speech)
 	_load_lines()
@@ -295,6 +294,7 @@ func _say_line(id: String, token: int) -> void:
 	var duration := clampf(text.length() * 0.07, 2.5, 8.0)
 	if stream:
 		_speech.stream = stream
+		_speech.volume_db = Game.voice_gain(stream.resource_path)
 		_speech.play()
 		duration = stream.get_length() + 0.2
 	elif _tts_ready():

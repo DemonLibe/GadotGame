@@ -66,7 +66,9 @@ func _run() -> void:
 	await _press("exit", 0, -3.2)
 	await create_timer(.86).timeout
 	await _press("exit", 0, -3.2)
-	await create_timer(2.7).timeout
+	var left: float = main._reply_left
+	_check(main._call is AudioStreamPlayer3D and main._call.panning_strength > 0, "Голос не у кровати")
+	await create_timer(maxf(2.7,left+.48)).timeout
 	_check(main._ready_to_leave and game.home_signal and game.knock.y > game.knock.x, "Домашний стук")
 	var rhythm: Vector2 = game.knock
 	var key = load("res://scripts/props/signal_key.gd").new()

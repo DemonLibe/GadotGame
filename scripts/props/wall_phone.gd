@@ -25,7 +25,6 @@ func _ready() -> void:
 	_ring.volume_db = 4.0
 	add_child(_ring)
 	_voice = AudioStreamPlayer.new()
-	_voice.volume_db = 2.0
 	_voice.bus = "Voice"
 	add_child(_voice)
 
@@ -108,6 +107,7 @@ func play_voice(id: String, pitch := 1.0) -> float:
 	if id.is_empty() or not ResourceLoader.exists(path):
 		return 0.0
 	_voice.stream = load(path)
+	_voice.volume_db = Game.voice_gain(path)
 	_voice.pitch_scale = pitch
 	_voice.play()
 	return _voice.stream.get_length() / pitch

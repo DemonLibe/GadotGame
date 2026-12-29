@@ -181,7 +181,6 @@ var collapsing := false
 var _rumble_t := 0.0
 var _rock_t := 0.0
 var state := "loading"  # loading / playing / paused
-var _drip_t := 5.0
 var _uncaptured := 0.0
 var _grace := 0.0
 var _smoke := false
@@ -278,6 +277,7 @@ func _ready() -> void:
 
 	ambience = Ambience.new()
 	ambience.player = player
+	ambience.level = level
 	add_child(ambience)
 	add_child(score)
 
@@ -344,19 +344,20 @@ func _process(delta: float) -> void:
 		return
 	if not busy:
 		Game.shift_seconds += delta
-	score.underground(self)
+	var dialogue := dispatcher.speaking or phone._voice.playing or surveillance.active
+	if not dialogue:
+		for source in get_tree().get_nodes_in_group("story_voice"):
+			if source.playing:
+				dialogue = true
+				break
+	ambience.leave_space(dialogue, stalker.mode in ["hunt","pursuit"] or collapsing or story_quiet())
+	score.underground(self, dialogue)
 	if not busy and not collapsing:
 		player.rail_shake = 0.0
 		concourse.train.tick(delta, player)
 		surveillance.remember(delta)
 	if not busy:
 		siding.tick(delta, self)
-	# Капли где-то в темноте.
-	_drip_t -= delta
-	if _drip_t <= 0.0 and not ambience.is_silent() and player.global_position.y < Level.FLOOR_Y + 5.0:
-		_drip_t = randf_range(4.0, 11.0)
-		var pos := player.global_position + Vector3(randf_range(-2.0, 2.0), 2.5, randf_range(-10.0, 10.0))
-		Game.play_at(Sfx.drip(), pos, -6.0)
 	_fear_peak = maxf(_fear_peak, Game.fear)
 	if not level.lower.cells.is_empty():
 		_update_lower()

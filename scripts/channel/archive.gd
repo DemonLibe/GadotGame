@@ -316,7 +316,7 @@ func _sound(stream: AudioStream) -> void:
 
 
 func _speak(id: String, line: String) -> void:
-	_voice.stream = load(Game.voice_path(id))
+	Game.prepare_voice(_voice, id)
 	_voice.play()
 	_speaking = _voice.stream.get_length() + .22
 	_note(line, maxf(4.0, _voice.stream.get_length() + 0.65))

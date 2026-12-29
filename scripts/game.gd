@@ -68,7 +68,13 @@ var extra_task := ""
 var _task_day := 0
 
 
+var _voice_levels := {}
+
+
 func _ready() -> void:
+	var levels = JSON.parse_string(FileAccess.get_file_as_string("res://voice/levels.json"))
+	if levels is Dictionary:
+		_voice_levels = levels
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_setup_input()
 	var tape := SaveStore.read_config(CHANNEL_PATH, _valid_tape)
@@ -511,6 +517,19 @@ func voice_path(id: String) -> String:
 	if Settings.get_value("language") == "en" and ResourceLoader.exists(localized):
 		return localized
 	return "res://voice/%s.ogg" % id
+
+
+## Поправка до панорамы и расстояния. Ключ соответствует фактически выбранному файлу.
+func voice_gain(path: String) -> float:
+	return float(_voice_levels.get(path.trim_prefix("res://voice/"), 0.0))
+
+
+func prepare_voice(source, id: String) -> void:
+	var path := voice_path(id)
+	source.stream = load(path) as AudioStream
+	source.volume_db = voice_gain(path)
+	if not source.is_in_group("story_voice"):
+		source.add_to_group("story_voice")
 
 
 func play_at(stream: AudioStream, pos: Vector3, volume_db := 0.0) -> void:

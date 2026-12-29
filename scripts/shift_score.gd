@@ -9,6 +9,7 @@ var target := Vector3(-7, -21, FLOOR_DB)
 var _level := Vector4.ZERO
 var _search_db := FLOOR_DB
 var _duck := 0.0
+var _chase_tail := 0.0
 var theme := 0
 
 
@@ -29,6 +30,8 @@ func select_theme(number: int) -> void:
 	mix = AudioStreamSynchronized.new()
 	_level = Vector4.ZERO
 	_search_db = FLOOR_DB
+	_chase_tail = 0.0
+	_duck = 0.0
 	mix.stream_count = TRACKS.size()
 	for i in TRACKS.size():
 		var path := "res://sounds/shift/night%d.ogg" % theme
@@ -48,7 +51,7 @@ static func effect(id: String) -> AudioStream:
 	return _sounds[id]
 
 
-func underground(main: Main) -> void:
+func underground(main: Main, dialogue: bool) -> void:
 	var p := main.player
 	var fear := clampf(Game.fear / Achievements.fear_max(), 0, 1)
 	var below := p.position.y < Level.FLOOR_Y + 5.0
@@ -60,22 +63,24 @@ func underground(main: Main) -> void:
 		target.y = -10
 	if danger:
 		target.x = FLOOR_DB
+		_chase_tail = 1.75
+	elif _chase_tail > 0:
+		# При потере цели дайте погоне затихнуть, прежде чем вернётся основная тема.
+		target.x = lerpf(target.x, FLOOR_DB, _chase_tail / 1.75)
+		target.z = maxf(target.z, lerpf(-43.0,-11.0,_chase_tail / 1.75))
 	_search_db = FLOOR_DB
 	if main.stalker.mode == "hunt" and not danger:
 		var distance := main.stalker.global_position.distance_to(p.global_position)
 		_search_db = lerpf(-13,-41,smoothstep(4.0,31.0,distance))
 		target.x = -34.0
-		if main.stalker._listen > 0:
-			target = Vector3.ONE * FLOOR_DB
-			_search_db = FLOOR_DB
-	var dialogue := main.dispatcher.speaking or main.phone._voice.playing or main.surveillance.active
-	dialogue = dialogue or main.stalker._mimic.playing or main.haunting._voice.playing
 	if dialogue or p.listening or p.hiding:
 		_duck = 0.45
-	if main.story_quiet() or main.ambience.is_silent():
+	if main.story_quiet() or main.ambience.is_silent() or main.stalker._listen > 0:
+		_chase_tail = 0.0
 		_search_db = FLOOR_DB
 		target = Vector3.ONE * FLOOR_DB
 	elif Game.ended:
+		_chase_tail = 0.0
 		_search_db = FLOOR_DB
 		target = Vector3(-11, -33, FLOOR_DB)
 
@@ -101,6 +106,7 @@ func archive(place: int, voice: bool, waiting: bool, wake: float, ending: String
 
 
 func _process(delta: float) -> void:
+	_chase_tail = maxf(0.0,_chase_tail-delta)
 	_duck = maxf(0, _duck - delta)
 	for i in TRACKS.size():
 		var db := target[i] if i < 3 else _search_db

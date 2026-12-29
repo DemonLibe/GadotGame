@@ -70,7 +70,7 @@ func _underwater() -> void:
 	voice.bus = "Voice"
 	voice.unit_size = 5.0
 	voice.max_distance = 19.0
-	voice.stream = load(Game.voice_path("m_drain"))
+	Game.prepare_voice(voice, "m_drain")
 	voice.play()
 	Game.say(tr("Пап, подними ноги. Здесь уже по щиколотку."),WallPhone.MASHA,voice.stream.get_length()+.3)
 

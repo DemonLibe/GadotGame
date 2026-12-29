@@ -680,7 +680,7 @@ func _search_nearby(delta: float) -> void:
 func _false_call() -> void:
 	_decoy = true
 	_voice.stop()
-	_mimic.stream = load(Game.voice_path("d_clear"))
+	Game.prepare_voice(_mimic, "d_clear")
 	_mimic.play()
 	Game.say(tr("Чисто. Можешь выходить."), Game.WHISPER, 2.4)
 	var axis := level.axis_at(global_position) if level else Vector3.FORWARD
