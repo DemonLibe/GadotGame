@@ -112,7 +112,11 @@ func _run() -> void:
 	for cell in route:
 		lower.visit(lower.center(cell))
 	_check(lower.known_way_back(lower.goal).size() == route.size(), "Обратный путь к пролому")
+	var ear: Vector3 = lower.center(route[0])
+	var sound: Vector3 = lower.center(route[1])
+	_check(main.level.noise_distance(ear, sound, 7.0) <= 7.0, "Шагов не слышно в проходе")
 	lower._unlink(route[0], route[1])
+	_check(main.level.noise_distance(ear, sound, 7.0) > 7.0, "Шаги прошли сквозь завал")
 	_check(lower.known_way_back(lower.goal).is_empty(), "Маршрут через обвал")
 	game.answered_door = true
 	main._finish("test")

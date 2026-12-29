@@ -12,6 +12,7 @@ const HOLD_FUEL := 2.0
 const BURN_TIME := 1200.0  # полный бак — двадцать минут
 
 var level: Level
+var supplies: FilterCrate
 var reserve := false   # резервный (в генераторной) — его запуск не закрывает поручение «на станции»
 var fuel := 100.0
 var running := false
@@ -126,6 +127,8 @@ func _process(delta: float) -> void:
 
 func _wanted(player) -> String:
 	if running:
+		if not reserve and Game.has_open_task("cable"):
+			return "stop"
 		return "fuel" if player.canisters > 0 and fuel < 85.0 else "stop"
 	if fuel <= 1.0:
 		return "fuel" if player.canisters > 0 else ""
@@ -187,7 +190,10 @@ func hold_interact(player, delta: float) -> float:
 				Game.say_once("gen_reserve", tr("Резервный дизель взялся. Свет и вентиляция — на весь тоннель, пока есть солярка."), Game.THOUGHT, 3.5)
 				return -1.0
 			Game.report("generator")
-			Game.say_once("gen_on", tr("Завёлся. Грохот на весь тоннель... зато есть свет, и вентиляция загудела."), Game.THOUGHT, 3.5)
+			if Game.day in [2, 3] and player.batteries == 0 and is_instance_valid(supplies) and supplies.batteries > 0:
+				Game.say_once("gen_on", tr("Дизель завёлся. Надо взять запасную батарейку из ящика рядом."), Game.THOUGHT, 4.0)
+			else:
+				Game.say_once("gen_on", tr("Завёлся. Грохот на весь тоннель... зато есть свет, и вентиляция загудела."), Game.THOUGHT, 3.5)
 	return -1.0
 
 

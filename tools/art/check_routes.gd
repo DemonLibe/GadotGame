@@ -97,6 +97,13 @@ func _run() -> void:
 		m._used_spots = []
 		var stops: Array = m._pick_wall_spots(3, 20.0)
 		_check(stops.size() == 3, "Missing work site")
+		for stop in stops:
+			_check(stop[0] == -1 and stop[2] > m._trace_z and not m._reserved_track(stop[2]), "Detour on route %d" % net_seed)
+		var early := 0
+		for vent in m.VENT_SPOTS:
+			if vent[0] == -1 and vent[2] > m._trace_z and not m._reserved_track(vent[2]):
+				early += 1
+		_check(early >= 2, "Missing early vents on %d" % net_seed)
 		m._used_spots = []
 		_check(m._pick_wall_spots(3, 20.0) == stops, "Layout changed")
 		var depth := 0.0

@@ -504,6 +504,34 @@ func same_floor(a: Vector3, b: Vector3) -> bool:
 	return Vector2(a.x, a.z).distance_to(m) < 10.0 or Vector2(b.x, b.z).distance_to(m) < 10.0
 
 
+## В старой линии звук идёт через открытые проходы. Соседние тупики
+## на схеме могут быть разделены стеной и десятками метров обхода.
+func noise_distance(ear: Vector3, source: Vector3, radius: float) -> float:
+	var direct := ear.distance_to(source)
+	if direct > radius or not same_floor(ear, source):
+		return INF
+	if not lower.contains(ear) or not lower.contains(source):
+		return direct
+	var a := lower.cell_of(ear)
+	var b := lower.cell_of(source)
+	if a == b or not lower.cells.has(a) or not lower.cells.has(b):
+		return direct
+	var route := lower._path(a, b)
+	if route.is_empty():
+		return INF
+	if route.size() == 2:
+		return direct
+	var length := 0.0
+	var last := ear
+	for i in range(1, route.size()):
+		var opening := lower.link_point(route[i - 1], route[i])
+		length += last.distance_to(opening)
+		if length > radius:
+			return INF
+		last = opening
+	return length + last.distance_to(source)
+
+
 ## Точка внутри станции или тоннелей (для появления «Другого»).
 func is_walkable(p: Vector3) -> bool:
 	if lower.contains(p):

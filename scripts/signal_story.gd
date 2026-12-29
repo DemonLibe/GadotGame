@@ -16,6 +16,8 @@ var _tea_seen := false
 var _echoes := 0
 var _return_echo := 0
 var _figure: Double
+var _seen_at_sensor := false
+var _figure_time := 0.0
 var _landing: Landing
 var _floors: Array[Node3D] = []
 var _floor_index := 0
@@ -130,7 +132,7 @@ func _after_task() -> void:
 				return
 			phase = Phase.DONE
 			_hush(9.0)
-			var at := Vector3(Level.TUN_CX, Level.FLOOR_Y, Level.TUN_Z0 - 3 * Level.PICKET_STEP - 10.0)
+			var at := Vector3(Level.TUN_CX, Level.FLOOR_Y, Main.DOUBLE_Z)
 			main.level.dark_wave(main.player.global_position, -1.0)
 			var seq := play_pattern(at + Vector3.UP)
 			seq.tween_callback(_show_double.bind(at))
@@ -171,8 +173,14 @@ func _show_double(at: Vector3) -> void:
 	if at.distance_squared_to(target) > 0.01:
 		_figure.look_at(target)
 	Game.play_at(Sfx.click(), at + Vector3.UP, -1.0)
+	if Game.day == 2:
+		# У датчика игрок смотрит на стену. Даём ему дочитать экран и
+		# повернуться на щелчок. Взгляд остаётся под его управлением.
+		_figure_time = 6.0
+		_seen_at_sensor = false
+		return
 	var seq := create_tween()
-	seq.tween_interval(2.4 if Game.day == 6 else 0.9)
+	seq.tween_interval(2.4)
 	seq.tween_callback(func():
 		if not main.player.is_looking_at(at + Vector3.UP * 1.5, 0.72):
 			_remove_double())
@@ -218,6 +226,7 @@ func _listen() -> void:
 		peek.tween_interval(1.6)
 		peek.tween_callback(_peephole)
 		return
+	main.player.at_door = true
 	var seq := play_pattern(Vector3.ZERO, 0.0, true)
 	seq.tween_interval(0.65)
 	if Game.day == 3:
@@ -268,8 +277,20 @@ func _process(delta: float) -> void:
 		return
 	var p := main.player.global_position
 	match Game.day:
+		2:
+			if is_instance_valid(_figure):
+				_figure_time -= delta
+				var watched := main.player.is_looking_at(_figure.global_position + Vector3.UP * 1.5, .76)
+				if watched and not _seen_at_sensor:
+					_seen_at_sensor = true
+					_figure_time = 2.3
+				if _figure_time <= 0 or (_seen_at_sensor and not watched) or p.distance_to(_figure.global_position) < 3.0:
+					_remove_double()
 		3:
-			if phase == Phase.CHOICE and p.distance_to(door.global_position) > 3.2:
+			var left := p.distance_to(door.global_position) > 3.2
+			if left or _quiet <= 0.0:
+				main.player.at_door = false
+			if phase == Phase.CHOICE and left:
 				_decide(false)
 		6:
 			if not _tea_seen and not main.phone._voice.playing and not main.surveillance.active and phase == Phase.IDLE:

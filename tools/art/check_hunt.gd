@@ -162,6 +162,39 @@ func _run() -> void:
 	g.make_noise(origin,32)
 	_check(not s.is_chasing() and s._trail == s.Trail.SOUND and s._goal.is_equal_approx(origin), "Lost sight allows diversion")
 	s.hide_now()
+	# Проверяем шаги и второй удар во время настоящего отхода.
+	p.flashlight_on = true
+	p.battery = 100
+	p.position = Vector3(1.2, -14.97, -68)
+	p.rotation = Vector3.ZERO
+	p.health = 100
+	var blind = m.spawn_listener(p.position + Vector3.BACK * .88)
+	await create_timer(.2).timeout
+	_check(p.health == 60 and blind.state == "search", "Listener strike")
+	Input.action_press("crouch")
+	Input.action_press("move_forward")
+	await create_timer(2.9).timeout
+	Input.action_release("move_forward")
+	Input.action_release("crouch")
+	print("Slip away ", p.health, " ", blind.state, " player ", p.position, " listener ", blind.position, " timer ", blind._cooldown)
+	_check(p.health == 60 and blind.state == "listen" and p.position.z < -71, "Crouched escape")
+	g.make_noise(p.position, p.NOISE_WALK)
+	_check(blind.state == "alert", "Listener hears footsteps again")
+	g.make_noise(p.position, p.NOISE_WALK)
+	_check(blind.state == "charge", "Listener attacks on second sound")
+	# Охотник уже рядом, когда герой прикладывает ухо к двери.
+	var door = m.signal_story.door
+	p.position = door.global_position + door.global_basis.z * 1.4
+	blind.position = p.position + door.global_basis.z * .72
+	blind._goal = p.position
+	door.interact(p)
+	await create_timer(g.knock.x + g.knock.y + 1.3).timeout
+	_check(p.at_door and p.health == 60, "Hear three knocks without being struck")
+	door.interact(p)
+	_check(g.answered_door, "Answer during pursuit")
+	p.position = m.level.lower.center(m.level.lower.ENTRY)
+	await create_timer(.15).timeout
+	_check(not p.creatures_paused(), "Leaving the door resumes pursuit")
 	m.queue_free()
 	await process_frame
 	print("HUNT FAILED" if failed else "HUNT OK")

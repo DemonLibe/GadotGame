@@ -43,7 +43,7 @@ func _ready() -> void:
 
 func update(p: Player, delta: float) -> void:
 	var held := Input.is_action_pressed("listen")
-	var allowed: bool = not (p.input_locked or p.hiding or p.climbing or p.riding != null or p.cranking or main.busy)
+	var allowed: bool = not (p.input_locked or p.hiding or p.climbing or p.riding != null or p.cranking or p.pushing_cart() or main.busy)
 	var active := held and allowed and p.battery > 0.0 and not Input.is_action_pressed("interact") and not Input.is_action_pressed("burn")
 	if held and allowed and p.battery <= 0.0:
 		Game.say_once("no_bearing", tr("Пеленг разряжен. Подзаряди фонарь ручкой R."), Game.SYSTEM)
@@ -163,6 +163,12 @@ func _objective(p: Player) -> Vector3:
 		caption = tr("Лестница")
 		return ladder
 	var task := Game.first_open_task()
+	# Во второй смене подбираем работу по пути к ДД-3 и следам.
+	# У вагонетки и кабеля первый шаг надо сделать ещё на станции.
+	var on_route := Game.day == 2 and task in ["sensor", "inspect:end"] and Game.has_open_task(Game.extra_task)
+	if on_route and task == "sensor" and pos.z >= Level.TUN_Z0:
+		if Game.extra_task == "cartpush" or (Game.extra_task == "cable" and main.generator.running):
+			task = Game.extra_task
 	match task:
 		"generator":
 			caption = tr("Генератор")
@@ -203,16 +209,19 @@ func _objective(p: Player) -> Vector3:
 		return result
 	var map := main.hud._map
 	for mark in map.marks:
-		if mark.size() < 3 or mark[2] != task or not map._show_mark(mark):
+		if mark.size() < 3 or not map._show_mark(mark):
+			continue
+		var kind: String = mark[2]
+		if kind != task and not (on_route and kind == Game.extra_task and kind in ["valves", "fuse", "filters", "photo", "cable"]):
 			continue
 		var item = mark[3] if mark.size() == 4 else null
-		if task == "filters" and (item is FilterCrate) != (p.filters == 0):
+		if kind == "filters" and (item is FilterCrate) != (p.filters == 0):
 			continue
-		if task == "fuse" and (item is Pickup) != (p.fuses == 0):
+		if kind == "fuse" and (item is Pickup) != (p.fuses == 0):
 			continue
-		if task == "relay" and (item is Pickup) != (p.relays == 0):
+		if kind == "relay" and (item is Pickup) != (p.relays == 0):
 			continue
-		if task == "valves" and item.index != Game.valve_order[Game.tasks_progress("valves")]:
+		if kind == "valves" and item.index != Game.valve_order[Game.tasks_progress("valves")]:
 			continue
 		var d := pos.distance_to(mark[0])
 		if d < best:

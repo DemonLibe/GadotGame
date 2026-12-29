@@ -8,6 +8,7 @@ extends CharacterBody3D
 const DAMAGE := 40.0
 const SPEED := 6.2
 const HIT_RANGE := 1.3
+const RECOVERY := 2.2  # успеть отойти пригнувшись за пределы слышимости тихого шага
 const ALERT_TIME := 2.5     # сколько он настороже после первого звука
 const HEAR_MULT := 1.3      # слышит чуть дальше ползуна
 const TOUCH := 1.0          # вплотную чувствует и без звука
@@ -75,11 +76,14 @@ func _build() -> void:
 
 ## Слух — единственное, что у него есть.
 func _on_noise(pos: Vector3, radius: float) -> void:
-	if not player or player.arriving or is_queued_for_deletion():
+	if not player or player.creatures_paused() or is_queued_for_deletion():
 		return
-	if level and not level.same_floor(global_position, pos):
+	# После броска слышит лязг болта и бег, но на пару секунд теряет шаги.
+	if _cooldown > 0.0 and radius < LOUD:
 		return
-	if global_position.distance_to(pos) > radius * HEAR_MULT:
+	var reach := radius * HEAR_MULT
+	var distance := level.noise_distance(global_position, pos, reach) if level else global_position.distance_to(pos)
+	if distance > reach:
 		return
 	_heard(pos, radius)
 
@@ -122,7 +126,7 @@ func _face(pos: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if player == null or player.arriving or is_queued_for_deletion():
+	if player == null or player.creatures_paused() or is_queued_for_deletion():
 		return
 	_t += delta
 	_cooldown -= delta
@@ -157,6 +161,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				_body.rotation.x = 0.04
 				_search -= delta
+				_body.rotation.x = .18 * smoothstep(0.0, RECOVERY, _cooldown)
 				_head.rotation.y = sin(_t * 3.0) * 0.4
 				if _search <= 0.0:
 					state = "listen"
@@ -173,10 +178,12 @@ func _physics_process(delta: float) -> void:
 		_charge(player.global_position)
 	if (state == "charge" or state == "search") and dist < HIT_RANGE and _cooldown <= 0.0 \
 			and absf(player.global_position.y - global_position.y) < 1.5:
-		_cooldown = 1.6
+		_cooldown = RECOVERY
 		player.take_damage(DAMAGE)
 		Game.add_fear(20.0)
 		Game.play_ui(Sfx.sting(), -4.0)
 		state = "search"
-		_search = 2.0
+		_search = RECOVERY
 		_goal = player.global_position
+		if player.health > 0:
+			Game.say_once("listener_hit", tr("Он замер. Зажми C и тихо отойди."), Game.SYSTEM, 3.0)

@@ -78,6 +78,7 @@ var selected := -1  # -1 — руки пусты
 var cover_mouth := false
 # Только появление в начале смены. Осмотр предмета и чтение записок защиты не дают.
 var arriving := false
+var at_door := false
 # Выход из осмотра не должен снимать блокировку сюжетной сцены.
 var input_locked := false:
 	get:
@@ -471,6 +472,7 @@ func _show_selected() -> void:
 
 ## Сброс в начале смены.
 func reset_for_day(pos: Vector3, yaw: float, start_battery: float) -> void:
+	at_door = false
 	head.position.x = 0.0
 	head.rotation.z = 0.0
 	hands.stop(self)
@@ -603,6 +605,16 @@ func _lean(delta: float) -> void:
 	head.rotation.z = -offset * 0.29
 
 
+## Не даём сорвать уже принятый доклад или заглушить стук у двери.
+func creatures_paused() -> bool:
+	return arriving or at_door or (dispatcher is Dispatcher and dispatcher.is_reporting())
+
+
+func pushing_cart() -> bool:
+	return is_instance_valid(_target) and _target is Cart and _target.pushing \
+		and Input.is_action_pressed("interact") and _target.can_push(self)
+
+
 func _physics_process(delta: float) -> void:
 	_lean(delta)
 	if climbing:
@@ -617,7 +629,8 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	var input := Vector2.ZERO
-	if not input_locked:
+	var pushing := pushing_cart()
+	if not input_locked and not pushing:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
 	# Бег тратит выносливость; выдохся — бежать нельзя, пока не отдышишься.
@@ -642,8 +655,9 @@ func _physics_process(delta: float) -> void:
 		stamina -= STAMINA_JUMP
 		_stamina_wait = STAMINA_DELAY
 	var speed := (RUN_SPEED if running else (CROUCH_SPEED if crouching or cranking or listening else WALK_SPEED)) * speed_mult
-	velocity.x = move_toward(velocity.x, dir.x * speed, 20.0 * delta)
-	velocity.z = move_toward(velocity.z, dir.z * speed, 20.0 * delta)
+	var wanted: Vector3 = _target.follow_velocity(self) if pushing else dir * speed
+	velocity.x = move_toward(velocity.x, wanted.x, 20.0 * delta)
+	velocity.z = move_toward(velocity.z, wanted.z, 20.0 * delta)
 	if not is_on_floor():
 		_fall_speed = maxf(_fall_speed, -velocity.y)
 	move_and_slide()
@@ -1011,6 +1025,8 @@ func _update_interaction(delta: float) -> void:
 			t = _hideout  # изнутри шкафа луч его не видит — выход по E всегда
 		elif riding != null:
 			t = riding
+		elif pushing_cart():
+			t = _target
 		elif not climbing and _ray.is_colliding():
 			t = _find_interactable(_ray.get_collider())
 	if _target != null and not is_instance_valid(_target):

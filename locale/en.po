@@ -447,8 +447,8 @@ msgstr "Report to Dispatch over the radio"
 msgid "Заменить забитые фильтры"
 msgstr "Replace the blocked filters"
 
-msgid "Устранить замыкание кабеля в тоннеле"
-msgstr "Fix the shorted cable in the tunnel"
+msgid "Заглушить дизель и заизолировать кабель в тоннеле"
+msgstr "Stop the generator and insulate the cable in the tunnel"
 
 msgid "Заменить предохранитель в щитке (запасной — в служебной комнате)"
 msgstr "Replace the blown fuse (spare in the service room)"
@@ -1194,6 +1194,9 @@ msgstr "It sputtered and died. Try again…"
 msgid "Резервный дизель взялся. Свет и вентиляция — на весь тоннель, пока есть солярка."
 msgstr "The backup diesel caught. The whole tunnel has light and air as long as there's fuel."
 
+msgid "Дизель завёлся. Надо взять запасную батарейку из ящика рядом."
+msgstr "The generator’s running. I should take a spare battery from the crate next to it."
+
 msgid "Завёлся. Грохот на весь тоннель... зато есть свет, и вентиляция загудела."
 msgstr "It started. The whole tunnel can hear it… but the lights are on and the fans are running."
 
@@ -1238,6 +1241,9 @@ msgstr "Shift isn't done. Remaining: "
 
 msgid "E — взяться за лестницу"
 msgstr "E — grab the ladder"
+
+msgid "Он замер. Зажми C и тихо отойди."
+msgstr "He stopped. Hold C and back away quietly."
 
 msgid "Слепой в зале щёлкает и поворачивает голову на звук. Не шуметь."
 msgstr "The blind one in the hall clicks and turns toward sound. Stay quiet."
@@ -2589,8 +2595,11 @@ msgstr "Supplies"
 msgid "Здесь уже открывали. Под ковриком крошка кирпича со старой платформы."
 msgstr "Someone has already opened this door. There’s brick dust from the old platform under the mat."
 
-msgid "Иди за вагонеткой и держи E — толкать к ПК 2 (громко)"
-msgstr "Walk behind the cart and hold E to push it to marker 2 (loud)"
+msgid "Зайди за вагонетку со стороны лестницы"
+msgstr "Get behind the cart on the ladder side"
+
+msgid "До ПК 2 осталось %d м   ·   отпусти E, чтобы остановиться"
+msgstr "%d m to marker 2   ·   release E to stop"
 
 msgid "Кабель"
 msgstr "Cable"

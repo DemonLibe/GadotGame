@@ -375,10 +375,9 @@ func _pursue(delta: float) -> void:
 func _on_noise(pos: Vector3, radius: float) -> void:
 	if mode != "hunt" or (_chasing and _unseen < 0.25):
 		return
-	if level and not level.same_floor(global_position, pos):
-		return
-	var distance := global_position.distance_to(pos)
-	if distance > radius * float(_cfg["hear"]):
+	var reach := radius * float(_cfg["hear"])
+	var distance := level.noise_distance(global_position, pos, reach) if level else global_position.distance_to(pos)
+	if distance > reach:
 		return
 	var weight := radius / (1.0 + distance * 0.07)
 	if weight < _noise_weight:
@@ -430,6 +429,8 @@ func _face_player() -> void:
 
 func _process(delta: float) -> void:
 	if not visible or player == null:
+		return
+	if mode in ["hunt", "pursuit"] and player.creatures_paused():
 		return
 	var leaning := mode in ["hunt","pursuit"] and (_listen > 0 or _pause > 0 or _sweep > 0)
 	var bend := 1.0 if leaning and not _chasing else 0.0

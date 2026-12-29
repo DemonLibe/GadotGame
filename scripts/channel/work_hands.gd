@@ -37,15 +37,20 @@ func _make(mirror: bool) -> Node3D:
 	var glove := ExtModels.fixture(palm, "grip")
 	var sleeve := ProcTex.flat(Color("373e42"), 0.87)
 	var cuff := ProcTex.flat(Color("7f603b"), 0.82)
-	var axis := Basis(Vector3(0.77, 0.50, -0.32).normalized(), 0.55)
-	# Манжета и рукав продолжают перчатку в сторону локтя.
-	for item in [[0.08, -0.106, 0.187, 0.061, 0.139, sleeve], [0.091, -0.134, 0.231, 0.065, 0.024, cuff], [0.115, -0.182, 0.312, 0.071, 0.201, sleeve]]:
-		Geo.cylinder(palm, Vector3(item[0], item[1], item[2]), item[3], item[4], item[5], Basis(Vector3.RIGHT, -1.01) * axis)
+	# Одна ось от запястья к локтю, чтобы манжета не отрывалась при повороте.
+	var wrist := Vector3(.057, -.072, .12)
+	var arm := Vector3(.24, -.47, .85).normalized()
+	var axis := Basis(Quaternion(Vector3.UP, arm))
+	Geo.cylinder(palm, wrist + arm * .06, .061, .138, sleeve, axis)
+	Geo.cylinder(palm, wrist + arm * .12, .068, .025, cuff, axis)
+	Geo.cylinder(palm, wrist + arm * .26, .066, .27, sleeve, axis)
 	for part in palm.get_children():
 		part.layers = 3
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if mirror:
-		palm.scale.x = -1.0
+		# Отражаем сами меши. Поворот запястья в мировых координатах
+		# иначе переносит минус масштаба на все три оси.
+		if mirror:
+			part.transform = Transform3D(Basis.FLIP_X, Vector3.ZERO) * part.transform
 	glove.visibility_range_end = 0.0
 	palm.hide()
 	return palm
@@ -131,7 +136,16 @@ func pose(p: Player, delta: float, progress := -1.0) -> void:
 	if inspecting or p.climbing or p.riding or p.cranking or p.hiding:
 		_changing_cell = 0
 		_transmitting = 0
-	p._hand.visible = not inspecting and not p.climbing
+	var pushing := p.pushing_cart()
+	p._hand.visible = not inspecting and not p.climbing and not pushing
+	if pushing:
+		for i in 2:
+			var hand := left if i == 0 else right
+			var side := -1 if i == 0 else 1
+			hand.show()
+			hand.global_position = p._target.hand_position(side)
+			hand.global_rotation = Vector3(.04, 0, side * .14)
+		return
 	if p.climbing:
 		# На каждой следующей скобе руки меняются местами. Остановка прерывает взмах.
 		var phase := p.global_position.y * PI / Ladder.RUNG_STEP

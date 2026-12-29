@@ -84,6 +84,7 @@ const LOWER_CHALK := {
 const BOLT_BOXES := 4
 const CART_DAY3_Z := -155.0
 const SENSOR_Z := Level.TUN_Z0 - Level.PICKET_STEP * 3.0 + 1.5
+const DOUBLE_Z := SENSOR_Z - 11.5
 var METRO_CAR_Z := -390.0
 
 ## Комнаты, открытые в каждую смену: [сюжетная комната (0–2 — у тоннеля, 3–5 — в конце первых штолен), записка].
@@ -320,7 +321,8 @@ func after_in_shift(seconds: float, action: Callable) -> void:
 
 
 func story_quiet() -> bool:
-	return is_instance_valid(signal_story) and signal_story.is_quiet()
+	return (is_instance_valid(signal_story) and signal_story.is_quiet()) \
+		or (is_instance_valid(dispatcher) and dispatcher.is_reporting())
 
 
 func _process(delta: float) -> void:
@@ -686,7 +688,8 @@ func _clear_verge(t: int, along: float, occupied: Dictionary) -> bool:
 
 ## Правую сторону оставляем для обхода вагонетки и дрезины и для работы у ДД-3.
 func _reserved_track(z: float) -> bool:
-	return absf(z - Trolley.HOME_Z) <= 4.0 or absf(z - CART_DAY3_Z) <= 3.0 or absf(z - SENSOR_Z) <= 2.0
+	return absf(z - Trolley.HOME_Z) <= 4.0 or absf(z - CART_DAY3_Z) <= 3.0 \
+		or absf(z - SENSOR_Z) <= 2.0 or absf(z - Cart.PUSH_TO) <= 3.0
 
 
 func _litter_patch(t: int, along: float, side: int, rng: RandomNumberGenerator) -> void:
@@ -855,7 +858,7 @@ func _build_network(seed_value: int, shift := 1) -> void:
 			DAY_LIMIT_Z[i] = z
 		else:
 			DAY_LIMIT_Z[i] = level.plain_along(-1, Level.map_z(z), 0, 3.0)
-	_make_spots()
+	_make_spots(shift)
 	_spawn_net_props()
 	if _smoke:
 		print("NET seed=%d trunk=%d branches=%d rooms=%d lamps=%d geo=%dms props=%dms" % [seed_value, int(Level.TUN_Z0 - Level.GRATE_Z),
@@ -864,7 +867,7 @@ func _build_network(seed_value: int, shift := 1) -> void:
 
 ## Места для объектов по нынешней сети: через каждые ~9 м стены — вентблок, шкаф, ящик, место под поручение
 ## или ничего. Зерно — от сети, так что после провала всё на тех же местах.
-func _make_spots() -> void:
+func _make_spots(shift: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = level.net_seed + 77
 	# Ограждение сбоку за шестым пикетом оставляет рельсы и дальние комнаты доступными.
@@ -923,6 +926,10 @@ func _make_spots() -> void:
 			CABLE_SPOTS.erase([spot[1], spot[2]])
 			vent_n += 1
 			early += 1
+	# У ДД-3 обходчик должен заметить второго человека, за следами — решить,
+	# кому отдать доклад. Наряд второй смены не уводит дальше этого места.
+	if shift == 2:
+		_prepare_first_run()
 	# Паутина — от станции вглубь (по глубине корня), чтобы раскладка шла по порядку.
 	WEB_SPOTS.sort_custom(func(x, y): return _depth_of(x[0], x[1]) < _depth_of(y[0], y[1]))
 	# Кабель третьей смены искрит там, куда в третью смену можно дойти.
@@ -932,6 +939,38 @@ func _make_spots() -> void:
 		CABLE_SPOTS = [[-1, level.plain_along(-1, Level.map_z(-152.0), -1, 2.5)]]
 	if Level.BRANCHES.size() > 1:
 		FUSE_DAY4 = [1, 1, level.plain_along(1, float(Level.BRANCHES[1]["length"]) - 8.0, 1, 2.0)]
+
+
+func _before_tracks(slot: Array) -> bool:
+	return slot[0] == -1 and slot[2] > _trace_z + 2.0 and not _reserved_track(slot[2])
+
+
+## Если по пути к завалу не выпало даже двух вентблоков, используем свободные
+## крепления. Места для заданий выбираются до расстановки мусора и кабелей.
+func _prepare_first_run() -> void:
+	var vents_on_route := 0
+	for slot in VENT_SPOTS:
+		if _before_tracks(slot):
+			vents_on_route += 1
+	var occupied := {}
+	for slots in [VENT_SPOTS, HIDEOUT_SPOTS, WALL_TASK_SPOTS]:
+		for s in slots:
+			if s[0] == -1:
+				occupied[roundi(s[2])] = true
+	for s in CRATE_SPOTS:
+		if s[0] == -1:
+			occupied[roundi(s[1])] = true
+	for z in range(-65, int(_trace_z) + 3, -5):
+		if _reserved_track(z) or not level.is_plain(-1, z, 0, 2.5):
+			continue
+		if occupied.has(z - 1) or occupied.has(z) or occupied.has(z + 1):
+			continue
+		var side := 1 if z % 2 == 0 else -1
+		if vents_on_route < 2:
+			VENT_SPOTS.append([-1, side, float(z), tr("В-%d") % (VENT_SPOTS.size() + 1)])
+			vents_on_route += 1
+		elif not WALL_TASK_SPOTS.any(func(s): return _before_tracks(s) and absf(s[2] - z) < 10):
+			WALL_TASK_SPOTS.append([-1, side, float(z)])
 
 
 ## Глубина точки по сети: z развилки на основном тоннеле плюс путь по штольне.
@@ -1093,6 +1132,7 @@ func start_day(d: int, retry := false) -> void:
 		level.blackout = false
 		stalker.hide_now()
 		hatch.set_open(false)
+		cart.reset_for_day(d)
 	if not debug_flag("noradio"):
 		radio.reset()
 		if d > Game.FINAL_DAY:
@@ -1739,7 +1779,10 @@ func _setup_vents_and_crates(d: int) -> void:
 		# Сначала фильтры ближе к станции, включая открытые штольни.
 		var candidates: Array = []
 		for i in range(1, vents.size()):
-			if _reachable(VENT_SPOTS[i][0], VENT_SPOTS[i][2]):
+			var spot: Array = VENT_SPOTS[i]
+			if d == 2 and not _before_tracks(spot):
+				continue
+			if _reachable(spot[0], spot[2]):
 				candidates.append(vents[i])
 		candidates.sort_custom(func(a, b): return a.global_position.z > b.global_position.z)
 		if candidates.size() < need:
@@ -1753,13 +1796,24 @@ func _setup_vents_and_crates(d: int) -> void:
 			pool.append(crates[i])
 	# Один фильтр на станции, остальные в ближайшем ящике по пути.
 	var spare_b: int = _budget.get("batteries", 1)
-	if d == 1 or pool.is_empty():
-		crates[0].set_contents(need, 1)
-		spare_b -= 1
-	elif need > 0:
-		crates[0].set_contents(1, 0)
-		var nearest: FilterCrate = pool.reduce(func(a, b): return a if a.global_position.z > b.global_position.z else b)
-		nearest.set_contents(need - 1, 0)
+	var nearby := pool
+	if d == 2 and need > 0:
+		# Запас нужен до второго фильтра. У дальнего ящика остаются батареи.
+		var last := Level.TUN_Z0
+		for vent in vents:
+			if vent.dirty:
+				last = minf(last, vent.position.z)
+		nearby = pool.filter(func(c): return c.position.z > last and absf(c.position.x - Level.TUN_CX) < Level.TUN_HW)
+	# На первых длинных перегонах одна батарейка из общего запаса лежит
+	# у дизеля. Взять её надо самому, как и остальные припасы.
+	var at_station := 1 if d <= 3 or nearby.is_empty() else 0
+	spare_b -= at_station
+	var here := need if d == 1 or nearby.is_empty() else mini(1, need)
+	crates[0].set_contents(here, at_station)
+	generator.supplies = crates[0]
+	if need > here:
+		var nearest: FilterCrate = nearby.reduce(func(a, b): return a if a.global_position.z > b.global_position.z else b)
+		nearest.set_contents(need - here, 0)
 	while spare_b > 0 and not pool.is_empty():
 		var c: FilterCrate = pool.pick_random()
 		c.set_contents(c.filters, c.batteries + 1)
@@ -1771,13 +1825,26 @@ func _setup_vents_and_crates(d: int) -> void:
 func _spawn_webs(d: int) -> void:
 	if Game.task_target("webs") > 0 and not Game.has_open_task("webs"):
 		return
-	# Большая паутина — по открытым местам равномерно от станции вглубь.
+	# Оставляем свободными вид на двойника и путь вагонетки до ПК 2.
 	var open: Array = WEB_SPOTS.filter(func(sp): return _reachable(sp[0], sp[1]))
+	if d == 2:
+		open = open.filter(func(sp): return sp[0] != -1 or sp[1] < DOUBLE_Z - 2 or sp[1] > SENSOR_Z + 2)
+	if Game.has_open_task("cartpush"):
+		open = open.filter(func(sp): return sp[0] != -1 or sp[1] < Cart.PUSH_TO - 3.0)
 	var count: int = mini(int(_budget.get("webs", WEBS_PER_DAY[mini(d, WEBS_PER_DAY.size() - 1)])), open.size())
 	if d == 1:
 		# Два свободных участка в первом перегоне. Дрезина остаётся за ними.
 		open = [[-1, -87.0], [-1, -147.0]]
 		count = 2
+	if d == 2 and Game.has_open_task("webs"):
+		# Три преграды по дороге к следам. Паутина по углам тоже засчитывается.
+		for z in [-79.0, -147.0, -191.0]:
+			var at := level.plain_along(-1, z, 0, 2.0)
+			if _reserved_track(at) or (at >= DOUBLE_Z - 2 and at <= SENSOR_Z + 2):
+				at = z
+			spawn_block_web(-1, at)
+		open = open.filter(func(sp): return sp[0] != -1 or sp[1] < _trace_z - 20)
+		count = mini(open.size(), maxi(0, count - 3))
 	for k in count:
 		var spot: Array = open[k if d == 1 else int(float(k) * open.size() / count)]
 		if spot[0] == -1 and Game.lift_floor > 0 and absf(spot[1] - SignalStory.lift_stop(Game.lift_floor).z) < 3.0:
@@ -1942,13 +2009,21 @@ func refresh_map() -> void:
 	var rooms_open: Array = []
 	for r in ROOM_SCHEDULE.get(Game.day, []):
 		rooms_open.append(level.story_rooms[r[0]])
+	if _fuse_room_open():
+		rooms_open.append(level.story_rooms[0])
 	hud.update_map(day_limit(), open, rooms_open)
+
+
+func _fuse_room_open() -> bool:
+	return Game.day == 2 and Game.task_target("fuse") > 0
 
 
 ## Каждую смену открыты другие комнаты: в них останки и записки прежних обходчиков.
 func _setup_rooms(d: int) -> void:
 	for door in doors:
 		door.set_open(false)
+	if _fuse_room_open():
+		_door_of[level.story_rooms[0]].set_open(true)
 	var k := 0
 	for entry in ROOM_SCHEDULE.get(d, []):
 		var ri: int = level.story_rooms[entry[0]]
@@ -2163,6 +2238,12 @@ func _spawn_task_devices(d: int) -> void:
 		marks.append([sensor.global_position, tr("ДД"), "sensor"])
 	if Game.has_open_task("cable"):
 		var reachable := CABLE_SPOTS.filter(func(c): return float(c[1]) > maxf(day_limit() + 3.0, Level.TUN_Z0 - 130.0))
+		if d == 2:
+			# Кабель чинят при выключенном дизеле. Держим его на первом перегоне.
+			reachable = []
+			for spot in WALL_TASK_SPOTS:
+				if _before_tracks(spot) and spot[2] > -106:
+					reachable.append([spot[1], spot[2]])
 		var spot: Array = reachable[level.net_seed % reachable.size()] if not reachable.is_empty() else [-1, level.plain_along(-1, -88.0, -1, 2.5)]
 		var cable := TaskDevice.new()
 		cable.kind = "cable"
@@ -2196,8 +2277,9 @@ func _spawn_task_devices(d: int) -> void:
 		marks.append([box.global_position, tr("Щ"), "fuse"])
 		var fuse := Pickup.new()
 		fuse.kind = "fuse"
-		var rooms: Array = ROOM_SCHEDULE.get(d, [])
-		fuse.position = _room_spot(rooms.pick_random()[0], Vector3(1.1, 0, 0.9)) if not rooms.is_empty() else _random_floor_spot(30.0)
+		var rooms: Array = ROOM_SCHEDULE[d]
+		var room_id: int = 0 if _fuse_room_open() else rooms[level.net_seed % rooms.size()][0]
+		fuse.position = _room_spot(room_id, Vector3(.35, 0, .9))
 		add_child(fuse)
 		marks.append([fuse.global_position, tr("Вставка"), "fuse", fuse])
 	if Game.has_open_task("valves"):
@@ -2279,6 +2361,8 @@ func _pick_wall_spots(n: int, min_gap := 12.0) -> Array:
 	for s in cand:
 		var depth := _depth_of(s[0], s[2])
 		var detour := maxf(0, depth - (Level.TUN_Z0 - route_end))
+		if Game.day == 2 and not _before_tracks(s):
+			detour += 1000
 		if s[0] >= 0:
 			detour += 20.0 + float(s[2])
 		ranked.append([detour + rng.randf_range(0, 38), s])
@@ -2319,12 +2403,15 @@ func take_photo(spot: TaskDevice) -> void:
 		reveal = level.is_walkable(pos)
 		if reveal:
 			stalker.appear(pos, "photo", 1.0)
-	hud.visible = false
-	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
+	var img: Image
+	if DisplayServer.get_name() != "headless":
+		var hud_visible := hud.visible
+		hud.hide()
+		await RenderingServer.frame_post_draw
+		img = get_viewport().get_texture().get_image()
+		hud.visible = hud_visible
 	if reveal:
 		stalker.hide_now()
-	hud.visible = true
 	hud.camera_flash()
 	Game.play_ui(Sfx.click(), 0.0)
 	Game.make_noise(player.global_position, 8.0)

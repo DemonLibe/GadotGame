@@ -200,12 +200,17 @@ func closing_ids(day: int) -> Array:
 	return _closings.get(str(day), [])
 
 
+func is_reporting() -> bool:
+	return _closing
+
+
 ## Доклад обходчика: все дела сделаны — диспетчер закрывает смену.
 func report_shift(day: int) -> void:
 	if _closing:
 		return
 	_closing = true
 	stop()
+	speaking = true
 	if day == 2:
 		Game.filed_by_hand = false
 		Game.write_foreign(tr("03:40. Подпись совпала. Голос тоже."))
@@ -216,7 +221,7 @@ func report_shift(day: int) -> void:
 	if token != _token:
 		return
 	token += 1
-	await speak(closing_ids(day))
+	await _transmit(closing_ids(day))
 	await get_tree().create_timer(1.5, false).timeout
 	if token != _token:
 		return
@@ -263,6 +268,14 @@ func stop() -> void:
 
 ## Проиграть реплики по порядку. Можно ждать через await — вернётся, когда всё сказано.
 func speak(ids: Array) -> void:
+	# Пока диспетчер принимает доклад, другой вызов не должен сбросить
+	# номер реплики и оставить обходчика в уже сданной смене.
+	if _closing:
+		return
+	await _transmit(ids)
+
+
+func _transmit(ids: Array) -> void:
 	stop()
 	speaking = true
 	_last = ids
