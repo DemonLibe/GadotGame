@@ -16,12 +16,28 @@ permissions:
 
 env:
   GODOT_VERSION: "4.3"
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check release version
+        run: |
+          version="$(sed -n 's/^config\/version="\([^"]*\)"$/\1/p' project.godot)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$TAG" == "v$version" ]] || {
+            echo "::error::Release tag must match project.godot (v$version)"
+            exit 1
+          }
+          for key in file_version product_version; do
+            grep -Fxq "application/$key=\"$version.0\"" export_presets.cfg
+          done
+          for key in short_version version; do
+            grep -Fxq "application/$key=\"$version\"" export_presets.cfg
+          done
+          echo "BASE=HopeLight-$version" >> "$GITHUB_ENV"
 
       - name: Install Godot and export templates
         run: |
@@ -62,32 +78,35 @@ jobs:
           test -f build/macos/HopeLight.zip
           python3 tools/installer/credits.py build/linux/CREDITS.txt
           zip -j build/macos/HopeLight.zip build/linux/CREDITS.txt
-          (cd build/linux && chmod +x HopeLight.x86_64 && tar -czf ../../dist/HopeLight-linux.tar.gz .)
-          cp build/macos/HopeLight.zip dist/HopeLight-macos.zip
+          chmod +x build/linux/HopeLight.x86_64
+          tar -czf "dist/$BASE-Linux-x64.tar.gz" -C build/linux HopeLight.x86_64 CREDITS.txt
+          cp build/macos/HopeLight.zip "dist/$BASE-macOS.zip"
 
       - name: Package Windows installer
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends nsis imagemagick
           bash tools/installer/build-windows.sh build/windows/HopeLight.exe dist
-          ls -la dist
+          cd dist
+          tar -tzf "$BASE-Linux-x64.tar.gz"
+          unzip -tq "$BASE-macOS.zip"
+          sha256sum "$BASE-Linux-x64.tar.gz" "$BASE-Windows-x64-Setup.exe" "$BASE-macOS.zip" > "$BASE.sha256"
+          sha256sum --check "$BASE.sha256"
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           cat > notes.md <<'NOTES'
-          Хоррор от первого лица: ночные смены обходчика станции «Пролетарская».
+          ### Как установить
 
-          **Скачать:**
-          - Windows (64-разрядная) — запустить `HopeLight-…-Windows-x64-Setup.exe` и следовать шагам установщика.
-          - Linux — `HopeLight-linux.tar.gz`, распаковать и запустить `HopeLight.x86_64`.
-          - macOS — `HopeLight-macos.zip`, распаковать; при первом запуске правый клик по приложению → «Открыть» (сборка без подписи Apple).
+          - **Windows x64** — запусти установщик `@BASE@-Windows-x64-Setup.exe`.
+          - **Linux x64** — распакуй архив `@BASE@-Linux-x64.tar.gz` и запусти `HopeLight.x86_64`.
+          - **macOS** — распакуй архив `@BASE@-macOS.zip`. Сборка для Intel и Apple Silicon не проходила нотарификацию Apple.
 
-          Четыре концовки, девять записок, русский и английский текст. Лучше играть в наушниках.
+          В файле `@BASE@.sha256` указаны контрольные суммы всех трёх файлов.
           NOTES
-          sed -i 's/^          //' notes.md
+          sed -i "s/@BASE@/$BASE/g" notes.md
           # Что нового в версии — из .github/release-notes/<тег>.md, если такой файл есть.
           if [ -f ".github/release-notes/${TAG}.md" ]; then
             { cat ".github/release-notes/${TAG}.md"; echo; echo "---"; echo; cat notes.md; } > notes_full.md
