@@ -11,6 +11,8 @@ var _recoil := 0.0
 var _t := 0.0
 var _lift := 0.0
 var _item := ""
+var _changing_cell := 0.0
+var _transmitting := 0.0
 var _viewer := Node3D.new()
 var inspecting := false
 var _key := OmniLight3D.new()
@@ -61,6 +63,24 @@ func kick() -> void:
 	_recoil = 1.0
 
 
+func change_cell() -> void:
+	_changing_cell = .68
+
+
+func transmit() -> void:
+	_transmitting = .86
+
+
+func reset_actions() -> void:
+	_changing_cell = 0.0
+	_transmitting = 0.0
+	_throw = 0.0
+	_gesture = 0.0
+	_recoil = 0.0
+	_cover = 0.0
+	_mouth = 0.0
+
+
 func inspect(player: Player) -> void:
 	if inspecting:
 		stop(player)
@@ -99,13 +119,18 @@ func turn(motion: Vector2) -> void:
 	_viewer.rotate(Vector3.RIGHT, motion.y * 0.009)
 
 
-func pose(p: Player, delta: float) -> void:
+func pose(p: Player, delta: float, progress := -1.0) -> void:
 	_t += delta
 	_cover = move_toward(_cover,1.0 if p.hiding and not p.cranking else 0.0,delta*5.0)
 	_mouth = move_toward(_mouth,1.0 if p.holding_breath else 0.0,delta*6.4)
 	_gesture = maxf(0, _gesture - delta)
 	_recoil = move_toward(_recoil, 0, delta * 5.5)
 	_throw = maxf(0.0, _throw - delta)
+	_changing_cell = maxf(0, _changing_cell - delta)
+	_transmitting = maxf(0, _transmitting - delta)
+	if inspecting or p.climbing or p.riding or p.cranking or p.hiding:
+		_changing_cell = 0
+		_transmitting = 0
 	p._hand.visible = not inspecting and not p.climbing
 	if p.climbing:
 		# На каждой следующей скобе руки меняются местами. Остановка прерывает взмах.
@@ -128,13 +153,38 @@ func pose(p: Player, delta: float) -> void:
 	var wrist := Vector3(sin(29 * _t), cos(31 * _t), 0) * fear * fear * 0.013
 	var sway := Vector3(sin(p._bob), -absf(cos(p._bob)), 0) * p._bob_amp * 0.013
 	var offset := sway + wrist + Vector3(0, -_lift * 0.34 + _recoil * 0.031, 0.06 * _recoil)
+	if held != "battery":
+		_changing_cell = 0
+	if held != "radio":
+		_transmitting = 0
+	var twist := Vector3(_recoil * .44,0,0)
+	var fit := held == "filter" and p._target is Vent and progress >= 0 and not inspecting
+	var cell := 0.0
+	if _changing_cell > 0:
+		# Последняя батарейка остаётся в руке до конца движения.
+		cell = 1.0 - _changing_cell / .68
+		var raise := smoothstep(0,.52,cell) * (1.0 - smoothstep(.69,1.0,cell))
+		offset += Vector3(-.164,.314,.048) * raise
+		twist.z = .85 * raise
+		p._models[held].visible = cell < .69 or p.count_of(held) > 0
+	elif _transmitting > 0:
+		var lift := smoothstep(0,.18,_transmitting) * smoothstep(0,.18,.86-_transmitting)
+		offset += Vector3(.016,.09,.12)*lift
+		twist = Vector3(.14,-.38,-.24)*lift
+	elif fit:
+		var slide := smoothstep(0,.86,progress)
+		offset += Vector3(-.174,.115,-.25) * slide
+		twist.z = -.16 * sin(progress*PI)
 	p._hand.position = Player.HAND_POS + offset
-	p._hand.rotation.x = _recoil * 0.44
-	right.visible = not inspecting and not held.is_empty() and p.count_of(held)>0 and not p.climbing
-	right.position = p._hand.position + Vector3(-0.025, -0.051, 0.02)
-	right.rotation.x = p._hand.rotation.x
+	p._hand.rotation = twist
+	right.visible = not inspecting and not held.is_empty() and (p.count_of(held)>0 or _changing_cell>0)
+	var grip := Vector3(-.025,-.051,.02)
+	if held == "battery":
+		grip.y -= .027
 	if held in ["filter", "map"]:
-		right.position.x += 0.107
+		grip.x += .107
+	right.position = p._hand.position + p._hand.basis * grip
+	right.rotation = twist
 	var press := sin(PI * _gesture / 0.47)
 	if p.cranking:
 		press = 0.74 + 0.22 * sin(_t * 12.0)
@@ -143,6 +193,17 @@ func pose(p: Player, delta: float) -> void:
 	left.visible = not inspecting and press>0.03
 	left.position = Vector3(-0.27 + press * 0.187, -0.42 + press * 0.34, -0.27 - 0.266 * press) + wrist
 	left.rotation = Vector3(0, 0, press * -0.39)
+	if fit:
+		left.show()
+		left.position = p._hand.position + p._hand.basis * Vector3(-.182,-.05,.03)
+		left.rotation = Vector3(0,.1,.25+twist.z)
+		return
+	if _changing_cell > 0:
+		var steady := sin(PI * cell)
+		left.show()
+		left.position = Vector3(-.215,-.39,-.26) + Vector3(.167,.447,-.109)*steady
+		left.rotation = Vector3(.2,.17,-.53)*steady
+		return
 	if _cover > 0 and not inspecting and not p.cranking:
 		# Ладонь упирается в кромку укрытия. При задержке дыхания идёт ко рту.
 		var brace := Vector3(-.23,-.14,-.365) + wrist

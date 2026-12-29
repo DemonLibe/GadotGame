@@ -444,6 +444,7 @@ func use_item() -> void:
 			if battery >= 99.0:
 				Game.say(tr("Фонарь и так заряжен."), Game.SYSTEM, 2.0)
 				return
+			hands.change_cell()
 			batteries -= 1
 			battery = 100.0
 			_empty_warned = false
@@ -455,6 +456,7 @@ func use_item() -> void:
 		"radio":
 			# Всё сделано — доклад и конец смены; иначе диспетчер подскажет, куда идти.
 			if has_radio and dispatcher:
+				hands.transmit()
 				dispatcher.radio_pressed(Game.day)
 		"pistol":
 			_shoot()
@@ -471,6 +473,7 @@ func reset_for_day(pos: Vector3, yaw: float, start_battery: float) -> void:
 	head.position.x = 0.0
 	head.rotation.z = 0.0
 	hands.stop(self)
+	hands.reset_actions()
 	_lungs.stop()
 	_cover_light.hide()
 	_breath_t = 0
@@ -1025,7 +1028,7 @@ func _update_interaction(delta: float) -> void:
 			Game.say_once("spider_first", tr("Паук... Говорили, они тут безобидные. Только паутину плетут без конца."))
 	if prompt.is_empty() and not input_locked and held() == "radio" and has_radio and dispatcher is Dispatcher:
 		prompt = dispatcher.channel_label()
-	hands.pose(self, delta)
+	hands.pose(self, delta, hold)
 	if bearing:
 		bearing.update(self, delta)
 		if listening and not Settings.get_value("immersive"):

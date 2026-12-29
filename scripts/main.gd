@@ -132,6 +132,7 @@ const DAY_THOUGHTS := ["",
 	"Дверь за решёткой выходит к нам на площадку. Дальше слышен поезд. Если машина всё ещё стоит у подъезда, мы успеем в больницу."]
 
 var level: Level
+var loose_litter := preload("res://scripts/props/loose_litter.gd").new()
 var haunting := Haunting.new()
 var post: DutyPost
 var concourse: Concourse
@@ -210,6 +211,11 @@ func _ready() -> void:
 
 	player = Player.new()
 	add_child(player)
+	# За четырьмя радиусами освещения сеть уже скрыта туманом.
+	player.camera.far = 4.0 * Level.LIGHT_CULL_DISTANCE
+	player.footstep.connect(func():
+		if not player.climbing and not player.riding:
+			loose_litter.step(player.global_position, player.velocity, player.crouching))
 	player.bearing = Bearing.new()
 	player.bearing.main = self
 	player.camera.add_child(player.bearing)
@@ -636,6 +642,7 @@ func _spawn_ext_props() -> void:
 ## В каждом месте — одна причина появления мусора. Ветхая кладка, старый ремонт или чей-то обед.
 ## Координаты вдоль штольни, проверяем тот же план стен, что для ящиков и вентблоков.
 func _spawn_net_ext_props() -> void:
+	loose_litter.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = level.net_seed + 1913
 	var occupied := {}
@@ -689,6 +696,8 @@ func _litter_patch(t: int, along: float, side: int, rng: RandomNumberGenerator) 
 		var debris := ExtModels.trash(level.net, id, at, yaw, rng.randf_range(0.84, 1.0))
 		if debris:
 			debris.add_to_group("tunnel_litter")
+			if id in ExtModels.PAPER or id in ExtModels.CANS:
+				loose_litter.register(debris, at, dir, id in ExtModels.PAPER)
 		pool = ExtModels.CANS if pool == ExtModels.PAPER else ExtModels.RUBBLE
 
 

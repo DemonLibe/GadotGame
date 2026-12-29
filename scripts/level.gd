@@ -125,7 +125,12 @@ func build() -> void:
 	m_granite = ProcTex.granite()
 	m_ballast = ProcTex.ballast()
 	m_concrete = ProcTex.concrete_rings()
-	m_floor = ProcTex.concrete(Color(0.3, 0.29, 0.27), 0.5)
+	var cement := ProcTex.concrete(Color(0.3, 0.29, 0.27), 0.5)
+	var wet_floor := ShaderMaterial.new()
+	wet_floor.shader = preload("res://scripts/props/tunnel_floor.gdshader")
+	wet_floor.set_shader_parameter("stone",cement.albedo_texture)
+	wet_floor.set_shader_parameter("relief",cement.normal_texture)
+	m_floor = wet_floor
 	m_metal = ProcTex.flat(Color(0.35, 0.36, 0.38), 0.45, 0.8)
 	m_rust = ProcTex.flat(Color(0.35, 0.2, 0.12), 0.85, 0.4)
 	m_wood = ProcTex.flat(Color(0.3, 0.22, 0.14), 0.9)
@@ -1533,7 +1538,14 @@ func _add_wall_lamp(pos: Vector3, inward: Vector3, mode: String) -> void:
 	var cage := ProcTex.flat(Color(0.15, 0.15, 0.15), 0.5, 0.8)
 	for k in 3:
 		Geo.box(_into, pos + inward * 0.06 + Vector3(0, -0.1 + k * 0.1, 0), Vector3(0.2, 0.012, 0.012), cage, false, basis)
-	_add_lamp(pos + inward * 0.04 + Vector3(0, 0.05, 0), Color(1.0, 0.74, 0.45), 1.1, 9.0, mode, true, "bulb")
+	# От портала к решётке натриевый свет сменяется холодным рабочим.
+	var distance := TUN_Z0 - pos.z
+	var tone := Color("ffc083")
+	if distance >= PICKET_STEP * 10:
+		tone = Color("99ccdb")
+	elif distance >= PICKET_STEP * 4:
+		tone = Color("e1e9be")
+	_add_lamp(pos + inward * 0.04 + Vector3(0, 0.05, 0), tone, 1.22, 9.0, mode, true, "bulb")
 
 
 func _add_lamp(pos: Vector3, color: Color, energy: float, light_range: float, mode: String, tunnel: bool, fixture := "ceiling") -> StandardMaterial3D:

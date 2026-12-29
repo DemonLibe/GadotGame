@@ -33,9 +33,10 @@ const LEARN_LIGHT := 3          # после стольких раз свет е
 class ListeningPose extends SkeletonModifier3D:
 	var bend := 0.0
 	var tilt := 0.0
+	var turn := 0.0
 
 	func _process_modification() -> void:
-		if bend < .001:
+		if bend < .001 and absf(turn) < .001:
 			return
 		var rig := get_skeleton()
 		for joint in ["joint3", "joint4"]:
@@ -46,7 +47,8 @@ class ListeningPose extends SkeletonModifier3D:
 			var axes := parent.inverse()
 			var nod := Quaternion(axes.x, bend * .27)
 			var roll := Quaternion(axes.z, tilt * .34 if joint == "joint4" else 0.0)
-			rig.set_bone_pose_rotation(i, nod * roll * rig.get_bone_pose_rotation(i))
+			var lead := Quaternion(axes.y, turn * .21)
+			rig.set_bone_pose_rotation(i, lead * nod * roll * rig.get_bone_pose_rotation(i))
 
 
 var cart: Cart
@@ -243,12 +245,19 @@ func appear(pos: Vector3, new_mode: String, life: float) -> void:
 	_lit = 0.0
 	_seen = 0.0
 	visible = true
+	_pose.bend = .88
+	_pose.turn = 0.0
+	_pose.tilt = -.46
+	if new_mode == "sighting" and _anim.has_animation(WALK):
+		_anim.play(WALK, .2, -.24, true)
 	_face_player()
 
 
 func hide_now() -> void:
 	_mimic.stop()
 	_pose.bend = 0
+	_pose.turn = 0
+	_pose.tilt = 0
 	_listen = 0
 	_pause = 0
 	_sweep = 0
@@ -423,8 +432,13 @@ func _process(delta: float) -> void:
 	if not visible or player == null:
 		return
 	var leaning := mode in ["hunt","pursuit"] and (_listen > 0 or _pause > 0 or _sweep > 0)
-	_pose.bend = move_toward(_pose.bend, 1.0 if leaning and not _chasing else 0.0, delta * 3)
-	_pose.tilt = _pose.bend * sin((_listen + _sweep + _pause) * 2.17)
+	var bend := 1.0 if leaning and not _chasing else 0.0
+	if _chasing and _vault <= 0 and _recoil <= 0:
+		bend = .28
+	_pose.bend = move_toward(_pose.bend, bend, delta * 1.8)
+	_pose.turn = move_toward(_pose.turn, 0.0, delta*4)
+	var tilt := _pose.bend * sin((_listen + _sweep + _pause) * 2.17)
+	_pose.tilt = move_toward(_pose.tilt, tilt, delta*2.6)
 	if _vault > 0:
 		_cross_cart(delta)
 		return
@@ -604,9 +618,17 @@ func _move_to_goal(delta: float, speed: float) -> void:
 		if _stride >= length:
 			_stride -= length
 			Game.play_at(ShiftScore.effect("footfall"), global_position + Vector3.UP * 0.17, -3.0 if _chasing else -8.0)
-		look_at(global_position + go.normalized(), Vector3.UP)
-		_anim.play(RUN if _chasing or not _anim.has_animation(WALK) else WALK, 0.2)
-		_anim.speed_scale = clampf(speed / 3.0, 0.6, 1.5)
+		# Плечи начинают поворот до корпуса. Скорость клипа следует за пройденным расстоянием.
+		var yaw := atan2(-go.x,-go.z)
+		var rate := 8.5 if _chasing else 4.7
+		rotation.y = rotate_toward(rotation.y, yaw, rate * delta)
+		var turn := clampf(angle_difference(rotation.y, yaw),-1.0,1.0)
+		_pose.turn = move_toward(_pose.turn,turn,delta*9)
+		var clip := RUN if _chasing or not _anim.has_animation(WALK) else WALK
+		if _anim.current_animation != clip:
+			_anim.play(clip, .2)
+		var stride_speed := global_position.distance_to(before) / maxf(delta,.001)
+		_anim.speed_scale = clampf(stride_speed / (3.4 if clip == RUN else 1.85), .48, 1.75)
 	else:
 		# Пришёл туда, где слышал или видел, — стоит, принюхивается, бродит рядом.
 		_anim.play(IDLE, 0.3)
