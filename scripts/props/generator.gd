@@ -17,6 +17,7 @@ var fuel := 100.0
 var running := false
 var _progress := 0.0
 var _action := ""
+var _await_release := false
 var _fails := 0
 var _lamp_mat: StandardMaterial3D
 var _gauge: Node3D
@@ -67,6 +68,7 @@ func _ready() -> void:
 
 ## Новая смена: генератор заглушен, в баке — сколько осталось.
 func reset(start_fuel: float) -> void:
+	hold_cancel()
 	fuel = start_fuel
 	_fails = 0
 	_rpm = 0.0
@@ -131,6 +133,8 @@ func _wanted(player) -> String:
 
 
 func get_prompt(player) -> String:
+	if _await_release:
+		return ""
 	var tank := tr("топливо %d%%") % int(fuel)
 	match _wanted(player):
 		"fuel":
@@ -143,6 +147,10 @@ func get_prompt(player) -> String:
 
 
 func hold_interact(player, delta: float) -> float:
+	# Пока не отпустили E, запущенный дизель нельзя тем же нажатием
+	# заправить или заглушить. После осечки можно продолжать крутить стартер.
+	if _await_release:
+		return -1.0
 	var want := _wanted(player)
 	if want == "":
 		return -1.0
@@ -154,6 +162,7 @@ func hold_interact(player, delta: float) -> float:
 	if _progress < 1.0:
 		return _progress
 	_progress = 0.0
+	_await_release = true
 	match want:
 		"fuel":
 			player.canisters -= 1
@@ -166,6 +175,7 @@ func hold_interact(player, delta: float) -> float:
 		"start":
 			# Старый дизель заводится не с первого раза.
 			if _fails < 1 and Game.day >= 2 and randf() < 0.6:
+				_await_release = false
 				_fails += 1
 				Game.play_at(Sfx.rumble(), global_position, -10.0)
 				Game.make_noise(global_position, 12.0)
@@ -183,3 +193,4 @@ func hold_interact(player, delta: float) -> float:
 
 func hold_cancel() -> void:
 	_progress = 0.0
+	_await_release = false

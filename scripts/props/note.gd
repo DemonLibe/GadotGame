@@ -9,6 +9,9 @@ var hud: Hud
 
 
 func _ready() -> void:
+	# Луч действия видит предмет, ноги за него не цепляются.
+	collision_layer = 2
+	collision_mask = 0
 	add_to_group("day_objects")
 	# Пожелтевшая, грязная бумага — не светится в луче, как новый лист.
 	var paper := ProcTex.flat(Color(0.46, 0.42, 0.33), 1.0)

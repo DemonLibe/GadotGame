@@ -91,6 +91,7 @@ var drain_mult := 1.0
 var upgrade_drain := 1.0      # находка «аккумулятор»
 var ran_today := false        # для достижения «Тихоня»
 var climbing := false
+var ladder_slide := 0.0
 var crouching := false
 var hiding := false          # в шкафу или под верстаком
 var riding = null            # дрезина, на площадке которой стоит
@@ -482,6 +483,7 @@ func reset_for_day(pos: Vector3, yaw: float, start_battery: float) -> void:
 	body.show()
 	rail_shake = 0.0
 	climbing = false
+	ladder_slide = 0.0
 	_ladder = null
 	global_position = pos
 	rotation.y = yaw
@@ -810,6 +812,7 @@ func start_climb(ladder) -> void:
 
 func stop_climb(pos: Vector3) -> void:
 	climbing = false
+	ladder_slide = 0.0
 	_ladder = null
 	global_position = pos
 	velocity = Vector3.ZERO
@@ -820,8 +823,15 @@ func _climb(delta: float) -> void:
 	if not input_locked:
 		up = Input.get_axis("move_back", "move_forward")
 	var speed := CLIMB_SPEED * climb_mult
+	# На знакомом спуске можно скользить по направляющим. У краёв шахты
+	# снова перебираем скобы. В погоне действует свой темп подъёма.
+	var slide := 0.0
 	if climb_mult == 1.0 and Input.is_action_pressed("run"):
-		speed *= 2.1
+		if up < 0 and Game.day >= 2:
+			var edge := minf(_ladder.top_y - global_position.y, global_position.y - _ladder.bottom_y)
+			slide = smoothstep(3.0, 8.0, edge)
+		speed *= lerpf(2.1, 3.8, slide)
+	ladder_slide = move_toward(ladder_slide, slide, delta * 6.0)
 	var y := global_position.y + up * speed * delta
 	if up > 0.0 and y >= _ladder.top_y - 1.2:
 		stop_climb(_ladder.exit_top)
@@ -834,8 +844,9 @@ func _climb(delta: float) -> void:
 	if up != 0.0:
 		_step_acc += absf(up) * speed * delta
 		_bob += delta * PI * 1.5
-		if _step_acc >= RUNG_STEP:
-			_step_acc = fmod(_step_acc, RUNG_STEP)
+		var stride := RUNG_STEP * (1.0 + slide)
+		if _step_acc >= stride:
+			_step_acc = fmod(_step_acc, stride)
 			_rung_sound.stream = Sfx.rung()
 			_rung_sound.pitch_scale = randf_range(0.9, 1.1)
 			_rung_sound.play()
@@ -1000,7 +1011,7 @@ func _update_interaction(delta: float) -> void:
 			t = _hideout  # изнутри шкафа луч его не видит — выход по E всегда
 		elif riding != null:
 			t = riding
-		elif _ray.is_colliding():
+		elif not climbing and _ray.is_colliding():
 			t = _find_interactable(_ray.get_collider())
 	if _target != null and not is_instance_valid(_target):
 		_target = null
@@ -1026,7 +1037,10 @@ func _update_interaction(delta: float) -> void:
 				_target.hold_cancel()
 		if _target is Spider:
 			Game.say_once("spider_first", tr("Паук... Говорили, они тут безобидные. Только паутину плетут без конца."))
-	if prompt.is_empty() and not input_locked and held() == "radio" and has_radio and dispatcher is Dispatcher:
+	if climbing:
+		if not input_locked and not Settings.get_value("immersive") and is_zero_approx(Input.get_axis("move_back", "move_forward")):
+			prompt = tr("S — вниз   W — вверх   Shift — быстрее")
+	elif prompt.is_empty() and not input_locked and held() == "radio" and has_radio and dispatcher is Dispatcher:
 		prompt = dispatcher.channel_label()
 	hands.pose(self, delta, hold)
 	if bearing:

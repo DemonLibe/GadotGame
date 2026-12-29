@@ -79,10 +79,47 @@ func _run() -> void:
 	_check(absf(s.rotation.y) > 2.9 and absf(s._pose.turn) > .01, "Instant turn")
 	s.hide_now()
 	_check(s._pose.bend == 0 and s._pose.turn == 0,"Posture not reset")
+	_ladder(m)
 	await _litter(m)
 	m.queue_free()
 	print("MOTION FAILED" if failed else "MOTION OK")
 	await load("res://scripts/main.gd")._quit_after_audio(self,int(failed))
+
+
+func _ladder(m) -> void:
+	var p = m.player
+	var layout = load("res://scripts/key_layout.gd")
+	var settings = root.get_node("Settings")
+	settings.persist = false
+	p.position.y = 5
+	p.start_climb(m.ladder)
+	layout.apply({"move_back": KEY_K, "move_forward": KEY_I, "run": KEY_L})
+	p._update_interaction(.1)
+	var hint: String = m.hud._prompt.text
+	_check(hint.begins_with("K — ") and "I — " in hint and "L — " in hint, "Old ladder bindings: " + hint)
+	settings.set_value("immersive",true)
+	p._update_interaction(.1)
+	_check(not m.hud._prompt_row.visible, "Ladder hint in immersive mode")
+	settings.set_value("immersive",false)
+	layout.apply({})
+	Input.action_press("run")
+	Input.action_press("move_back")
+	p._climb(.2)
+	p._update_interaction(.2)
+	_check(p.ladder_slide == 1 and not m.hud._prompt_row.visible, "Slide did not engage")
+	_check(is_equal_approx(p.hands.left.position.x,-.25) and is_equal_approx(p.hands.right.position.x,.25), "Missed ladder rails")
+	Input.action_release("move_back")
+	var stopped: float = p.position.y
+	p._climb(.2)
+	_check(p.ladder_slide == 0 and p.position.y == stopped, "Slid past a stop")
+	p.climb_mult = 5.0
+	Input.action_press("move_forward")
+	p._climb(.1)
+	_check(is_equal_approx(p.position.y - stopped,p.CLIMB_SPEED * .5), "Chase speed changed")
+	Input.action_release("move_forward")
+	Input.action_release("run")
+	p.climb_mult = 1.0
+	p.stop_climb(m.ladder.exit_top)
 
 
 func _litter(m) -> void:

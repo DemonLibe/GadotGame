@@ -3689,3 +3689,6 @@ msgstr "E — draw your footprint next to Masha’s"
 
 msgid "Я за папу."
 msgstr "I’ll be Dad."
+
+msgid "S — вниз   W — вверх   Shift — быстрее"
+msgstr "S — down   W — up   Shift — faster"

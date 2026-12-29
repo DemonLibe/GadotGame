@@ -7,6 +7,9 @@ var find_id := "pills1"
 
 
 func _ready() -> void:
+	# Луч действия видит предмет, ноги за него не цепляются.
+	collision_layer = 2
+	collision_mask = 0
 	add_to_group("day_objects")
 	match find_id:
 		"lens":

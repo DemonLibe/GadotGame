@@ -83,6 +83,7 @@ const LOWER_CHALK := {
 ## Коробки с болтами по тоннелю — каждую смену (столько на старую схему; в нынешней — по размеру сети).
 const BOLT_BOXES := 4
 const CART_DAY3_Z := -155.0
+const SENSOR_Z := Level.TUN_Z0 - Level.PICKET_STEP * 3.0 + 1.5
 var METRO_CAR_Z := -390.0
 
 ## Комнаты, открытые в каждую смену: [сюжетная комната (0–2 — у тоннеля, 3–5 — в конце первых штолен), записка].
@@ -370,7 +371,10 @@ func _process(delta: float) -> void:
 	if _loc_t <= 0.0:
 		_loc_t = 0.4
 		hud.set_location(_location_text())
-	if curtain and not _smoke and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	# Сервер Godot без окна не поддерживает захват мыши. Падения и остальная
+	# логика смены всё равно должны обрабатываться при сквозном прогоне.
+	var lost_capture := Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless"
+	if curtain and not _smoke and lost_capture:
 		_pause()
 	if busy or _smoke:
 		return
@@ -380,7 +384,7 @@ func _process(delta: float) -> void:
 		fail_day(tr("Ты сорвался в шахту."), true)
 		return
 	# В браузере Esc снимает захват мыши сам — тогда ставим игру на паузу.
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not hud.is_shop_open():
+	if lost_capture and not hud.is_shop_open():
 		_uncaptured += delta
 		if _uncaptured > 0.4 and _grace <= 0.0:
 			_pause()
@@ -677,7 +681,12 @@ func _clear_verge(t: int, along: float, occupied: Dictionary) -> bool:
 	for i in range(-2, 3):
 		if occupied.has(Vector2i(t, roundi(along) + i)):
 			return false
-	return t >= 0 or (absf(along - Trolley.HOME_Z) > 3.0 and absf(along - CART_DAY3_Z) > 3.0)
+	return t >= 0 or not _reserved_track(along)
+
+
+## Правую сторону оставляем для обхода вагонетки и дрезины и для работы у ДД-3.
+func _reserved_track(z: float) -> bool:
+	return absf(z - Trolley.HOME_Z) <= 4.0 or absf(z - CART_DAY3_Z) <= 3.0 or absf(z - SENSOR_Z) <= 2.0
 
 
 func _litter_patch(t: int, along: float, side: int, rng: RandomNumberGenerator) -> void:
@@ -882,7 +891,10 @@ func _make_spots() -> void:
 		while along < length - 2.0:
 			var a: float = Level.TUN_Z0 - along if t < 0 else along
 			var side := 1 if rng.randf() < 0.5 else -1
-			if t < 0 and absf(a - _trace_z) < 3.0:
+			var reserved: bool = t < 0 and _reserved_track(a)
+			if reserved:
+				side = -1
+			elif t < 0 and absf(a - _trace_z) < 3.0:
 				side = 1
 			if level.is_plain(t, a, side, 2.5):
 				var roll := rng.randf()
@@ -897,9 +909,7 @@ func _make_spots() -> void:
 					WALL_TASK_SPOTS.append([t, side, a])
 					if t < 0 and rng.randf() < 0.25:
 						CABLE_SPOTS.append([side, a])
-			# Оставляем свободный выезд со стоянки дрезины и место для вагонетки третьей смены.
-			var clear_track: bool = t != -1 or (absf(a - Trolley.HOME_Z) > 4.0 and absf(a - CART_DAY3_Z) > 3.0)
-			if clear_track and along - last_web > 45.0 and level.is_plain(t, a, 0, 3.0) and along > 15.0:
+			if not reserved and along - last_web > 45.0 and level.is_plain(t, a, 0, 3.0) and along > 15.0:
 				WEB_SPOTS.append([t, a])
 				last_web = along + rng.randf_range(0.0, 25.0)
 			along += rng.randf_range(7.0, 11.0)
@@ -2148,7 +2158,7 @@ func _spawn_task_devices(d: int) -> void:
 	if Game.has_open_task("sensor"):
 		var sensor := TaskDevice.new()
 		sensor.kind = "sensor"
-		sensor.transform = level.wall_mount(-1, 1, Level.TUN_Z0 - Level.PICKET_STEP * 3.0 + 1.5, Level.FLOOR_Y + 1.5)
+		sensor.transform = level.wall_mount(-1, 1, SENSOR_Z, Level.FLOOR_Y + 1.5)
 		add_child(sensor)
 		marks.append([sensor.global_position, tr("ДД"), "sensor"])
 	if Game.has_open_task("cable"):
@@ -2657,8 +2667,13 @@ func _smoke_test() -> void:
 		# Генератор: запуск (со второй попытки, если чихнул), заправка, остановка.
 		generator.hold_interact(player, 2.0)
 		generator.hold_interact(player, 2.0)
-		player.canisters = 1
-		generator.hold_interact(player, 2.5)
+		generator.hold_cancel()
+		if generator.fuel < 85:
+			player.canisters = 1
+			generator.hold_interact(player, 2.5)
+			generator.hold_cancel()
+		generator.hold_interact(player, 1.1)
+		generator.hold_cancel()
 		# Шкаф: спрятаться, задержать дыхание, выйти.
 		var cab: Hideout = get_tree().get_nodes_in_group("hideouts")[1]
 		cab.interact(player)
@@ -2682,6 +2697,7 @@ func _smoke_test() -> void:
 				dev.hold_interact(player, 5.0)
 		await get_tree().create_timer(0.3).timeout
 		generator.hold_interact(player, 2.0)
+		generator.hold_cancel()
 		# Ручка динамо: заряд растёт, задача первой смены засчитывается.
 		player.battery = 10.0
 		Input.action_press("crank")

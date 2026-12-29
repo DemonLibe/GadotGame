@@ -8,6 +8,7 @@ var ladder: Ladder
 var is_open := false
 var _swing: Tween
 var _progress := 0.0
+var _opening := StaticBody3D.new()
 
 
 func _ready() -> void:
@@ -19,12 +20,22 @@ func _ready() -> void:
 	Geo.box(self, Vector3(-0.6, 0.07, 0.05), Vector3(0.2, 0.05, 0.12), dark, false)
 	Geo.box(self, Vector3(0.6, 0.07, 0.05), Vector3(0.2, 0.05, 0.12), dark, false)
 	Geo.collider_box(self, Vector3(1.86, 0.08, 1.86), Vector3(0, 0.04, Level.SHAFT_HALF))
+	# Крышка уходит из-под прицела. В открытом проёме оставляем цель только
+	# для луча действия, без опоры под ногами и без привязки к повороту крышки.
+	_opening.top_level = true
+	_opening.collision_layer = 0
+	_opening.collision_mask = 0
+	add_child(_opening)
+	_opening.global_transform = global_transform
+	var span := 2.0 * Level.SHAFT_HALF
+	Geo.collider_box(_opening, Vector3(span, .08, span), Vector3(0, -.015, Level.SHAFT_HALF))
 
 
 func set_open(value: bool, animate := false) -> void:
 	if _swing:
 		_swing.kill()
 	is_open = value
+	_opening.collision_layer = 2 if value else 0
 	_progress = 0.0
 	var target := deg_to_rad(-100.0) if value else 0.0
 	if animate:

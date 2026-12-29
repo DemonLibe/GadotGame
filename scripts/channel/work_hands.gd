@@ -140,8 +140,9 @@ func pose(p: Player, delta: float, progress := -1.0) -> void:
 			var side := -1 if i == 0 else 1
 			var u := phase + PI * i
 			hand.show()
-			hand.position = Vector3(0.166 * side, -0.095 + 0.153 * cos(u), -0.385 + maxf(0, sin(u)) * 0.103)
-			hand.rotation = Vector3(-0.19, 0, side * 0.27)
+			var rung := Vector3(0.166 * side, -0.095 + 0.153 * cos(u), -0.385 + maxf(0, sin(u)) * 0.103)
+			hand.position = rung.lerp(Vector3(0.25 * side, -0.12, -0.35), p.ladder_slide)
+			hand.rotation = Vector3(-0.19, 0, side * lerpf(0.27, 1.4, p.ladder_slide))
 		return
 	right.rotation = Vector3.ZERO
 	var held := p.held()

@@ -76,6 +76,7 @@ func _run() -> void:
 	await create_timer(2.8).timeout
 	_check(trace.get("_steps").back().visible, "Footprints did not appear")
 	_check(game.load_day() == 2 and game.completed.has("inspect:end"), "Inspection not saved")
+	await _loose_items(m)
 	var old := 0.0
 	var current := 0.0
 	for i in 12:
@@ -83,6 +84,13 @@ func _run() -> void:
 		m._build_network(net_seed, 2)
 		await process_frame
 		var sensor: float = m.level.TUN_Z0 - m.level.PICKET_STEP * 3 + 1.5
+		var placements: Array = m.HIDEOUT_SPOTS + m.VENT_SPOTS + m.WALL_TASK_SPOTS
+		for crate in m.CRATE_SPOTS:
+			placements.append([crate[0],sign(crate[2]),crate[1]])
+		for slot in placements:
+			if slot[0] == -1 and slot[1] > 0:
+				var z: float = slot[2]
+				_check(absf(z - sensor) > 2 and absf(z - m.trolley.HOME_Z) > 4 and absf(z - m.CART_DAY3_Z) > 3, "Blocked bypass %d at %.1f" % [net_seed,z])
 		old += sensor - m.day_limit() - 4.0
 		current += sensor - m._trace_z
 		_check(m._trace_z < -200 and m._trace_z > m.day_limit() and m.level.is_plain(-1, m._trace_z, -1, 3.0), "Obstructed traces %d" % net_seed)
@@ -104,3 +112,41 @@ func _run() -> void:
 	await process_frame
 	print("ROUTES FAILED" if failed else "ROUTES OK")
 	await load("res://scripts/main.gd")._quit_after_audio(self, int(failed))
+
+
+## Перешагиваем записку, пузырёк и канистру. Оборачиваемся за топливом.
+func _loose_items(m) -> void:
+	var p = m.player
+	var can = load("res://scripts/props/pickup.gd").new()
+	can.kind = "fuel"
+	var items = [load("res://scripts/props/note.gd").new(), load("res://scripts/props/find.gd").new(), can]
+	for i in items.size():
+		var item = items[i]
+		item.position = Vector3(1.2,-15,-58-i)
+		m.add_child(item)
+		_check((item.collision_layer & p.collision_mask) == 0 and (item.collision_layer & p._ray.collision_mask) != 0, "Pickup blocks movement or aiming: " + item.get_script().resource_path)
+	p.position = Vector3(1.2,-14.98,-57)
+	p.rotation.y = 0
+	p.debug_look(0,0)
+	await create_timer(.2).timeout
+	Input.action_press("move_forward")
+	await create_timer(1.65).timeout
+	Input.action_release("move_forward")
+	await create_timer(.3).timeout
+	print("Passed loose items at ",p.position)
+	_check(p.position.z < -61,"Stuck on loose items")
+	var before: int = p.canisters
+	var ray: Vector3 = can.global_position + Vector3.UP*.25 - p.head.global_position
+	p.debug_look(atan2(ray.y,Vector2(ray.x,ray.z).length()),PI)
+	await create_timer(.25).timeout
+	_check(p._target == can,"Cannot aim at fuel")
+	for down in [true,false]:
+		var event := InputEventAction.new()
+		event.action = "interact"
+		event.pressed = down
+		Input.parse_input_event(event)
+		await create_timer(.1).timeout
+	_check(p.canisters == before + 1,"Cannot pick up fuel")
+	for item in items:
+		if is_instance_valid(item):
+			item.queue_free()
