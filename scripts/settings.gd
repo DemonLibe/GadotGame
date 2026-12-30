@@ -56,6 +56,7 @@ func _ready() -> void:
 		AudioServer.add_bus(i)
 		AudioServer.set_bus_name(i, label)
 		if label == "Room":
+			AudioServer.set_bus_volume_db(i, -2.5)
 			_room.wet = 0.15
 			_room.dry = 0.96
 			_room.damping = 0.48
@@ -172,7 +173,7 @@ func _apply(window: bool) -> void:
 		TranslationServer.set_locale(language)
 	_set_volume("Master", float(_values["master"]))
 	_set_volume("Voice", float(_values["voice"]))
-	_set_volume("Ambience", float(_values["ambience"]))
+	_set_volume("Ambience", float(_values["ambience"]) * db_to_linear(-2.0))
 	_set_volume("Music", float(_values["music"]))
 	# Интерфейс растягивается вместе с окном (display/window/stretch), а это — добавочный множитель.
 	var quality := int(_values["quality"])

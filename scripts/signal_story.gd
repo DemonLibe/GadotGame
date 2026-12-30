@@ -241,6 +241,8 @@ func _decide(answer: bool) -> void:
 	Game.answered_door = answer
 	Game.save_day(Game.day)
 	Game.report("door")
+	if not Game.tape_found:
+		Game.write_foreign(tr("Пост 08 · На пульте появилась запись 05. Время совпадает со стуком у двери № 48."))
 	door.prompt = ""
 	if answer:
 		door.tap(true)

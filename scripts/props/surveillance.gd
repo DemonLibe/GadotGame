@@ -186,8 +186,15 @@ func select(index: int) -> void:
 	if _cut > 0.0:
 		_daughter.stop()
 		_cut = 0.0
-	channel = wrapi(index, 0, EYES.size() + 1)
-	_keys.text = KeyLayout.hint(tr("A / D  КАМЕРЫ      E / ESC  ВЫХОД") if channel == 4 else tr("A / D  КАМЕРЫ      F  СВЕТ      R  ВЫЗОВ ПОЕЗДА      E / ESC  ВЫХОД"))
+	# После встречи с дверью пропадает синхронизация. В описи по-прежнему четыре камеры.
+	var anomaly := not _watched and not Game.tape_found and (Game.day > 3 or (Game.day == 3 and Game.tasks_progress("door") > 0))
+	channel = wrapi(index, 0, EYES.size() + int(anomaly))
+	var hint := tr("A / D  КАМЕРЫ      E / ESC  ВЫХОД")
+	if channel != 4:
+		hint = tr("A / D  КАМЕРЫ      F  СВЕТ      E / ESC  ВЫХОД")
+		if _hall.accessible:
+			hint = tr("A / D  КАМЕРЫ      F  СВЕТ      R  ВЫЗОВ ПОЕЗДА      E / ESC  ВЫХОД")
+	_keys.text = KeyLayout.hint(hint)
 	_caption_line.text = ""
 	_second = -1
 	_replay.visible = channel == 3 and Game.day == 1 and not _positions.is_empty()
@@ -220,7 +227,7 @@ func _show_flat() -> void:
 	_camera.global_position = apartment.to_global(Apartment.EYE)
 	_camera.look_at(apartment.to_global(Apartment.AIM))
 	_camera.fov = 66
-	_caption.text = tr("●  05  /  КВАРТИРА 48")
+	_caption.text = tr("●  05  /  АРХИВ · ДВЕРЬ № 48")
 	_interference = 1.0
 	if not _watched:
 		_cut = _daughter.stream.get_length() + 1.0
@@ -261,7 +268,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("flashlight"):
 		toggle_lights()
 	elif event.is_action_pressed("crank"):
-		if channel != 4:
+		if channel != 4 and _hall.accessible:
 			select(2)
 			_hall.train.request()
 	else:
@@ -283,7 +290,8 @@ func _process(delta: float) -> void:
 			elapsed = maxi(0,elapsed-ceili(_positions.size()*SAMPLE))
 		_clock.text = "REC   %02d:%02d:%02d" % [elapsed / 3600, (elapsed / 60) % 60, elapsed % 60]
 	if channel == 4:
-		_status.text = tr("ЧУЖАЯ ЧАСТОТА     /     НЕТ УПРАВЛЕНИЯ")
+		_status.text = tr("ЗАПИСЬ НЕ ИЗ СЕТИ СТАНЦИИ")
+		_clock.text = "--:--:--"
 		_last_status = ""
 		if _cut > 0:
 			_cut -= delta
@@ -296,11 +304,16 @@ func _process(delta: float) -> void:
 				_main.phone.channel_call()
 		return
 	var state := tr("СВЕТ ВКЛ") if _light_on() and not _main.level.blackout else tr("СВЕТ ВЫКЛ")
-	match _hall.train.phase:
-		NightTrain.Phase.WAITING: state += tr("     /     02   НЕТ ДВИЖЕНИЯ")
-		NightTrain.Phase.BRAKING, NightTrain.Phase.OPENING: state += tr("     /     02   ПРИБЫВАЕТ")
-		NightTrain.Phase.BOARDING: state += tr("     /     02   ДВЕРИ ОТКРЫТЫ")
-		_: state += tr("     /     02   РЕЙС ЗАВЕРШЁН")
+	if not _hall.accessible:
+		state += tr("     /     ПУТЬ 02 ЗАКРЫТ")
+	elif _hall.train.phase == NightTrain.Phase.WAITING:
+		state += tr("     /     02   НЕТ ДВИЖЕНИЯ")
+	elif _hall.train.phase in [NightTrain.Phase.BRAKING, NightTrain.Phase.OPENING]:
+		state += tr("     /     02   ПРИБЫВАЕТ")
+	elif _hall.train.phase == NightTrain.Phase.BOARDING:
+		state += tr("     /     02   ДВЕРИ ОТКРЫТЫ")
+	else:
+		state += tr("     /     02   РЕЙС ЗАВЕРШЁН")
 	if state != _last_status:
 		_last_status = state
 		_status.text = state

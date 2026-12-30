@@ -3,6 +3,9 @@ extends Node3D
 ## Два запястья привязаны к камере. Предмет в правой руке, действие выполняется левой.
 var right: Node3D
 var left: Node3D
+var dynamo := preload("res://scripts/props/hand_dynamo.gd").new()
+var _charging := 0.0
+var _brace := 0.0
 var _throw := 0.0
 var _gesture := 0.0
 var _cover := 0.0
@@ -19,6 +22,7 @@ var _key := OmniLight3D.new()
 
 
 func _ready() -> void:
+	add_child(dynamo)
 	right = _make(false)
 	left = _make(true)
 	add_child(_viewer)
@@ -35,6 +39,15 @@ func _make(mirror: bool) -> Node3D:
 	var palm := Node3D.new()
 	add_child(palm)
 	var glove := ExtModels.fixture(palm, "grip")
+	# Тёплый рассеянный свет на коже. Материалы модели общие с предметами станции.
+	for i in glove.mesh.get_surface_count():
+		var leather := glove.mesh.surface_get_material(i) as StandardMaterial3D
+		if leather:
+			var worn := leather.duplicate() as StandardMaterial3D
+			worn.emission_enabled = true
+			worn.emission = worn.albedo_color
+			worn.emission_energy_multiplier = .125
+			glove.set_surface_override_material(i,worn)
 	var sleeve := ProcTex.flat(Color("373e42"), 0.87)
 	var cuff := ProcTex.flat(Color("7f603b"), 0.82)
 	# Одна ось от запястья к локтю, чтобы манжета не отрывалась при повороте.
@@ -77,6 +90,9 @@ func transmit() -> void:
 
 
 func reset_actions() -> void:
+	_charging = 0
+	_brace = 0
+	dynamo.hide()
 	_changing_cell = 0.0
 	_transmitting = 0.0
 	_throw = 0.0
@@ -91,7 +107,7 @@ func inspect(player: Player) -> void:
 		stop(player)
 		return
 	var item := player.held()
-	if item.is_empty() or player.count_of(item)<=0 or player.input_locked or player.climbing or player.hiding or player.riding:
+	if item.is_empty() or player.count_of(item)<=0 or player.input_locked or player.cranking or player.climbing or player.hiding or player.riding:
 		return
 	var model := player.make_model(item)
 	_viewer.add_child(model)
@@ -137,7 +153,15 @@ func pose(p: Player, delta: float, progress := -1.0) -> void:
 		_changing_cell = 0
 		_transmitting = 0
 	var pushing := p.pushing_cart()
-	p._hand.visible = not inspecting and not p.climbing and not pushing
+	var free := not inspecting and not p.climbing and not pushing
+	_charging = move_toward(_charging, 1.0 if p.cranking else 0.0, delta * 6.0)
+	if not free or p.riding or not p.cranking and (Input.is_action_pressed("interact") or _throw > 0):
+		_charging = 0
+	dynamo.visible = _charging > 0
+	p._hand.visible = free and not dynamo.visible
+	if dynamo.visible:
+		_crank(p, delta)
+		return
 	if pushing:
 		for i in 2:
 			var hand := left if i == 0 else right
@@ -168,6 +192,9 @@ func pose(p: Player, delta: float, progress := -1.0) -> void:
 	var wrist := Vector3(sin(29 * _t), cos(31 * _t), 0) * fear * fear * 0.013
 	var sway := Vector3(sin(p._bob), -absf(cos(p._bob)), 0) * p._bob_amp * 0.013
 	var offset := sway + wrist + Vector3(0, -_lift * 0.34 + _recoil * 0.031, 0.06 * _recoil)
+	var armed := held == "pistol" and p.has_pistol and free and not p.hiding and p.riding == null
+	var support := armed and _throw <= 0 and _gesture <= 0 and not Input.is_action_pressed("interact")
+	_brace = move_toward(_brace, 1.0 if support else 0.0, delta*6.5)
 	if held != "battery":
 		_changing_cell = 0
 	if held != "radio":
@@ -175,6 +202,12 @@ func pose(p: Player, delta: float, progress := -1.0) -> void:
 	var twist := Vector3(_recoil * .44,0,0)
 	var fit := held == "filter" and p._target is Vent and progress >= 0 and not inspecting
 	var cell := 0.0
+	if armed:
+		# Из кобуры к линии взгляда. Обе руки следуют за отдачей одной рамки.
+		var low := smoothstep(0,1,_lift)
+		var breath := sin(_t * 1.85)
+		offset += Vector3(-.075 + low * .09, .039 + .004*breath, -.062 + low * .13)
+		twist += Vector3(-.035 - low*.55 + .009*breath, -.036, -.055 - low*.56)
 	if _changing_cell > 0:
 		# Последняя батарейка остаётся в руке до конца движения.
 		cell = 1.0 - _changing_cell / .68
@@ -194,6 +227,8 @@ func pose(p: Player, delta: float, progress := -1.0) -> void:
 	p._hand.rotation = twist
 	right.visible = not inspecting and not held.is_empty() and (p.count_of(held)>0 or _changing_cell>0)
 	var grip := Vector3(-.025,-.051,.02)
+	if held == "pistol":
+		grip = Vector3(-.059,.024,.094)
 	if held == "battery":
 		grip.y -= .027
 	if held in ["filter", "map"]:
@@ -201,13 +236,16 @@ func pose(p: Player, delta: float, progress := -1.0) -> void:
 	right.position = p._hand.position + p._hand.basis * grip
 	right.rotation = twist
 	var press := sin(PI * _gesture / 0.47)
-	if p.cranking:
-		press = 0.74 + 0.22 * sin(_t * 12.0)
-	elif p._target and is_instance_valid(p._target) and Input.is_action_pressed("interact") and not p.input_locked:
+	if p._target and is_instance_valid(p._target) and Input.is_action_pressed("interact") and not p.input_locked:
 		press = maxf(press, 0.77)
 	left.visible = not inspecting and press>0.03
 	left.position = Vector3(-0.27 + press * 0.187, -0.42 + press * 0.34, -0.27 - 0.266 * press) + wrist
 	left.rotation = Vector3(0, 0, press * -0.39)
+	if armed and _brace > 0 and support:
+		left.show()
+		var brace := Vector3(-.064,.002,.087) + Vector3(-.144,-.26,.04)*(1.0-_brace)
+		left.transform = p._hand.transform * Transform3D(Basis.from_euler(Vector3(.19,-.24,-.41)),brace)
+		return
 	if fit:
 		left.show()
 		left.position = p._hand.position + p._hand.basis * Vector3(-.182,-.05,.03)
@@ -232,9 +270,6 @@ func pose(p: Player, delta: float, progress := -1.0) -> void:
 		var aim := to_local(latch.to_global(Vector3(-0.1, 0, 0.085)))
 		left.position = aim.limit_length(0.77)
 		left.rotation.z = -0.66 + latch.rotation.z
-	elif p.cranking:
-		left.position.x += 0.075 * cos(_t * 12.0)
-		left.rotation.z -= 0.31 * sin(_t * 12.0)
 	elif p.riding != null and _throw <= 0.0:
 		_grip(left, p.riding, true)
 		if not right.visible:
@@ -244,6 +279,20 @@ func pose(p: Player, delta: float, progress := -1.0) -> void:
 		left.show()
 		left.position = Vector3(-0.27 + swing * 0.19, -0.43 + swing * 0.39, -0.21 - swing * 0.37)
 		left.rotation.z = -swing * 0.88
+
+
+func _crank(p: Player, delta: float) -> void:
+	_item = ""
+	_brace = 0.0
+	var lift := smoothstep(0, 1, _charging)
+	dynamo.position = Vector3(.015, -.155 - (1-lift)*.38, -.46) + Vector3.UP * sin(p._bob)*p._bob_amp*.008
+	dynamo.spin(delta if p.cranking else 0.0, p.battery)
+	left.show()
+	right.show()
+	right.transform = dynamo.transform * Transform3D(Basis.IDENTITY, Vector3(.17,0,0))
+	# Шатун крутится вокруг оси, кисть остаётся на свободно вращающейся рукоятке.
+	left.position = dynamo.handle()
+	left.rotation = Vector3(-.17,.23,-.27 + .14 * sin(dynamo.rotor.rotation.z))
 
 
 ## Руки остаются на рукоятях даже при повороте камеры.

@@ -18,7 +18,7 @@ func _ready() -> void:
 	Geo.collider_box(self, Vector3(0.14, 0.26, 0.1), Vector3(0, 0.13, 0))
 	_hiss = AudioStreamPlayer3D.new()
 	_hiss.stream = Sfx.radio_loop()
-	_hiss.volume_db = -12.0
+	_hiss.volume_db = -17.0
 	_hiss.unit_size = 3.0
 	add_child(_hiss)
 	reset()
@@ -42,6 +42,8 @@ func take_away() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	var quiet := dispatcher and dispatcher.phone and dispatcher.phone.busy()
+	_hiss.volume_db = move_toward(_hiss.volume_db, -42 if quiet else -17, delta * 80)
 	_t += delta
 	_led.emission_energy_multiplier = 3.0 if fmod(_t, 1.2) < 0.5 else 0.2
 

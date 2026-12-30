@@ -105,7 +105,7 @@ func _draw_line_map(font: Font) -> void:
 	draw_circle(sh, 4.0, INK)
 	draw_string(font, sh + Vector2(-58, 4), tr("шахта"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, INK)
 	# Вестибюль, наклонный ход и поперечный путь.
-	if _view.end.y > -30:
+	if Game.day >= Concourse.OPEN_SHIFT and _view.end.y > -30:
 		var foyer := _to_map(Vector2(Level.SHAFT_X,-24))
 		var rail := _to_map(Vector2(Level.SHAFT_X,0))
 		draw_line(sh,rail,Color(INK,0.54),4.0)

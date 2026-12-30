@@ -550,7 +550,7 @@ func play_at(stream: AudioStream, pos: Vector3, volume_db := 0.0) -> void:
 func play_ui(stream: AudioStream, volume_db := 0.0) -> void:
 	var p := AudioStreamPlayer.new()
 	p.stream = stream
-	p.volume_db = volume_db
+	p.volume_db = volume_db - 2.5
 	add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()

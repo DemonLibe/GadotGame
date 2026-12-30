@@ -50,6 +50,9 @@ var _st := {}                  # ключ материала → SurfaceTool т�
 var _body: StaticBody3D
 var _known_tree := {}  # обратный маршрут только через открытые на карте клетки
 var _path_trees := {}          # исходная клетка → предшественники в обходе в ширину
+var rail_route: Array[Vector2i] = []
+var _rail_index := {}
+var _recorders := {}
 var _portable_lamps: Array[Node3D] = []
 
 
@@ -63,6 +66,9 @@ func _materials() -> void:
 	_m["ceiling"] = ProcTex.kit("brick_soot", Color(0.8, 0.76, 0.72)) if ProcTex._kit_ok("brick_soot") else _m["brick"]
 	_m["stone"] = ProcTex.kit("tile_white") if ProcTex._kit_ok("tile_white") else ProcTex.granite()
 	_m["rust"] = ProcTex.flat(Color(0.33, 0.19, 0.11), 0.85, 0.4)
+	_m["iron"] = ProcTex.flat(Color("817c6c"), .42, .65)
+	_m["wood"] = ProcTex.paint(Color("47362d"), "sleepers")
+	_m["wire"] = ProcTex.flat(Color("232729"), .53, .24)
 
 
 # --- Генерация ----------------------------------------------------------------
@@ -77,6 +83,12 @@ func generate(seed_value: int, size: int) -> void:
 	_add_loops(0.08)
 	_measure()
 	_mark_rooms()
+	rail_route = _path(ENTRY,goal)
+	for i in rail_route.size():
+		_rail_index[rail_route[i]] = i
+	if rail_route.size() >= 6:
+		for i in 3:
+			_recorders[rail_route[[1,rail_route.size()/2,rail_route.size()-3][i]]] = i
 	for c in cells:
 		_build_cell(c)
 	_build_passage()
@@ -110,6 +122,9 @@ func clear() -> void:
 	for c in get_children():
 		c.queue_free()
 	cells.clear()
+	rail_route.clear()
+	_rail_index.clear()
+	_recorders.clear()
 	visited.clear()
 	locked.clear()
 	_path_trees.clear()
@@ -233,6 +248,7 @@ func _build_cell(c: Vector2i) -> void:
 		_build_hall(c, root)
 	else:
 		_build_corridor(c, root)
+	_works(c,root)
 	for key in _st:
 		var mi := MeshInstance3D.new()
 		mi.mesh = (_st[key] as SurfaceTool).commit()
@@ -292,7 +308,7 @@ func _build_hall(c: Vector2i, root: Node3D) -> void:
 
 
 ## Коробка в меш клетки (и в её коллизию, если нужно).
-func _box(key: String, pos: Vector3, size: Vector3, collide := true) -> void:
+func _box(key: String, pos: Vector3, size: Vector3, collide := true, basis := Basis.IDENTITY) -> void:
 	if not _st.has(key):
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -302,27 +318,99 @@ func _box(key: String, pos: Vector3, size: Vector3, collide := true) -> void:
 		var bm := BoxMesh.new()
 		bm.size = size
 		_boxes[skey] = bm
-	(_st[key] as SurfaceTool).append_from(_boxes[skey], 0, Transform3D(Basis.IDENTITY, pos))
+	(_st[key] as SurfaceTool).append_from(_boxes[skey], 0, Transform3D(basis, pos))
 	if collide:
 		Geo.collider_box(_body, size, pos)
+
+
+## Железные рамы в проёмах. На главной ветке шпалы и рельсы образуют
+## непрерывную колею. Геометрия входит в общие меши клетки, без коллизий у ног.
+func _works(c: Vector2i, root: Node3D) -> void:
+	if HALL_KINDS.has(cells[c]["kind"]):
+		if c == goal:
+			_track(dir_world(rail_route[-2]-c)*3, Vector3.ZERO)
+		return
+	for d in [Vector2i.RIGHT,Vector2i.UP]:
+		if c + d not in cells[c]["links"]:
+			continue
+		var forward := dir_world(d)
+		var side := Vector3(-forward.z,0,forward.x)
+		var mid := forward * 2.77
+		for sign_side in [-1,1]:
+			var foot: Vector3 = mid + side * 1.423 * sign_side
+			_box("rust",foot + Vector3.UP*1.31,Vector3(.125,2.62,.125),false)
+			_box("rust",foot + Vector3.UP*.14,Vector3(.211,.28,.211),false)
+			_box("rust",foot - side*.206*sign_side + Vector3.UP*2.35,Vector3(.097,.72,.097),false,Basis(forward,-sign_side*PI/4))
+		_box("rust",mid + Vector3.UP*2.57,side.abs()*2.9+Vector3(.13,.135,.13),false)
+	# Старая проводка идёт и в тупики, колея — только к платформе.
+	for n in cells[c]["links"]:
+		var way := dir_world(n-c)
+		var cable_side := Vector3(absf(way.z),0,absf(way.x))
+		for j in 2:
+			var anchor: Vector3 = way*2.25 + cable_side*(1.396-.10*j) + Vector3.UP*(2.14-.11*j)
+			_box("wire",anchor,way.abs()*1.46+Vector3(.058,.058,.058),false)
+		_box("rust",way*2.15 + cable_side*1.369 + Vector3.UP*1.957,cable_side.abs()*.23 + Vector3(.055,.058,.055),false)
+	if not _rail_index.has(c):
+		return
+	var i: int = _rail_index[c]
+	var back := Vector3.LEFT if i == 0 else dir_world(rail_route[i-1]-c)
+	var ahead := dir_world(rail_route[i+1]-c)
+	if back == -ahead:
+		_track(back*3,ahead*3)
+	else:
+		# Четверть окружности между двумя прямыми. Ширина колеи неизменна в поворотах.
+		_track(back*3,back*1.55)
+		_track(ahead*1.55,ahead*3)
+		var pivot := (back+ahead)*1.55
+		var axis := back.cross(ahead)
+		var prev := back*1.55
+		for j in range(1,7):
+			var next := pivot - ahead.rotated(axis,-PI*j/12.0)*1.55
+			_track(prev,next,j%2==0,1.55,axis.y)
+			prev = next
+	if _recorders.has(c):
+		var recorder := preload("res://scripts/props/old_recorder.gd").new()
+		recorder.index = _recorders[c]
+		var side := Vector3(-ahead.z,0,ahead.x)
+		recorder.transform = Transform3D(Basis.looking_at(side), ahead*2.08 + side*1.488 + Vector3.UP*1.42)
+		root.add_child(recorder)
+
+
+func _track(a: Vector3, b: Vector3, sleepers := true, radius := 0.0, turn := 0.0) -> void:
+	var basis := Basis.looking_at(b-a)
+	var length := a.distance_to(b)
+	var mid := (a+b)*.5
+	for side in [-1,1]:
+		var at: Vector3 = mid + basis.x*.387*side
+		# На дуге внешний рельс длиннее. Стыки остаются закрыты на обоих поворотах.
+		var span: float = length if radius == 0 else length*(1.0-.387*side*turn/radius)
+		_box("iron", at + Vector3.UP*.041, Vector3(.065,.067,span+.022),false,basis)
+	if sleepers:
+		var count := maxi(1,roundi(length/.76))
+		for j in count:
+			_box("wood",a.lerp(b,(j+.5)/count),Vector3(1.31,.048,.162),false,basis)
 
 
 ## Мелочи: лампы, мусор, лужи, таблички.
 func _decorate(c: Vector2i, root: Node3D) -> void:
 	var kind: String = cells[c]["kind"]
 	var lamp := kind == "platform" or kind == "entry" or rng.randf() < 0.16
+	lamp = lamp or _recorders.has(c) or (_rail_index.has(c) and int(_rail_index[c]) % 5 == 0)
 	if lamp:
 		var l := OmniLight3D.new()
 		l.position = Vector3(0, (HALL_H if HALL_KINDS.has(kind) else H) - 0.4, 0)
 		l.light_color = Color(1.0, 0.62, 0.32)
-		l.light_energy = 0.7 if kind != "entry" else 1.1
+		l.light_energy = 1.05 if _rail_index.has(c) else .7
+		if _recorders.has(c):
+			l.light_color = Color("99dfcd")
+			l.light_energy = 1.48
 		l.omni_range = 7.0
 		l.shadow_enabled = false
 		l.add_to_group("fear_light")
 		l.add_to_group("cull_light")
 		root.add_child(l)
 		# Переноски от генератора: кабель протянут через пролом. Нет тока — в старой линии темно.
-		var bulb := Geo.sphere(root, l.position + Vector3(0, 0.15, 0), 0.07, ProcTex.emissive(Color(1.0, 0.65, 0.3), 2.0))
+		var bulb := Geo.sphere(root, l.position + Vector3(0, 0.15, 0), 0.07, ProcTex.emissive(l.light_color, 2.0))
 		var lamp_node := Node3D.new()
 		root.add_child(lamp_node)
 		l.reparent(lamp_node, false)

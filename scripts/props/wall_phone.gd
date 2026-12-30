@@ -6,7 +6,9 @@ extends StaticBody3D
 const MASHA := Color(0.95, 0.76, 0.8)
 
 var _calls: Array = []  # очередь звонков: [id озвучки или "", субтитр]
+var dispatcher: Dispatcher
 var _ringing := false
+var _conversation := 0.0
 var _ring_again := 0.0
 var _ring: AudioStreamPlayer3D
 var _voice: AudioStreamPlayer
@@ -22,7 +24,7 @@ func _ready() -> void:
 	_ring = AudioStreamPlayer3D.new()
 	_ring.stream = Sfx.phone(true)
 	_ring.unit_size = 6.0
-	_ring.volume_db = 4.0
+	_ring.volume_db = -5.0
 	add_child(_ring)
 	_voice = AudioStreamPlayer.new()
 	_voice.bus = "Voice"
@@ -32,10 +34,10 @@ func _ready() -> void:
 ## Начать звонить; calls — очередь разговоров, по одному на каждое снятие трубки.
 func ring(calls: Array) -> void:
 	var extra := _calls.filter(func(c): return c[0] == "m_eight")
-	stop()
 	_calls = calls.duplicate()
 	_calls.append_array(extra)
-	_start()
+	if not _ringing:
+		_start()
 
 
 ## Обычный сюжетный звонок всегда идёт первым и сохраняет задание.
@@ -54,6 +56,7 @@ func silence_for_door() -> void:
 
 
 func stop() -> void:
+	_conversation = 0.0
 	_ring_again = 0.0
 	_calls.clear()
 	_ringing = false
@@ -65,7 +68,27 @@ func is_ringing() -> bool:
 	return _ringing
 
 
+func busy() -> bool:
+	return _ringing or in_call()
+
+
+func in_call() -> bool:
+	return _conversation > 0.0 or _voice.playing
+
+
+# Ожидающий звонок можно отложить. Снятую трубку слушаем до конца.
+func defer_ring() -> void:
+	if _ringing:
+		_ring.stop()
+		_ringing = false
+		_ring_again = .45
+
+
 func _start() -> void:
+	if in_call() or (dispatcher and dispatcher.speaking):
+		_ring_again = .45
+		return
+	_ring_again = 0.0
 	_ringing = true
 	_ring.play()
 
@@ -76,6 +99,8 @@ func get_prompt(_player) -> String:
 
 func interact(_player) -> void:
 	if not _ringing:
+		if in_call() or _ring_again > 0:
+			return
 		Game.say_once("phone_dead", tr("Гудка нет. Линию отключили, говорят, ещё в двухтысячном."), Game.THOUGHT, 3.5)
 		return
 	_ringing = false
@@ -89,6 +114,7 @@ func interact(_player) -> void:
 	var duration := play_voice(call[0], float(call[2]) if call.size() > 2 else 1.0)
 	if duration == 0.0:
 		Game.play_ui(Sfx.whisper(), -10.0)
+	_conversation = (duration if duration > 0.0 else 2.5) + .35
 	var text := str(call[1])
 	Game.say(text, MASHA, maxf(duration, clampf(text.length() * 0.065, 6.0, 9.0)))
 	if Game.day == 6 and Game.line_cut and call[0] == "m_call":
@@ -114,6 +140,7 @@ func play_voice(id: String, pitch := 1.0) -> float:
 
 
 func _process(delta: float) -> void:
+	_conversation = maxf(0.0, _conversation - delta)
 	if _ring_again > 0.0:
 		_ring_again -= delta
 		if _ring_again <= 0.0 and not _calls.is_empty():

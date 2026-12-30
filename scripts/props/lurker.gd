@@ -2,7 +2,6 @@ class_name Lurker
 extends Node3D
 ## Паук-охотник: огромный, сидит на стене неподвижно — пока на него не упал луч фонаря.
 ## Тогда срывается и в два прыжка исчезает в темноте. Не кусается — пугает.
-## Модель: Huntsman Spider (без скелета) — потому и не ходит, а только замирает и срывается.
 
 const SIZE := 0.6
 const NOTICE := 0.2   # сколько секунд под лучом, прежде чем сорвётся
@@ -11,23 +10,22 @@ const RANGE := 9.0
 var player: Player
 var _lit := 0.0
 var _gone := false
-var _t := 0.0
-var _model: Node3D
+var _model := preload("res://scripts/props/spider_rig.gd").new(SIZE)
 
 
 func _ready() -> void:
 	add_to_group("day_objects")
-	_model = ExtModels.huntsman(self, SIZE)
-	_t = randf() * 10.0
+	add_child(_model)
+	_model.rotation.y = PI
 
 
 func _process(delta: float) -> void:
-	if _gone or player == null:
+	if player == null:
 		return
-	_t += delta
-	# Изредка подёргивает лапами — едва заметно.
-	_model.rotation.y = sin(_t * 0.7) * 0.03 + (0.06 if fmod(_t, 5.3) < 0.08 else 0.0)
 	var d := global_position.distance_to(player.camera.global_position)
+	_model.advance(delta,3.8 if _gone else 0.0,d)
+	if _gone:
+		return
 	if d < RANGE and player.is_lighting(global_position):
 		_lit += delta
 		if _lit > NOTICE:
@@ -38,7 +36,7 @@ func _process(delta: float) -> void:
 
 func _flee(d: float) -> void:
 	_gone = true
-	Game.play_at(Sfx.scuttle(), global_position, 2.0)
+	Game.play_at(Sfx.scuttle(), global_position, -5.0)
 	Game.add_fear(lerpf(14.0, 5.0, d / RANGE))
 	Game.say_once("lurker", tr("Паук размером с тарелку. Сидел на стене — всё это время, пока я шёл мимо."), Game.THOUGHT, 3.5)
 	# Рывок вверх по стене и вбок, потом пропадает.

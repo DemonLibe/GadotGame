@@ -113,6 +113,7 @@ var _lungs: AudioStreamPlayer
 var _breath_t := 0.0
 var _cover_light := OmniLight3D.new()
 var _crank_noise := 0.0
+var _crank_full := false
 var speed_mult := 1.0        # вода в штольне замедляет
 var climb_mult := 1.0        # в финале по лестнице лезут быстрее
 var _hideout: Hideout
@@ -225,7 +226,7 @@ func _ready() -> void:
 	_step_sound = _sound(ShiftScore.effect("boards0"), -14.0)
 	_click_sound = _sound(Sfx.click(), -6.0)
 	_rung_sound = _sound(Sfx.rung(), -12.0)
-	_crank_sound = _sound(Sfx.crank(), -9.0)
+	_crank_sound = _sound(Sfx.crank(), -13.0)
 	_lungs = _sound(ShiftScore.effect("exertion"), -17)
 	# Слабый свет индикатора на груди. Видно ноги у дверцы даже без электричества.
 	_cover_light.light_color = Color("71a79d")
@@ -250,7 +251,7 @@ func _build_models() -> void:
 	var fill := OmniLight3D.new()
 	fill.light_cull_mask = HAND_LAYER
 	fill.light_color = Color(1.0, 0.9, 0.75)
-	fill.light_energy = 0.6
+	fill.light_energy = 0.92
 	fill.omni_range = 1.2
 	fill.shadow_enabled = false
 	fill.position = Vector3(0.0, 0.15, 0.1)
@@ -278,7 +279,7 @@ func _build_models() -> void:
 	_muzzle.omni_range = 6.0
 	_muzzle.light_energy = 3.0
 	_muzzle.visible = false
-	_muzzle.position = Vector3(0, 0.02, -0.15)
+	_muzzle.position = Vector3(-.06,.094,-.093)
 	pistol.add_child(_muzzle)
 
 
@@ -313,7 +314,7 @@ func make_model(item: String) -> Node3D:
 		"pistol":
 			# Pistol (loafbrr_1, CC0): ствол вдоль модели по X — поворачиваем вперёд (-Z), почти точно в прицел,
 			# чтобы в руке он был виден сзади, вдоль ствола, а не боком.
-			Geo.model_fit(root, "res://models/items/pistol.glb", ProcTex.model_skin("res://models/items/pistol_albedo.png", Color(0.7, 0.7, 0.74), 0.4, 0.7), 0.19, Vector3(-0.06, -0.03, 0.04), Basis(Vector3.UP, PI / 2 + 0.06) * Basis(Vector3.RIGHT, 0.04))
+			Geo.model_fit(root, "res://models/items/pistol.glb", ProcTex.model_skin("res://models/items/pistol_albedo.png", Color(0.7, 0.7, 0.74), 0.4, 0.7), 0.212, Vector3(-0.06, -0.03, 0.029), Basis(Vector3.UP, PI / 2 + 0.06) * Basis(Vector3.RIGHT, 0.04))
 		"canister":
 			# Jerry can из Containers Pack (loafbrr_1, CC0).
 			Geo.model_fit(root, "res://models/items/jerrycan.glb", ProcTex.model_skin("res://models/items/jerrycan_albedo.png", Color(0.8, 0.7, 0.68), 0.5, 0.3), 0.26, Vector3(0, -0.13, 0))
@@ -519,6 +520,7 @@ func reset_for_day(pos: Vector3, yaw: float, start_battery: float) -> void:
 	keys = {}
 	air = AIR_MAX
 	cranking = false
+	_crank_full = false
 	_crank_seconds = 0.0
 	_crank_sound.stop()
 	speed_mult = 1.0
@@ -908,7 +910,7 @@ func _process(delta: float) -> void:
 		hud.set_battery(battery, flashlight_on)
 		hud.set_hotbar(selected, counts(), ammo)
 		hud.set_health(health / HEALTH_MAX)
-		hud.set_map_visible(held() == "map" and not input_locked)
+		hud.set_map_visible(held() == "map" and not input_locked and not cranking)
 		hud.set_stamina(stamina / STAMINA_MAX, _exhausted)
 		hud.set_air(air / AIR_MAX)
 		var st := ""
@@ -936,8 +938,15 @@ func _process(delta: float) -> void:
 
 ## Ручка динамо: пока крутишь — заряд растёт, а не тратится, но треск слышат все, кто рядом.
 func _update_crank(delta: float) -> void:
-	var want := Input.is_action_pressed("crank") and not input_locked and not climbing \
-		and (battery < 100.0 or Game.has_open_task("crank"))
+	# При включённом фонаре заряд сразу опускается ниже 100.
+	# Не дёргаем рукоятку и звук заново, пока не отпущена клавиша.
+	var pressed := Input.is_action_pressed("crank")
+	if not pressed:
+		_crank_full = false
+	elif battery >= 100.0 and not Game.has_open_task("crank"):
+		_crank_full = true
+	var want := pressed and not _crank_full and not input_locked and not climbing \
+		and riding == null and not pushing_cart() and not Input.is_action_pressed("interact")
 	if want != cranking:
 		cranking = want
 		if cranking:

@@ -29,6 +29,7 @@ var collapse_mode := false  # тоннель рушится: диспетчер 
 var _voice := ""
 var _closing := false
 var _last: Array = []
+var _wait_timer := Timer.new()
 var _static: AudioStreamPlayer
 var _speech: AudioStreamPlayer
 var speaking := false
@@ -36,6 +37,7 @@ var _token := 0
 var _story_briefing_token := -1
 var _shift_two_recording_heard := false
 var line_occupied := false
+var phone: WallPhone
 var _pending_report := false
 var lower: LowerLine  # в старой линии рация молчит
 var player: Node3D  # где обходчик: глубже RELAY_DEEP_Z без ретрансляторов связи нет
@@ -44,9 +46,11 @@ const RELAY_DEEP_Z := -150.0
 
 
 func _ready() -> void:
+	_wait_timer.one_shot = true
+	add_child(_wait_timer)
 	_static = AudioStreamPlayer.new()
 	_static.stream = Sfx.radio()
-	_static.volume_db = -10.0
+	_static.volume_db = -16.0
 	_static.bus = "Voice"
 	add_child(_static)
 	_speech = AudioStreamPlayer.new()
@@ -73,7 +77,8 @@ func _load_lines() -> void:
 ## ЛКМ с рацией в руке: доклад, если всё сделано, иначе — подсказка диспетчера.
 func tune() -> void:
 	channel = CHANNELS[(CHANNELS.find(channel) + 1) % CHANNELS.size()]
-	_static.play()
+	if not speaking and not (phone and phone.busy()):
+		_static.play()
 	Game.say(channel_label(), Game.SYSTEM, 2.4)
 
 
@@ -190,7 +195,7 @@ func briefing(day: int) -> void:
 ## Неожиданный вызов посреди смены. false — на этот день вызовов нет.
 func random_call(day: int) -> bool:
 	var calls: Array = _calls.get(str(day), [])
-	if _closing or line_occupied or calls.is_empty() or speaking:
+	if _closing or line_occupied or calls.is_empty() or speaking or (phone and phone.busy()):
 		return false
 	speak(calls.pick_random())
 	return true
@@ -216,13 +221,20 @@ func report_shift(day: int) -> void:
 		Game.write_foreign(tr("03:40. Подпись совпала. Голос тоже."))
 	Game.report("return")
 	var token := _token
+	await _wait_for_phone(token)
+	if token != _token:
+		return
 	await _say_line(_report_id, token)
-	await get_tree().create_timer(0.6, false).timeout
+	if token != _token:
+		return
+	await _delay(0.6)
 	if token != _token:
 		return
 	token += 1
 	await _transmit(closing_ids(day))
-	await get_tree().create_timer(1.5, false).timeout
+	if token != _token:
+		return
+	await _delay(1.5)
 	if token != _token:
 		return
 	_closing = false
@@ -258,10 +270,21 @@ func repeat_last() -> void:
 	speak(_last)
 
 
+# Одна передача на весь канал. При отмене освобождаем ожидающую
+# реплику сразу, даже когда сцена уходит до конца записи.
+func _delay(seconds: float) -> void:
+	_wait_timer.start(seconds)
+	await _wait_timer.timeout
+
+
 func stop() -> void:
 	speaking = false
 	_token += 1
 	_speech.stop()
+	_static.stop()
+	if not _wait_timer.is_stopped():
+		_wait_timer.stop()
+		_wait_timer.timeout.emit()
 	if _voice != "":
 		DisplayServer.tts_stop()
 
@@ -275,13 +298,24 @@ func speak(ids: Array) -> void:
 	await _transmit(ids)
 
 
+func _wait_for_phone(token: int) -> void:
+	if not phone:
+		return
+	phone.defer_ring()
+	while token == _token and phone.in_call():
+		await _delay(.1)
+
+
 func _transmit(ids: Array) -> void:
 	stop()
 	speaking = true
 	_last = ids
 	var token := _token
+	await _wait_for_phone(token)
+	if token != _token:
+		return
 	_static.play()
-	await get_tree().create_timer(0.35, false).timeout
+	await _delay(0.35)
 	if token != _token:
 		return
 	for id in ids:
@@ -319,7 +353,7 @@ func _say_line(id: String, token: int) -> void:
 		Game.say(tr("Запись, голос обходчика: ") + text, COLOR, duration)
 	else:
 		Game.say(tr("Диспетчер: ") + text, COLOR, duration)
-	await get_tree().create_timer(duration, false).timeout
+	await _delay(duration)
 	if is_recording and token == _token:
 		_shift_two_recording_heard = true
 

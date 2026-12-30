@@ -15,7 +15,8 @@ var _target := Vector3.ZERO
 var _wait := 0.0
 var _weave := 40.0
 var _webs_made := 0
-var _anim: AnimationPlayer
+var _model := preload("res://scripts/props/spider_rig.gd").new(.34)
+var _side := 0
 var _scan := 0.0
 var _alarm := 0.0       # чует существо — удирает
 var _flee_from := Vector3.ZERO
@@ -27,14 +28,10 @@ func _ready() -> void:
 	add_to_group("day_objects")
 	add_to_group("spiders")
 	global_position = Vector3(wall_x, floor_y + randf_range(0.6, 2.6), home_z)
-	# Модель: Low Poly Spider (Wciow, John.d.h; CC-BY-SA 3.0) с анимациями из Glest.
-	# Смотрит в +Z — разворачиваем.
-	var skin := ProcTex.flat(Color(0.09, 0.07, 0.06), 0.55)
-	skin.rim_enabled = true
-	skin.rim = 0.25
-	var model := Geo.model(self, "res://models/spider/spider.glb", skin, Vector3.ZERO, Basis(Vector3.UP, PI).scaled(Vector3.ONE * 0.26))
-	_anim = Geo.model_anim(model, ["Idle", "Walk"])
-	_anim.play("Idle")
+	add_child(_model)
+	if home_z < Level.TUN_Z0:
+		_side = -1 if normal.x > 0 else 1
+		_follow_wall()
 	# Невидимая «мишень» для луча взаимодействия (слой 2).
 	var area := Area3D.new()
 	area.collision_layer = 2
@@ -57,6 +54,16 @@ func get_prompt(_player) -> String:
 
 func _pick_target() -> void:
 	_target = Vector3(wall_x, floor_y + randf_range(0.4, 2.9), home_z + randf_range(-range_z, range_z))
+
+
+func _follow_wall() -> void:
+	if _side == 0:
+		return
+	# В тоннеле стена изогнута. Переносим лапы на свод при каждом шаге.
+	var at := global_position
+	at.x = Level.wall_x(_side,at.y,.019)
+	normal = Vector3(Level.TUN_CX-at.x,Level.TUBE_CY-at.y,0).normalized()
+	global_position = at
 
 
 func _orient(dir: Vector3) -> void:
@@ -108,14 +115,14 @@ func _process(delta: float) -> void:
 		var dir := signf(global_position.z - _flee_from.z)
 		if dir == 0.0:
 			dir = 1.0
-		_target = Vector3(wall_x, clampf(global_position.y + 0.3, floor_y + 0.4, floor_y + 2.9), global_position.z + dir * 2.0)
+		_target = Vector3(wall_x, clampf(global_position.y + 0.3, floor_y + 0.4, floor_y + 2.9), clampf(global_position.z + dir * 2.0,home_z-range_z,home_z+range_z))
 		_wait = 0.0
 		speed = _flee_speed
 	if player and player.is_burning() and player.global_position.distance_to(global_position) < 3.5:
 		var away := signf(global_position.z - player.global_position.z)
 		if away == 0.0:
 			away = 1.0
-		var z := clampf(global_position.z + away * 3.0, home_z - range_z * 2.0, home_z + range_z * 2.0)
+		var z := clampf(global_position.z + away * 3.0, home_z - range_z, home_z + range_z)
 		_target = Vector3(wall_x, global_position.y, z)
 		_wait = 0.0
 		speed = 1.6
@@ -126,22 +133,23 @@ func _process(delta: float) -> void:
 		_wait -= delta
 	else:
 		var to := _target - global_position
+		to.x = 0.0
 		var dist := to.length()
 		if dist < 0.05:
 			_wait = randf_range(1.5, 6.0)
 			_pick_target()
 		else:
 			global_position += to / dist * minf(speed * delta, dist)
+			_follow_wall()
 			_orient(to)
 			moving = true
-	if _anim.current_animation != "Attack":
-		_anim.play("Walk" if moving else "Idle", 0.15)
-		_anim.speed_scale = clampf(speed * 2.0, 1.0, 3.0) if moving else 1.0
+	var distance := player.global_position.distance_to(global_position) if player else 0.0
+	_model.advance(delta, speed if moving else 0.0, distance)
 
 	_weave -= delta
 	if _weave <= 0.0:
 		_weave = randf_range(45.0, 90.0)
 		if _webs_made < 2 and main:
 			_webs_made += 1
-			_anim.play("Attack", 0.1)  # выпускает нить
+			_model.strike()  # выпускает нить
 			main.spawn_small_web(global_position + normal * 0.5, 1.0)

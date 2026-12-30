@@ -10,7 +10,7 @@ const BITE_RANGE := 0.9
 const SIGHT_LIT := 14.0
 const SIGHT_DARK := 5.0
 const LOSE_TIME := 4.0
-const SCALE := 0.6
+const WINDUP := .21
 
 var player: Player
 var _unstuck := Unstuck.new()  # обход углов и колонн, чтобы не тёрся о стену
@@ -22,8 +22,8 @@ var _think := 0.0
 var _unseen := 0.0
 var _flee := 0.0
 var _goal := Vector3.ZERO
-var _anim: AnimationPlayer
-var _model: Node3D
+var _model := preload("res://scripts/props/spider_rig.gd").new(.91,true)
+var _windup := 0.0
 
 
 func _ready() -> void:
@@ -37,15 +37,7 @@ func _ready() -> void:
 	shape.shape = sphere
 	shape.position.y = 0.3
 	add_child(shape)
-	# Та же модель, что у пауков на стенах (Low Poly Spider, Wciow и John.d.h, CC-BY-SA 3.0), в два с лишним раза крупнее
-	# и с бурым отливом. Смотрит в +Z — разворачиваем.
-	var skin := ProcTex.flat(Color(0.16, 0.07, 0.05), 0.5)
-	skin.rim_enabled = true
-	skin.rim = 0.5
-	_model = Geo.model(self, "res://models/spider/spider.glb", skin, Vector3.ZERO, Basis(Vector3.UP, PI).scaled(Vector3.ONE * SCALE))
-	_anim = Geo.model_anim(_model, ["Idle", "Walk"])
-	_anim.play("Idle")
-	_anim.seek(randf())
+	add_child(_model)
 	Game.noise_made.connect(_on_noise)
 	_goal = global_position
 
@@ -62,7 +54,10 @@ func _on_noise(pos: Vector3, radius: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _dead or player == null or player.creatures_paused() or is_queued_for_deletion():
+	if _dead:
+		_model.advance(delta,0,0)
+		return
+	if player == null or player.creatures_paused() or is_queued_for_deletion():
 		return
 	if not is_on_floor():
 		velocity.y -= 12.0 * delta
@@ -75,12 +70,14 @@ func _physics_process(delta: float) -> void:
 	to_p.y = 0.0
 	var dist := to_p.length()
 	# Огонь: вплотную — сгорает, рядом — пятится.
-	if player.is_burning() and dist < 3.0:
+	if player.is_burning() and dist < 3.0 and absf(player.global_position.y-global_position.y)<1.5 \
+			and _clear(global_position+Vector3.UP*.2,player.camera.global_position):
+		_windup = 0.0
 		if dist < 1.6:
 			_die()
 			return
 		_flee = 1.5
-	var target := player.global_position if _chasing else _goal
+	var target := _goal
 	if level:
 		target = level.next_waypoint(global_position, target)
 	var s := SPEED if _chasing else SPEED * 0.4
@@ -92,7 +89,7 @@ func _physics_process(delta: float) -> void:
 	go.y = 0.0
 	var v := Vector3.ZERO
 	var stop := BITE_RANGE * 0.7 if _chasing and _flee <= 0.0 else 0.4
-	if go.length() > stop:
+	if go.length() > stop and _windup <= 0.0:
 		v = go.normalized() * s
 		look_at(global_position + go, Vector3.UP)
 	v = _unstuck.steer(v, delta)
@@ -100,18 +97,19 @@ func _physics_process(delta: float) -> void:
 	velocity.z = v.z
 	move_and_slide()
 	_unstuck.check(self, v, delta)
-	var moving := v.length() > 0.1
-	if _anim.current_animation != "Attack":
-		_anim.play("Walk" if moving else "Idle", 0.1)
-		_anim.speed_scale = clampf(v.length(), 1.0, 3.5) if moving else 1.0
-	if _chasing and _flee <= 0.0 and dist < BITE_RANGE and _cooldown <= 0.0 and not player.hiding \
-			and absf(player.global_position.y - global_position.y) < 1.5:
+	_model.advance(delta,v.length(),dist)
+	var in_range := _chasing and _flee <= 0.0 and not player.hiding and dist < BITE_RANGE \
+			and absf(player.global_position.y-global_position.y) < 1.5
+	if _windup > 0.0:
+		_windup = maxf(0.0,_windup-delta)
+		if _windup == 0.0 and in_range and _clear(global_position+Vector3.UP*.2,player.camera.global_position):
+			player.take_damage(DAMAGE)
+			Game.add_fear(6.0)
+	elif in_range and _cooldown <= 0.0 and _clear(global_position+Vector3.UP*.2,player.camera.global_position):
+		_windup = WINDUP
 		_cooldown = 1.1
-		_anim.speed_scale = 1.5
-		_anim.play("Attack", 0.05)
-		player.take_damage(DAMAGE)
-		Game.add_fear(6.0)
-		Game.play_at(Sfx.scuttle(), global_position, 0.0)
+		_model.strike()
+		Game.play_at(Sfx.scuttle(),global_position,-7.0)
 
 
 func _perceive() -> void:
@@ -125,12 +123,12 @@ func _perceive() -> void:
 		if not _chasing:
 			Game.play_at(Sfx.scuttle(), global_position, -2.0)
 		_chasing = true
+		_goal = player.global_position
 		_unseen = 0.0
 	elif _chasing:
 		_unseen += 0.25
 		if _unseen > LOSE_TIME:
 			_chasing = false
-			_goal = player.global_position
 
 
 func _clear(a: Vector3, b: Vector3) -> bool:
@@ -149,8 +147,7 @@ func _die() -> void:
 		return
 	_dead = true
 	collision_layer = 0
-	_anim.speed_scale = 1.0
-	_anim.play("Die", 0.05)
+	_model.die()
 	Game.play_at(Sfx.hiss(), global_position, -6.0)
 	var tw := create_tween()
 	tw.tween_interval(1.5)

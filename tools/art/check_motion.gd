@@ -66,6 +66,7 @@ func _run() -> void:
 	p.hands.pose(p,.3)
 	_check(not p.hands.left.visible and p.filters == 1, "Cancelled filter lost")
 	p._target = null
+	_tools(p)
 	var s = m.stalker
 	s.set_process(false)
 	s.hide_now()
@@ -158,3 +159,37 @@ func _litter(m) -> void:
 	print("Moved ",items.size()," props")
 	pile.clear()
 	_check(pile._bins.is_empty(),"Initial network retained")
+
+
+func _tools(p) -> void:
+	p.has_pistol = true
+	p.ammo = 2
+	p.hold("pistol")
+	p.hands.pose(p,.3)
+	var before: Vector3 = p._hand.position
+	var grip: Transform3D = p._hand.transform.affine_inverse() * p.hands.left.transform
+	_check(p.hands.left.visible and p.hands.right.visible, "Two-handed stance")
+	p.use_item()
+	p.hands.pose(p,.04)
+	_check(p.ammo == 1 and p._hand.position.z > before.z and p._hand.rotation.x > .1, "Recoil")
+	_check(grip.is_equal_approx(p._hand.transform.affine_inverse() * p.hands.left.transform), "Grip lost on recoil")
+	p.battery = 40
+	Input.action_press("crank")
+	var d = p.hands.dynamo
+	for i in 12:
+		p._update_crank(.05)
+		p.hands.pose(p,.05)
+		_check(d.visible and not p._hand.visible and d.handle().is_equal_approx(p.hands.left.position), "Hand missed crank pin")
+		_check(is_equal_approx(d.rotor.position.distance_to(d.rotor.transform*d._pin),d._pin.length()), "Crank radius")
+	_check(p.battery > 40 and absf(d.rotor.rotation.z) > .3, "Dynamo failed to charge")
+	p.battery = 100
+	p.flashlight_on = true
+	p._update_crank(.05)
+	p._update_battery(.05)
+	p._update_crank(.05)
+	_check(not p.cranking and p.battery < 100,"Full battery restarted crank")
+	Input.action_release("crank")
+	p._update_crank(.1)
+	p.hands.pose(p,.22)
+	_check(not d.visible and p._hand.visible and p.held()=="pistol", "Pistol not restored")
+	p.hold("")

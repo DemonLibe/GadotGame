@@ -84,7 +84,7 @@ func ring_now() -> void:
 
 func _strike() -> void:
 	var source := global_position + global_basis.z * .65
-	Game.play_at(Sfx.clank(), source, 3.0)
+	Game.play_at(Sfx.clank(), source, -3.0)
 	Game.make_noise(source, RADIUS)
 	_bulb.material_override = _lit
 	_hammer.rotation.z = .64

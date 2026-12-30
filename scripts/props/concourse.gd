@@ -9,7 +9,11 @@ const SPEED := 0.88
 const MINT := Color("a6f6d5")
 const GOLD := Color("ffd284")
 const WHITE := Color("fff4d2")
+const OPEN_SHIFT := 5
 var train: NightTrain
+var accessible := false
+var _shutter: StaticBody3D
+var _signal: MeshInstance3D
 var circuits := [true, true]
 var _lamps := [[], []]
 var _bulbs := [ProcTex.emissive(WHITE), ProcTex.emissive(MINT)]
@@ -56,7 +60,11 @@ func setup(level: Level) -> void:
 	reset()
 
 
-func reset() -> void:
+func reset(day := Game.day) -> void:
+	accessible = day >= OPEN_SHIFT
+	_shutter.visible = not accessible
+	_shutter.collision_layer = 0 if accessible else 1
+	_signal.material_override = ProcTex.emissive(MINT if accessible else Color("ea4a2d"), 2.4)
 	reverse_left = 0.0
 	train.reset()
 	set_lights(0, true)
@@ -94,6 +102,23 @@ func _sign(at: Vector3, caption: String, width: float, height: float, angle := 1
 	Geo.fit_label(label, width * 0.9)
 
 
+func _entrance() -> void:
+	_shutter = StaticBody3D.new()
+	_shutter.position = Vector3(0, 0, -29.91)
+	add_child(_shutter)
+	Geo.collider_box(_shutter, Vector3(2.42, 2.68, .15), Vector3.UP * 1.34)
+	Geo.box(_shutter, Vector3.UP * 1.34, Vector3(2.4, 2.68, .1), _green, false)
+	for i in 16:
+		Geo.box(_shutter, Vector3(0, .08 + .163 * i, -.055), Vector3(2.39, .03, .038), _dark, false)
+	for side in [-1, 1]:
+		Geo.box(self, Vector3(side * 1.19, 1.33, -29.99), Vector3(.075, 2.66, .16), _brass, false)
+	var plate := Geo.box(_shutter, Vector3(0, 1.52, -.093), Vector3(1.34, .48, .045), _dark, false)
+	var notice := Geo.label(plate, Vector3(0, 0, -.025), tr("ПУТЬ 02 · ЗАКРЫТО\nВХОД ПО ЗЕЛЁНОМУ СИГНАЛУ"), 180, 52, GOLD, false, .0029)
+	notice.font = HudWidgets.oswald(600)
+	Geo.fit_label(notice, 1.23)
+	_signal = Geo.sphere(self, Vector3(0, 2.72, -30.08), .082, _dark)
+
+
 func _hall() -> void:
 	# Северная стена примыкает к существующей станции. Ось прохода совпадает с лестницей.
 	var tile := _level.m_tiles
@@ -117,6 +142,7 @@ func _hall() -> void:
 	_sign(Vector3(0, 3.07, -29.62), tr("08     К ЛЕСТНИЦЕ"), 2.78, 0.49, 0)
 	_sign(Vector3(0, 3.08, -30.08), tr("ВЕСТИБЮЛЬ     ↓"), 2.47, 0.48, 180, GOLD)
 	_lamp(Vector3(0, 2.55, -30.86), GOLD, 0.78, 4.5)
+	_entrance()
 	# Два ряда турникетов. Центральный проход всегда открыт.
 	for s in [-1, 1]:
 		for i in 2:

@@ -198,6 +198,7 @@ func _run() -> void:
 	blind.queue_free()
 	await process_frame
 	await _pair(m, g)
+	await _spiders(m)
 	m.queue_free()
 	await process_frame
 	print("HUNT FAILED" if failed else "HUNT OK")
@@ -243,3 +244,26 @@ func _pair(m, game) -> void:
 	var sound: Vector3 = p.position + Vector3.RIGHT * .65
 	game.make_noise(sound, 10.0)
 	_check(bug._goal.is_equal_approx(sound), "Noise redirects the crawler")
+
+
+func _spiders(m) -> void:
+	var p = m.player
+	p.position = Vector3(1.2,-14.98,-68)
+	p.health = 100
+	var b = m.spawn_biter(p.position + Vector3.FORWARD*.73)
+	await create_timer(.1).timeout
+	_check(b._windup > 0 and p.health == 100, "Spider telegraphs bite")
+	p.position += Vector3.BACK
+	await create_timer(.2).timeout
+	_check(p.health == 100, "Spider bite can miss")
+	b.hit()
+	await create_timer(.51).timeout
+	_check(b._model._fold > .98 and not b.collision_layer, "Spider curl")
+	var wall = m.add_runner_spider(-68,true)
+	wall._target.y = -12.65
+	wall._target.z = -69.6
+	wall._wait = 0
+	await create_timer(.62).timeout
+	var xy := Vector2(wall.position.x-m.level.TUN_CX,wall.position.y-m.level.TUBE_CY)
+	_check(absf(xy.length()-m.level.TUBE_R)<.03, "Spider detached from tunnel")
+	_check(wall._model._bones.instance_count == 36 and wall._model._step > 0, "Leg motion")

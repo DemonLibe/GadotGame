@@ -108,6 +108,16 @@ func _run() -> void:
 	await create_timer(5.5).timeout
 	var lower = main.level.lower
 	var route = lower._path(lower.ENTRY, lower.goal)
+	_check(route == lower.rail_route, "Колея ушла с пути до платформы")
+	var posts := get_nodes_in_group("old_recorders")
+	_check(posts.size() == 3, "Пропали самописцы")
+	for post in posts:
+		var cell = lower.cell_of(post.global_position)
+		_check(route.has(cell) and not lower.locked.has(cell), "Самописец в запертой комнате")
+		var n: int = game.diary.size()
+		post.interact(player)
+		post.interact(player)
+		_check(post.printed and game.diary.size() == n+1, "Запись исчезла или продублировалась")
 	_check(route.size() > 2 and lower.known_way_back(lower.goal).is_empty(), "Раскрыт неизвестный путь")
 	for cell in route:
 		lower.visit(lower.center(cell))

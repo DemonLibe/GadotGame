@@ -100,7 +100,9 @@ func _update_duty(delta: float) -> void:
 			_phone_rang = true
 			var at := Vector3(Level.SHAFT_X + 3.45, Level.ROOM_Y + 1.45, Level.SHAFT_Z + 0.9)
 			for i in 4:
-				main.after_in_shift(2.2 * i, func(): Game.play_at(Sfx.phone(), at, 8.0))
+				main.after_in_shift(2.2 * i, func():
+					if not main.dispatcher.speaking and not main.phone.busy():
+						Game.play_at(Sfx.phone(), at, 3.0))
 			Game.say_once("phone_above_%d" % d, tr("Наверху звонит телефон. Я уже на лестнице. Линия мёртвая. Он звонит."), Game.THOUGHT, 4.5)
 		return
 	_duty_t += delta

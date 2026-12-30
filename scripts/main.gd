@@ -250,6 +250,8 @@ func _ready() -> void:
 	dispatcher.player = player
 	dispatcher.lower = level.lower
 	radio.dispatcher = dispatcher
+	dispatcher.phone = phone
+	phone.dispatcher = dispatcher
 	dispatcher.shift_closed.connect(end_day)
 	dispatcher.collapse_reported.connect(func(): _reported = true)
 	Game.seal_requested.connect(_ending_seal)
@@ -1054,7 +1056,7 @@ func start_day(d: int, retry := false) -> void:
 	surveillance.reset()
 	siding.reset()
 	post.shift(d)
-	concourse.reset()
+	concourse.reset(d)
 	var resume := retry or (_net_fresh and Game.active_run)
 	if d != Game.LAST_DAY or not resume:
 		Game.lift_floor = 0
@@ -1289,9 +1291,17 @@ func _setup_lower(d: int, retry: bool) -> void:
 			_lower_pickup("ammo", 3, lower.floor_spot(lower.random_cell(3)))
 	for i in LOWER_RELICS[d]:
 		var c := lower.random_cell(2, false)
+		# Две из прежних находок оставлены у колеи, остальные требуют поиска.
+		if i < 2:
+			c = lower.rail_route[(i+1)*lower.rail_route.size()/3]
 		var r: Array = RELICS.pick_random()
 		var deep := float(lower.cells[c]["dist"]) / maxf(1.0, float(lower.cells[lower.goal]["dist"]))
-		_lower_pickup("relic", int(round(float(r[1]) * (0.7 + 0.8 * deep) / 5.0)) * 5, lower.floor_spot(c), r[0], "relic%d" % i)
+		var at := lower.floor_spot(c)
+		if i < 2:
+			var next: Vector2i = lower.rail_route[(i+1)*lower.rail_route.size()/3 + 1]
+			var forward := LowerLine.dir_world(next-c)
+			at = lower.center(c) + forward*1.75 + Vector3(-forward.z,.06,forward.x)*.84
+		_lower_pickup("relic", int(round(float(r[1]) * (0.7 + 0.8 * deep) / 5.0)) * 5, at, r[0], "relic%d" % i)
 	for kind in ["bolts"]:
 		_lower_pickup(kind, 3, lower.floor_spot(lower.random_cell(2)), "", "free_" + kind)
 	if not _lost.is_empty():

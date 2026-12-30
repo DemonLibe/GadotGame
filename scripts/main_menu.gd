@@ -8,6 +8,7 @@ const TUBE_R := 2.1
 const TUBE_CY := 1.2
 
 var menu: Menu
+var _theme := AudioStreamPlayer.new()
 var _camera: Camera3D
 var _lamps: Array[Dictionary] = []
 var _figure: Node3D
@@ -22,8 +23,13 @@ func _ready() -> void:
 	if not Main.debug_flag("nofx"):
 		Main.add_postfx(self)
 
-	add_child(Ambience.new())  # гул, сквозняк и редкий далёкий стон
-	add_child(ShiftScore.new())
+	# В меню только «Четвёртый стук». Микшер погони нужен лишь в игре.
+	_theme.stream = preload("res://sounds/shift/night0.ogg")
+	_theme.bus = "Music"
+	_theme.volume_db = -26.0
+	add_child(_theme)
+	_theme.play()
+	create_tween().tween_property(_theme, "volume_db", -3.0, .65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 	menu = Menu.new()
 	add_child(menu)
@@ -60,6 +66,10 @@ func _leave() -> void:
 	RenderingServer.set_default_clear_color(Color.BLACK)
 	Main._quit_after_audio(get_tree(), 0)
 	queue_free()
+
+
+func _exit_tree() -> void:
+	_theme.stop()
 
 
 func _on_new_game() -> void:
@@ -265,6 +275,11 @@ func _smoke_test() -> void:
 	Settings.persist = false
 	menu.open_settings()
 	await get_tree().process_frame
+	if not _theme.playing or _theme.bus != &"Music" or not _theme.stream.loop:
+		print("SMOKE FAIL: музыка главного меню")
+		get_tree().quit(1)
+		return
+	print("SMOKE menu: музыка OK")
 	var fov := float(Settings.get_value("fov"))
 	Settings.set_value("fov", fov + 5.0)
 	var ok := is_equal_approx(_camera.fov, fov + 5.0)

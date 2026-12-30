@@ -3701,3 +3701,45 @@ msgstr "I’ll be Dad."
 
 msgid "S — вниз   W — вверх   Shift — быстрее"
 msgstr "S — down   W — up   Shift — faster"
+
+msgid "ПУТЬ 02 · ЗАКРЫТО\nВХОД ПО ЗЕЛЁНОМУ СИГНАЛУ"
+msgstr "TRACK 02 · CLOSED\nENTER ON GREEN ONLY"
+
+msgid "A / D  КАМЕРЫ      F  СВЕТ      E / ESC  ВЫХОД"
+msgstr "A / D  CAMERAS      F  LIGHTS      E / ESC  EXIT"
+
+msgid "●  05  /  АРХИВ · ДВЕРЬ № 48"
+msgstr "●  05  /  ARCHIVE · DOOR 48"
+
+msgid "ЗАПИСЬ НЕ ИЗ СЕТИ СТАНЦИИ"
+msgstr "RECORDING FROM OUTSIDE THE STATION NETWORK"
+
+msgid "     /     ПУТЬ 02 ЗАКРЫТ"
+msgstr "     /     TRACK 02 CLOSED"
+
+msgid "ПОСТ  %02d"
+msgstr "POST  %02d"
+
+msgid "E — перечитать ленту"
+msgstr "E — read the tape again"
+
+msgid "E — протянуть ленту самописца"
+msgstr "E — advance the recorder tape"
+
+msgid "01 · Снял с линии последний вагон. За стеной всё ещё щёлкает счётчик осей."
+msgstr "01 · Took the last car off the line. The axle counter is still clicking behind the wall."
+
+msgid "02 · Из вагона вышли двое. Я узнал свою куртку. Девочка держала его за рукав."
+msgstr "02 · Two got off. I recognised my jacket. The girl was holding on to his sleeve."
+
+msgid "03 · Дверь открыли изнутри. Оба вышли на поверхность."
+msgstr "03 · The door opened from inside. Both of them made it to the surface."
+
+msgid "03 · Девочка ждала у двери до утра. Обратно ушёл один."
+msgstr "03 · The girl waited by the door until morning. Only one came back."
+
+msgid "03 · Она велела передать отцу. Если услышишь четвёртый стук с этой стороны, не отвечай."
+msgstr "03 · She left a message for her father. If the fourth knock comes from this side, don't answer."
+
+msgid "Пост 08 · На пульте появилась запись 05. Время совпадает со стуком у двери № 48."
+msgstr "Post 08 · Recording 05 appeared on the console. The timestamp matches the knock at door 48."
