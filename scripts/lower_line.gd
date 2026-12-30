@@ -48,6 +48,7 @@ var _m := {}                   # материалы
 var _boxes := {}               # кеш BoxMesh по размеру
 var _st := {}                  # ключ материала → SurfaceTool текущей клетки
 var _body: StaticBody3D
+var _walls := Geo.Occlusion.new()
 var _known_tree := {}  # обратный маршрут только через открытые на карте клетки
 var _path_trees := {}          # исходная клетка → предшественники в обходе в ширину
 var rail_route: Array[Vector2i] = []
@@ -64,10 +65,10 @@ func _materials() -> void:
 	_m["brick_hall"] = ProcTex.kit("brick_moss", ProcTex.BRICK_TINT) if ProcTex._kit_ok("brick_moss") else _m["brick"]
 	_m["floor"] = ProcTex.kit("dirt_floor", Color(0.8, 0.78, 0.75)) if ProcTex._kit_ok("dirt_floor") else ProcTex.concrete(Color(0.26, 0.24, 0.22), 0.5)
 	_m["ceiling"] = ProcTex.kit("brick_soot", Color(0.8, 0.76, 0.72)) if ProcTex._kit_ok("brick_soot") else _m["brick"]
-	_m["stone"] = ProcTex.kit("tile_white") if ProcTex._kit_ok("tile_white") else ProcTex.granite()
-	_m["rust"] = ProcTex.flat(Color(0.33, 0.19, 0.11), 0.85, 0.4)
-	_m["iron"] = ProcTex.flat(Color("817c6c"), .42, .65)
-	_m["wood"] = ProcTex.paint(Color("47362d"), "sleepers")
+	_m["stone"] = ProcTex.granite()
+	_m["rust"] = ProcTex.kit("rust_metal", Color("bd997d"))
+	_m["iron"] = ProcTex.kit("cast_iron")
+	_m["wood"] = ProcTex.kit("wood", Color("937d70"))
 	_m["wire"] = ProcTex.flat(Color("232729"), .53, .24)
 
 
@@ -92,6 +93,7 @@ func generate(seed_value: int, size: int) -> void:
 	for c in cells:
 		_build_cell(c)
 	_build_passage()
+	_walls.bake(self)
 
 
 ## Ход от пролома в тоннеле до входной клетки.
@@ -111,6 +113,7 @@ func _build_passage() -> void:
 	for part in parts:
 		Geo.box(root, part[0], part[1], _m[part[2]], false)
 		Geo.collider_box(body, part[1], part[0])
+		_walls.slab(part[0], part[1])
 	# Осыпь у пролома.
 	for i in 6:
 		var b := Geo.box(root, Vector3(PASS_X0 + rng.randf_range(0.3, 2.0), Y + 0.08, BREACH_Z + rng.randf_range(-1.1, 1.1)), Vector3(0.28, 0.13, 0.14), _m["brick"], false)
@@ -321,6 +324,8 @@ func _box(key: String, pos: Vector3, size: Vector3, collide := true, basis := Ba
 	(_st[key] as SurfaceTool).append_from(_boxes[skey], 0, Transform3D(basis, pos))
 	if collide:
 		Geo.collider_box(_body, size, pos)
+		if size.y >= H and (size.x >= 1.0 or size.z >= 1.0):
+			_walls.slab(_body.get_parent().position + pos, size)
 
 
 ## Железные рамы в проёмах. На главной ветке шпалы и рельсы образуют

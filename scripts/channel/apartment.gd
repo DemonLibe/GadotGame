@@ -8,7 +8,7 @@ var divider := Node3D.new()
 var bed: MeshInstance3D
 var empty_bed: MeshInstance3D
 var _timber := ProcTex.kit("wood", Color("b08568"))
-var _paper := ProcTex.kit("paint_wall", Color("d6bd93"))
+var _paper := ProcTex.wallpaper()
 var _dark := ProcTex.flat(Color("271c19"))
 var _time := 0.0
 
@@ -16,7 +16,7 @@ var _time := 0.0
 func _ready() -> void:
 	var floor_mat := ProcTex.kit("wood_planks_dark")
 	Geo.box(self, Vector3(0, -0.13, 0), Vector3(7, 0.26, 10), floor_mat)
-	Geo.box(self, Vector3(0, 3.04, 0), Vector3(7, 0.2, 10), _paper)
+	Geo.box(self, Vector3(0, 3.04, 0), Vector3(7, 0.2, 10), ProcTex.paint(Color("d4cbb9"), "ceiling_plaster"))
 	for s in [-1, 1]:
 		Geo.box(self, Vector3(3.55 * s, 1.5, 0), Vector3(0.1, 3, 10), _paper)
 		Geo.box(self, Vector3(0, 1.5, 5.05 * s), Vector3(7.2, 3, 0.1), _paper)

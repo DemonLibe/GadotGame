@@ -115,6 +115,7 @@ const WINDOW_BASE := 0.86
 var _window_glass: ShaderMaterial
 var _window_light: OmniLight3D
 var _lightning := 12.0
+var _walls := Geo.Occlusion.new()
 
 
 func build() -> void:
@@ -139,6 +140,7 @@ func build() -> void:
 	_build_room()
 	_build_shaft()
 	_build_station()
+	_walls.bake(self)
 	_static_lamps = lamps.size()
 	lower = LowerLine.new()
 	add_child(lower)
@@ -181,6 +183,7 @@ func generate_network(seed_value: int, last_shift := false) -> void:
 	_build_grate()
 	_build_nest_decor()
 	_build_breach()
+	_walls.bake(net)
 	_into = self
 	_assign_story_rooms()
 
@@ -441,8 +444,8 @@ const LIGHT_CULL_DISTANCE := 32.0
 var _cam_pos := Vector3.ZERO
 
 
-func _near_camera(p: Vector3) -> bool:
-	return p.distance_squared_to(_cam_pos) < LIGHT_CULL_DISTANCE * LIGHT_CULL_DISTANCE
+func _near_camera(p: Vector3, radius := LIGHT_CULL_DISTANCE) -> bool:
+	return p.distance_squared_to(_cam_pos) < radius * radius
 
 
 func _update_extra_lights() -> void:
@@ -450,7 +453,9 @@ func _update_extra_lights() -> void:
 	for n in get_tree().get_nodes_in_group("cull_light"):
 		var l := n as Light3D
 		if l:
-			var nearby := _near_camera(l.global_position)
+			# Мелкие источники не должны вытеснять свет рядом с игроком.
+			var small := l is OmniLight3D and (l as OmniLight3D).omni_range <= 7.5
+			var nearby := _near_camera(l.global_position, 22.0 if small else LIGHT_CULL_DISTANCE)
 			if l.visible != nearby:
 				l.visible = nearby
 
@@ -749,6 +754,11 @@ func set_breach(open: bool) -> void:
 
 # --- Комната с люком ---------------------------------------------------------
 
+func _slab(pos: Vector3, size: Vector3, material: Material) -> void:
+	Geo.box(_into, pos, size, material)
+	_walls.slab(pos, size)
+
+
 func _build_room() -> void:
 	# Дежурка обходчика: линолеум, крашеные стены, окно с дождём, люк в ограждении посередине.
 	var y := ROOM_Y
@@ -765,10 +775,10 @@ func _build_room() -> void:
 	var dark := ProcTex.flat(Color(0.12, 0.1, 0.09), 0.8)
 	var wood := ProcTex.flat(Color(0.32, 0.2, 0.12), 0.75)
 	# Пол с отверстием люка.
-	Geo.box(_into, Vector3(SHAFT_X, y - 0.15, (z0 + hz0) / 2), Vector3(7.6, 0.3, hz0 - z0), lino)
-	Geo.box(_into, Vector3(SHAFT_X, y - 0.15, (hz1 + z1) / 2), Vector3(7.6, 0.3, z1 - hz1), lino)
-	Geo.box(_into, Vector3((x0 - 0.3 + hx0) / 2, y - 0.15, SHAFT_Z), Vector3(hx0 - x0 + 0.3, 0.3, SHAFT_HALF * 2), lino)
-	Geo.box(_into, Vector3((hx1 + x1 + 0.3) / 2, y - 0.15, SHAFT_Z), Vector3(x1 + 0.3 - hx1, 0.3, SHAFT_HALF * 2), lino)
+	_slab(Vector3(SHAFT_X, y - 0.15, (z0 + hz0) / 2), Vector3(7.6, 0.3, hz0 - z0), lino)
+	_slab(Vector3(SHAFT_X, y - 0.15, (hz1 + z1) / 2), Vector3(7.6, 0.3, z1 - hz1), lino)
+	_slab(Vector3((x0 - 0.3 + hx0) / 2, y - 0.15, SHAFT_Z), Vector3(hx0 - x0 + 0.3, 0.3, SHAFT_HALF * 2), lino)
+	_slab(Vector3((hx1 + x1 + 0.3) / 2, y - 0.15, SHAFT_Z), Vector3(x1 + 0.3 - hx1, 0.3, SHAFT_HALF * 2), lino)
 	# Предупреждающая разметка вокруг люка.
 	var hazard := ProcTex.hazard()
 	Geo.box(_into, Vector3(SHAFT_X, y + 0.004, hz0 - 0.1), Vector3(2.2, 0.008, 0.2), hazard, false)
@@ -788,7 +798,7 @@ func _build_room() -> void:
 		Geo.solid(_into, Vector3(float(cx), y + 0.5, SHAFT_Z), Vector3(0.1, 1.0, 2.1))
 	# Стены: внизу тёмно-зелёная краска, сверху побелка, между ними — полоса.
 	var green := ProcTex.paint(Color(0.17, 0.34, 0.33), "paint_green")
-	var white := ProcTex.kit("paint_wall", Color(0.82, 0.795, 0.68))
+	var white := ProcTex.paint(Color("d2cbae"), "duty_plaster")
 	var stripe := ProcTex.flat(Color(0.60, 0.38, 0.16), 0.57, 0.19)
 	for w in [[Vector3(x0 - 0.15, 0, SHAFT_Z), Vector3(0.3, 0, 7.6), Vector3(0.02, 0, 0)],
 			[Vector3(x1 + 0.15, 0, SHAFT_Z), Vector3(0.3, 0, 7.6), Vector3(-0.02, 0, 0)],
@@ -797,6 +807,7 @@ func _build_room() -> void:
 		var p: Vector3 = w[0]
 		var sz: Vector3 = w[1]
 		var inward: Vector3 = w[2]
+		_walls.slab(p + Vector3.UP * (y + h * 0.5), sz + Vector3.UP * h)
 		Geo.box(_into, Vector3(p.x, y + 0.7, p.z), Vector3(sz.x, 1.4, sz.z), green)
 		Geo.box(_into, Vector3(p.x, y + 2.2, p.z), Vector3(sz.x, 1.6, sz.z), white, false)
 		Geo.box(_into, Vector3(p.x, y + 1.4, p.z) + inward, Vector3(maxf(sz.x, 0.3), 0.04, maxf(sz.z, 0.3)), stripe, false)
@@ -911,10 +922,10 @@ func _build_shaft() -> void:
 		var y2 := minf(y + 12.0, top)
 		var cy := (y + y2) / 2.0
 		var h := y2 - y
-		Geo.box(_into, Vector3(SHAFT_X, cy, SHAFT_Z - SHAFT_HALF - 0.15), Vector3(w + 0.6, h, 0.3), m_concrete)
-		Geo.box(_into, Vector3(SHAFT_X, cy, SHAFT_Z + SHAFT_HALF + 0.15), Vector3(w + 0.6, h, 0.3), m_concrete)
-		Geo.box(_into, Vector3(SHAFT_X - SHAFT_HALF - 0.15, cy, SHAFT_Z), Vector3(0.3, h, w), m_concrete)
-		Geo.box(_into, Vector3(SHAFT_X + SHAFT_HALF + 0.15, cy, SHAFT_Z), Vector3(0.3, h, w), m_concrete)
+		_slab(Vector3(SHAFT_X, cy, SHAFT_Z - SHAFT_HALF - 0.15), Vector3(w + 0.6, h, 0.3), m_concrete)
+		_slab(Vector3(SHAFT_X, cy, SHAFT_Z + SHAFT_HALF + 0.15), Vector3(w + 0.6, h, 0.3), m_concrete)
+		_slab(Vector3(SHAFT_X - SHAFT_HALF - 0.15, cy, SHAFT_Z), Vector3(0.3, h, w), m_concrete)
+		_slab(Vector3(SHAFT_X + SHAFT_HALF + 0.15, cy, SHAFT_Z), Vector3(0.3, h, w), m_concrete)
 		y = y2
 	# Редкие лампы: часть разбита — между ними полная темнота.
 	var i := 0
@@ -942,22 +953,23 @@ func _build_station() -> void:
 		var wet := ShaderMaterial.new()
 		wet.shader = preload("res://scripts/props/station_floor.gdshader")
 		wet.set_shader_parameter("stone",stone.albedo_texture)
+		wet.set_shader_parameter("tile_scale", stone.uv1_scale.x)
 		wet.set_shader_parameter("relief",stone.normal_texture)
 		paving = wet
-	Geo.box(_into, Vector3(0, y - 0.15, cz), Vector3(6.6, 0.3, 20.0), paving)
+	_slab(Vector3(0, y - 0.15, cz), Vector3(6.6, 0.3, 20.0), paving)
 	# Потолок с проёмом шахты.
 	var top := y + h + 0.15
 	var hz0 := SHAFT_Z - SHAFT_HALF
 	var hz1 := SHAFT_Z + SHAFT_HALF
-	Geo.box(_into, Vector3(0, top, (-50.0 + hz0) / 2), Vector3(6.6, 0.3, hz0 + 50.0), m_concrete)
-	Geo.box(_into, Vector3(0, top, (hz1 - 30.0) / 2), Vector3(6.6, 0.3, -30.0 - hz1), m_concrete)
-	Geo.box(_into, Vector3((-3.3 + SHAFT_X - SHAFT_HALF) / 2, top, SHAFT_Z), Vector3(SHAFT_X - SHAFT_HALF + 3.3, 0.3, SHAFT_HALF * 2), m_concrete)
-	Geo.box(_into, Vector3((SHAFT_X + SHAFT_HALF + 3.3) / 2, top, SHAFT_Z), Vector3(3.3 - SHAFT_X - SHAFT_HALF, 0.3, SHAFT_HALF * 2), m_concrete)
+	_slab(Vector3(0, top, (-50.0 + hz0) / 2), Vector3(6.6, 0.3, hz0 + 50.0), m_concrete)
+	_slab(Vector3(0, top, (hz1 - 30.0) / 2), Vector3(6.6, 0.3, -30.0 - hz1), m_concrete)
+	_slab(Vector3((-3.3 + SHAFT_X - SHAFT_HALF) / 2, top, SHAFT_Z), Vector3(SHAFT_X - SHAFT_HALF + 3.3, 0.3, SHAFT_HALF * 2), m_concrete)
+	_slab(Vector3((SHAFT_X + SHAFT_HALF + 3.3) / 2, top, SHAFT_Z), Vector3(3.3 - SHAFT_X - SHAFT_HALF, 0.3, SHAFT_HALF * 2), m_concrete)
 	# Стены в кафеле.
-	Geo.box(_into, Vector3(-3.15, y + h / 2, cz), Vector3(0.3, h, 20.6), m_tiles)
-	Geo.box(_into, Vector3(3.15, y + h / 2, cz), Vector3(0.3, h, 20.6), m_tiles)
+	_slab(Vector3(-3.15, y + h / 2, cz), Vector3(0.3, h, 20.6), m_tiles)
+	_slab(Vector3(3.15, y + h / 2, cz), Vector3(0.3, h, 20.6), m_tiles)
 	# Боковые части торца собраны в вестибюле. Свободный проём 2,4 × 2,65 м.
-	Geo.box(_into, Vector3(SHAFT_X, y + 3.325, -29.85), Vector3(2.4, 1.35, 0.3), m_tiles)
+	_slab(Vector3(SHAFT_X, y + 3.325, -29.85), Vector3(2.4, 1.35, 0.3), m_tiles)
 	# Торец с круглым порталом тоннеля.
 	var portal := MeshInstance3D.new()
 	portal.mesh = Geo.portal_mesh(TUBE_R, Rect2(-3.0 - TUN_CX, y - TUBE_CY, 6.0, h), 48)
@@ -1061,6 +1073,10 @@ func _build_main_tunnel() -> void:
 func _tube_piece(parent: Node3D, s0: float, s1: float, lowered := 0.0) -> void:
 	var length := s1 - s0
 	var mid := -(s0 + s1) / 2.0
+	# Только прямые отрезки. На развилках и у пролома стенка прерывается.
+	for side in [-1.0, 1.0]:
+		var plane := Vector3(side * TUBE_R, TUBE_CY - FLOOR_Y, mid)
+		_walls.panel(parent.transform * plane, parent.basis.z * (length * .5), Vector3.UP * TUBE_R)
 	# Сетка трубы — из кеша по длине и сдвигу текстуры (кусков в сети сотни, большинство одинаковые).
 	var frac := fposmod(s0, 1.0)
 	var key := "%.2f/%.2f" % [length, frac]

@@ -2646,11 +2646,17 @@ uniform float grain = 0.035;
 uniform float aberration = 0.35;
 uniform float brightness = 1.0;
 void fragment() {
-	// Лёгкое понижение разрешения: соседние пиксели усредняются, без узора-сетки.
-	vec2 px = SCREEN_PIXEL_SIZE * pixel_size;
-	vec2 uv = (floor(SCREEN_UV / px) + 0.5) * px;
-	vec2 off = vec2(aberration * px.x, 0.0) * (length(SCREEN_UV - 0.5) * 2.0);
-	vec3 c = vec3(texture(screen_tex, uv + off).r, texture(screen_tex, uv).g, texture(screen_tex, uv - off).b) * brightness;
+	// На высоких настройках читаем исходный кадр без пикселизации и сдвига каналов.
+	vec3 c;
+	if (pixel_size > 1.0) {
+		vec2 px = SCREEN_PIXEL_SIZE * pixel_size;
+		vec2 uv = (floor(SCREEN_UV / px) + 0.5) * px;
+		vec2 off = vec2(aberration * px.x, 0.0) * (length(SCREEN_UV - 0.5) * 2.0);
+		c = vec3(texture(screen_tex, uv + off).r, texture(screen_tex, uv).g, texture(screen_tex, uv - off).b);
+	} else {
+		c = texture(screen_tex, SCREEN_UV).rgb;
+	}
+	c *= brightness;
 	// Жёсткий контраст, холодно-зелёные тени, тёплые светлые места.
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(l), c, 0.78);

@@ -159,6 +159,7 @@ func reset() -> void:
 ## Подключает постобработку к настройкам яркости и зерна; отключается сама, когда узел уходит из дерева.
 func bind_postfx(owner_node: Node, mat: ShaderMaterial) -> void:
 	var update := func():
+		mat.set_shader_parameter("pixel_size", 1.0 if int(get_value("quality")) >= 2 else 2.0)
 		mat.set_shader_parameter("brightness", float(get_value("brightness")))
 		mat.set_shader_parameter("grain", 0.035 if get_value("grain") else 0.0)
 	update.call()

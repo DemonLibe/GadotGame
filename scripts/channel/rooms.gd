@@ -81,7 +81,16 @@ func consume(id: String) -> void:
 
 
 func _hall(w: float, z: float, h: float, floor_mat: String, wall: String) -> void:
-	Geo.box(self, Vector3(0, -0.13, 0), Vector3(w * 2, 0.26, z * 2), ProcTex.kit(floor_mat))
+	var ground: StandardMaterial3D
+	if floor_mat == "slabs":
+		# В депо большие бетонные плиты со швами через 2,5 метра.
+		ground = ProcTex.granite().duplicate()
+		ground.uv1_scale = Vector3.ONE * 0.1
+		ground.roughness = 0.9
+		ground.albedo_color = Color("9a958d")
+	else:
+		ground = ProcTex.kit(floor_mat)
+	Geo.box(self, Vector3(0, -0.13, 0), Vector3(w * 2, 0.26, z * 2), ground)
 	Geo.box(self, Vector3(0, h + 0.1, 0), Vector3(w * 2, 0.2, z * 2), ProcTex.kit("ceiling_panels"))
 	for side in [-1, 1]:
 		Geo.box(self, Vector3((w + 0.1) * side, h / 2, 0), Vector3(0.2, h, 2 * z), ProcTex.kit(wall))
@@ -152,14 +161,22 @@ func _lever(id: String, prompt: String, at: Vector3) -> void:
 
 
 func _depot() -> void:
-	_hall(32, 15, 6.3, "concrete_floor_cracked", "brick_soot")
+	_hall(32, 15, 6.3, "slabs", "brick_soot")
 	for side in [-1, 1]:
 		Geo.solid(self, Vector3(side * 17.15, 1.96, 0), Vector3(29.85, 3.94, 30))
 		Geo.box(self, Vector3(side * 1.94, 0.009, 0), Vector3(0.142, 0.015, 30), _gold, false)
 		for j in 6:
 			var z := j * 4.68 - 11.7
 			for i in 2:
-				ExtModels.fixture(self, "night_car", Vector3(side * (9.77 + i * 14.77), 0.95, z), PI if side < 0 else 0.0, 49)
+				# Из прохода виден закрытый торец. На карты теней проецируем
+				# только корпус, без сидений и поручней внутри всех 24 вагонов.
+				var pos := Vector3(side * (9.77 + i * 14.77), 0.95, z)
+				var car := ExtModels.fixture(self, "night_car", pos, PI if side < 0 else 0.0, 49)
+				car.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if i == 1:
+					car.lod_bias = 0.5
+				var hull := Geo.box(self, pos + Vector3.UP * 1.19, Vector3(14.4, 3.02, 2.77), _iron, false)
+				hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			for offset in [-0.75, 0.75]:
 				Geo.box(self, Vector3(side * 17.2, 0.064, z + offset), Vector3(29, 0.12, 0.115), _iron, false)
 			Geo.box(self, Vector3(side * 2.35, 3.14, z + 1.97), Vector3(0.211, 6.28, 0.31), _steel, false)
@@ -210,7 +227,7 @@ func _flood() -> void:
 	for side in [-1, 1]:
 		for j in 5:
 			var at := Vector3(2.46 * side, 2.25, 8.5 - 4.25 * j)
-			Geo.box(self, at, Vector3(0.89, 4.5, 0.89), ProcTex.kit("tile_white"))
+			Geo.box(self, at, Vector3(0.89, 4.5, 0.89), ProcTex.tiles())
 			for y in [1.01, 3.87]:
 				Geo.box(self, Vector3(at.x, y, at.z), Vector3(0.941, 0.154, 0.941), _steel, false)
 		Geo.box(self, Vector3(side * 2.46, 4.28, 0), Vector3(1.21, 0.52, 24), _iron, false)
@@ -226,6 +243,7 @@ func _flood() -> void:
 	surface.subdivide_width = 72
 	surface.subdivide_depth = 152
 	pool.mesh = surface
+	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pool.material_override = ShaderMaterial.new()
 	pool.material_override.shader = preload("res://scripts/channel/water.gdshader")
 	pool.position.y = 0.87
@@ -237,6 +255,7 @@ func _flood() -> void:
 
 func _duct() -> void:
 	_hall(0.78, 8, 1.39, "metal_grate", "metal_dark")
+	Geo.box(self, Vector3(0, -0.12, 0), Vector3(1.56, 0.04, 16), _iron, false)
 	for z in range(-7, 8, 2):
 		for side in [-1, 1]:
 			Geo.box(self, Vector3(side * 0.759, 0.687, z), Vector3(0.052, 1.372, 0.071), _steel, false)
@@ -255,13 +274,21 @@ func _duct() -> void:
 
 func _station() -> void:
 	# Пол платформы доходит до края, колея уходит за порталы с обеих сторон.
-	var tile := ProcTex.kit("tile_white")
+	var tile := ProcTex.tiles()
+	var trim := ProcTex.kit("tile_green", Color("9ab7ab"))
 	var stone := ProcTex.kit("concrete_wet")
-	Geo.box(self, Vector3(0, -0.48, -5.79), Vector3(26, 0.96, 8.42), ProcTex.kit("tile_white_clean"))
+	Geo.box(self, Vector3(0, -0.48, -5.79), Vector3(26, 0.96, 8.42), ProcTex.granite())
 	Geo.box(self, Vector3(0, 5.28, -3.64), Vector3(26, 0.2, 12.72), ProcTex.kit("ceiling_panels"))
 	Geo.box(self, Vector3(0, 2.59, -10.1), Vector3(26.4, 5.18, 0.2), tile)
 	Geo.box(self, Vector3(0, 2.13, 2.72), Vector3(76, 6.1, 0.2), tile)
 	Geo.box(self, Vector3(0, -1.02, 0), Vector3(76, 0.2, 5.4), stone)
+	# Керамический цоколь и фриз идут непрерывно через углы станции.
+	for y in [0.375, 3.875]:
+		var h := 0.75 if y < 1.0 else 0.25
+		Geo.box(self, Vector3(0, y, -9.994), Vector3(26, h, 0.012), trim, false)
+		Geo.box(self, Vector3(0, y, 2.614), Vector3(26, h, 0.012), trim, false)
+		for side in [-1, 1]:
+			Geo.box(self, Vector3(side * 12.994, y, -6.17), Vector3(0.012, h, 7.86), trim, false)
 	# До открытия створок проём держат коллайдеры поезда.
 	Geo.solid(self, Vector3(0, -0.12, 0), Vector3(26, 0.24, 3.2))
 	for s in [-1, 1]:

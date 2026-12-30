@@ -244,8 +244,9 @@ func _build_models() -> void:
 		var m := make_model(item)
 		_models[item] = m
 		_hand.add_child(m)
-		for mi in m.find_children("*", "VisualInstance3D", true, false):
-			(mi as VisualInstance3D).layers = 1 | HAND_LAYER
+		for mi in m.find_children("*", "GeometryInstance3D", true, false):
+			mi.layers = 1 | HAND_LAYER
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Налобный фонарь светит вперёд, а не на руки: слабая подсветка только для предмета в руке
 	# (отдельный слой — тоннель от неё светлее не становится).
 	var fill := OmniLight3D.new()
@@ -451,6 +452,7 @@ func use_item() -> void:
 			hands.change_cell()
 			batteries -= 1
 			battery = 100.0
+			_flicker = 0.0
 			_empty_warned = false
 			Game.play_at(Sfx.clank(), global_position + Vector3(0, 1.4, 0), -12.0)
 			Game.say(tr("Новая батарейка. Фонарь заряжен."), Game.SYSTEM, 2.5)
@@ -495,7 +497,10 @@ func reset_for_day(pos: Vector3, yaw: float, start_battery: float) -> void:
 	head.rotation.x = 0.0
 	velocity = Vector3.ZERO
 	battery = start_battery
+	_empty_warned = false
+	_flicker = 0.0
 	flashlight_on = true
+	flashlight.visible = battery > 0.0
 	filters = 0
 	batteries = 0
 	selected = -1
@@ -907,7 +912,7 @@ func _process(delta: float) -> void:
 	if speed_mult < 0.94:
 		body.stain(delta*0.095,false)
 	if hud:
-		hud.set_battery(battery, flashlight_on)
+		hud.set_battery(battery, has_light())
 		hud.set_hotbar(selected, counts(), ammo)
 		hud.set_health(health / HEALTH_MAX)
 		hud.set_map_visible(held() == "map" and not input_locked and not cranking)
@@ -973,25 +978,28 @@ func _update_crank(delta: float) -> void:
 
 
 func _update_battery(delta: float) -> void:
-	var on := flashlight_on and battery > 0.0
-	if on and not cranking:
+	if has_light() and not cranking:
 		battery = maxf(0.0, battery - DRAIN_PER_SEC * drain_mult * upgrade_drain * delta)
 		if battery <= 0.0 and not _empty_warned:
 			_empty_warned = true
 			Game.say(tr("Фонарь сел: батарейка (3) или ручка динамо (R)."), Game.SYSTEM)
-	if on and battery < 20.0:
+	flashlight.visible = has_light()
+	if not flashlight.visible:
+		_flicker = 0.0
+		return
+	if battery < 20.0:
 		Game.say_once("crank_hint", tr("Фонарь садится. R — крутить ручку динамо. Только треск слышно далеко."), Game.SYSTEM, 5.0)
-	var energy := 4.0 * clampf(battery / 30.0, 0.25, 1.0)
+	var energy := 4.0 * clampf(battery / 30.0, 0.4, 1.0)
 	if cranking:
 		# Пока крутишь — луч тусклый и пульсирует в такт ручке.
 		energy *= 0.35 + 0.25 * absf(sin(Time.get_ticks_msec() * 0.012))
-	if battery < 15.0 and randf() < 0.04:
+	# Вероятность за секунду одинакова при 30 и 144 кадрах.
+	if not cranking and battery < 15.0 and _flicker <= 0.0 and randf() < 1.0 - exp(-1.3 * delta):
 		_flicker = maxf(_flicker, randf_range(0.05, 0.2))
 	if _flicker > 0.0:
 		_flicker -= delta
 		if randf() < 0.5:
-			energy *= randf_range(0.0, 0.2)
-	flashlight.visible = on and battery > 0.0
+			energy *= randf_range(0.35, 0.65)
 	flashlight.light_energy = energy
 
 
@@ -1171,7 +1179,7 @@ func is_burning() -> bool:
 
 ## Свет, который держит страх: только фонарь. Горелка страх не снимает.
 func has_light() -> bool:
-	return flashlight.visible
+	return flashlight_on and battery > 0.0
 
 
 ## Находки для фонаря: рефлектор — луч длиннее и шире, аккумулятор — садится медленнее.
@@ -1185,7 +1193,12 @@ func apply_upgrades() -> void:
 
 ## Налобный фонарь: щелчок — включить или выключить.
 func toggle_light() -> void:
-	flashlight_on = not flashlight_on
+	# Разряженный фонарь уже погас. Нажатие в темноте просит свет при
+	# появлении питания, даже если его нажали несколько раз подряд.
+	flashlight_on = not has_light()
+	if hiding:
+		_relight = flashlight_on
+	_flicker = 0.0
 	_click_sound.play()
 
 

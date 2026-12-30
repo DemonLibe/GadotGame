@@ -67,6 +67,7 @@ func _run() -> void:
 	_check(not p.hands.left.visible and p.filters == 1, "Cancelled filter lost")
 	p._target = null
 	_tools(p)
+	_flashlight(p)
 	var s = m.stalker
 	s.set_process(false)
 	s.hide_now()
@@ -193,3 +194,50 @@ func _tools(p) -> void:
 	p.hands.pose(p,.22)
 	_check(not d.visible and p._hand.visible and p.held()=="pistol", "Pistol not restored")
 	p.hold("")
+
+
+func _flashlight(p) -> void:
+	p.battery = .001
+	p.flashlight_on = true
+	p._update_battery(.05)
+	_check(not p.has_light() and not p.flashlight.visible, "Empty flashlight still lit")
+	p.toggle_light()
+	Input.action_press("crank")
+	p._update_crank(.3)
+	p._update_battery(.3)
+	Input.action_release("crank")
+	p._update_crank(.1)
+	_check(p.has_light() and p.flashlight.visible and p.flashlight.light_energy > 0, "F while empty blocked dynamo")
+	p.toggle_light()
+	Input.action_press("crank")
+	p._update_crank(.2)
+	p._update_battery(.2)
+	Input.action_release("crank")
+	p._update_crank(.1)
+	_check(not p.flashlight.visible, "Dynamo overrode manual switch")
+
+	p.battery = 0
+	p.flashlight_on = true
+	p.toggle_light()
+	p.batteries = 1
+	p.hold("battery")
+	p.use_item()
+	p._update_battery(0)
+	_check(p.battery == 100 and p.flashlight.visible, "F while empty blocked new cell")
+	p.hands.pose(p,.8)
+	p.hold("")
+
+	var start: Transform3D = p.global_transform
+	var cabinet := get_first_node_in_group("hideouts")
+	p.enter_hide(cabinet)
+	_check(not p.has_light() and not p.flashlight.visible, "Light exposed hideout")
+	p.exit_hide()
+	p._update_battery(0)
+	_check(p.flashlight.visible, "Light lost after hiding")
+	p.toggle_light()
+	p.enter_hide(cabinet)
+	p.toggle_light()
+	p.exit_hide()
+	p._update_battery(0)
+	_check(p.flashlight.visible, "Manual switch inside hideout ignored")
+	p.global_transform = start

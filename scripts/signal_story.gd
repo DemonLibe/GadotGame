@@ -390,17 +390,18 @@ func _last_door(p: Vector3, delta: float) -> void:
 	if not _arrived:
 		return
 	var player := main.player
+	var lit := player.has_light()
 	if dist < 2.45:
 		_near_door += delta
-		var state := int(player.crouching) + 2 * int(player.flashlight_on)
+		var state := int(player.crouching) + 2 * int(lit)
 		if _light_state != state:
 			_light_state = state
-			door.remember(player.crouching,not player.flashlight_on)
-		if _near_door > 10.0 and player.flashlight_on:
+			door.remember(player.crouching,not lit)
+		if _near_door > 10.0 and lit:
 			Game.say_once("glare", tr("В больнице из-под двери тоже било белым. Маша зажмурилась."),Game.THOUGHT,4.0)
 		if _near_door > 16.0 and not player.crouching:
 			Game.say_once("floor",tr("Вижу край её тапочки, только если опущусь к самому полу."),Game.THOUGHT)
-	if dist > 2.45 or player.flashlight_on or not player.crouching or player.velocity.length_squared() > 0.04:
+	if dist > 2.45 or lit or not player.crouching or player.velocity.length_squared() > 0.04:
 		if _still > 0.0:
 			door.prompt = tr("E — прислушаться")
 		_still = 0.0

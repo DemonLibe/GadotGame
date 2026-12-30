@@ -113,6 +113,7 @@ func inspect(player: Player) -> void:
 	_viewer.add_child(model)
 	for part in model.find_children("*", "MeshInstance3D", true, false):
 		part.layers = 3
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var bounds := Geo.mesh_bounds(model)
 	var k := 0.396 / maxf(bounds.size[bounds.size.max_axis_index()], 0.01)
 	model.scale *= k

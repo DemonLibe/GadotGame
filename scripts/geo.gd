@@ -3,6 +3,39 @@ extends RefCounted
 ## Сборка геометрии из примитивов и готовых моделей из models/.
 
 
+## Одна сетка для отсечения невидимых комнат. Плоскости проходят внутри
+## сплошных стен, не затрагивая окна, развилки, люки и движущиеся двери.
+class Occlusion:
+	var _vertices := PackedVector3Array()
+	var _indices := PackedInt32Array()
+
+	func panel(center: Vector3, u: Vector3, v: Vector3) -> void:
+		var i := _vertices.size()
+		_vertices.append_array([center - u - v, center + u - v, center + u + v, center - u + v])
+		_indices.append_array([i, i + 1, i + 2, i, i + 2, i + 3])
+
+	func slab(center: Vector3, size: Vector3) -> void:
+		var axis := size.min_axis_index()
+		var u := Vector3.ZERO
+		var v := Vector3.ZERO
+		var a := (axis + 1) % 3
+		var b := (axis + 2) % 3
+		u[a] = size[a] * 0.5
+		v[b] = size[b] * 0.5
+		panel(center, u, v)
+
+	func bake(parent: Node3D) -> void:
+		if _indices.is_empty():
+			return
+		var mesh := ArrayOccluder3D.new()
+		mesh.set_arrays(_vertices, _indices)
+		var instance := OccluderInstance3D.new()
+		instance.occluder = mesh
+		parent.add_child(instance)
+		_vertices.clear()
+		_indices.clear()
+
+
 static func box(parent: Node, pos: Vector3, size: Vector3, mat: Material, collide := true, basis := Basis.IDENTITY) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size

@@ -64,7 +64,7 @@ static func emissive(color: Color, energy := 2.0) -> StandardMaterial3D:
 	return m
 
 
-## Материал для модели: её текстура (уменьшенная, без сглаживания) под тон tint.
+## Материал для модели с оттенком tint и фильтрацией на расстоянии.
 static func model_skin(path: String, tint: Color, roughness := 0.85, metallic := 0.0) -> StandardMaterial3D:
 	var key := ["model", path, tint, roughness, metallic]
 	if _cache.has(key):
@@ -72,7 +72,7 @@ static func model_skin(path: String, tint: Color, roughness := 0.85, metallic :=
 	var m := flat(tint, roughness, metallic)
 	m.albedo_texture = load(path)
 	m.vertex_color_use_as_albedo = true
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_cache[key] = m
 	return m
 
@@ -195,15 +195,24 @@ const BRICK_TINT := Color(0.62, 0.56, 0.52)  # кирпич набора ярк�
 ## Материал набора: name — как в materials/triplanar (например, "brick_red").
 ## tint — приглушить под мрачную палитру игры (копия материала, кешируется).
 static func kit(name: String, tint := Color.WHITE) -> StandardMaterial3D:
-	var m := load(KIT + "materials/triplanar/M_%s_tri.tres" % name) as StandardMaterial3D
+	var key := ["kit", name, tint]
+	if _cache.has(key):
+		return _cache[key]
+	var m: StandardMaterial3D
 	if tint == Color.WHITE:
-		return m
-	var key := "kit_%s_%s" % [name, tint.to_html()]
-	if not _cache.has(key):
-		var d := m.duplicate() as StandardMaterial3D
-		d.albedo_color = tint
-		_cache[key] = d
-	return _cache[key]
+		var source := load(KIT + "materials/triplanar/M_%s_tri.tres" % name) as StandardMaterial3D
+		m = source.duplicate()
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		if name == "paint_wall":
+			# Вся высота текстуры — одна стена с зелёной панелью и побелкой.
+			m.uv1_world_triplanar = false
+			m.uv1_scale.y = 0.26
+			m.uv1_offset.y = 0.5
+	else:
+		m = kit(name).duplicate()
+		m.albedo_color *= tint
+	_cache[key] = m
+	return m
 
 
 ## Простой материал с текстурой набора (не трипланарный — для мелких предметов и значков инвентаря).
@@ -217,7 +226,7 @@ static func textured(name: String, tint := Color.WHITE, rough := 0.8, metal := 0
 		var path := KIT + "textures/%s.png" % name
 		if ResourceLoader.exists(path):
 			m.albedo_texture = load(path)
-			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		_cache[key] = m
 	return _cache[key]
 
@@ -348,16 +357,37 @@ static func bricks() -> StandardMaterial3D:
 static func granite() -> StandardMaterial3D:
 	if _cache.has("granite"):
 		return _cache["granite"]
-	if _kit_ok("concrete_floor_cracked"):
-		_cache["granite"] = kit("concrete_floor_cracked")
-		return _cache["granite"]
-	var s := 256
-	var img := _noise(s, 0.12, 2, FastNoiseLite.TYPE_CELLULAR)
-	img.adjust_bcs(0.9, 0.5, 1.0)
-	for i in range(0, s, 128):
-		img.fill_rect(Rect2i(i, 0, 2, s), Color(0.15, 0.15, 0.15))
-		img.fill_rect(Rect2i(0, i, s, 2), Color(0.15, 0.15, 0.15))
-	return _textured("granite", img, Color(0.55, 0.5, 0.47), 0.5, 0.0, 1.5, 2.0)
+	# Один бесшовный участок в 4 × 4 плиты, включая карту рельефа.
+	var img := _noise(256, 0.16, 3)
+	img.adjust_bcs(1.45, 0.24, 1.0)
+	var joint := Color(0.33, 0.32, 0.31)
+	var shade := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in range(0, 256, 64):
+		for x in range(0, 256, 64):
+			shade.fill(Color(0, 0, 0, randf_range(0.0, 0.14)))
+			img.blend_rect(shade, Rect2i(0, 0, 64, 64), Vector2i(x, y))
+		img.fill_rect(Rect2i(y, 0, 1, 256), joint)
+		img.fill_rect(Rect2i(0, y, 256, 1), joint)
+	return _textured("granite", img, Color("b6b1a9"), 0.58, 0.0, 0.8, 3.0)
+
+
+## Выцветшие обои квартиры. Раппорт непрерывен на стене и над дверью.
+static func wallpaper() -> StandardMaterial3D:
+	if _cache.has("wallpaper"):
+		return _cache["wallpaper"]
+	var img := _noise(128, 0.09, 3)
+	img.adjust_bcs(1.75, 0.09, 1.0)
+	var ink := Color("8c846b")
+	for x in range(0, 128, 32):
+		img.fill_rect(Rect2i(x, 0, 1, 128), ink)
+		for y in range(16, 128, 32):
+			for i in 9:
+				for side in [-1, 1]:
+					var dx: int = side * (8 - i)
+					img.fill_rect(Rect2i(x + 16 + dx, y + i, 1, 1), ink)
+					img.fill_rect(Rect2i(x + 16 + dx, y - i, 1, 1), ink)
+			img.fill_rect(Rect2i(x + 15, y - 3, 3, 7), ink)
+	return _textured("wallpaper", img, Color("ccb998"), 0.94, 0.0, 0.24, 1.4)
 
 
 ## Щебень путевого полотна.
