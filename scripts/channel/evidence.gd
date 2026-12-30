@@ -1,6 +1,8 @@
 class_name EvidenceRoom
 extends ChannelRoom
 ## Помещения на пути из убежища. Все источники, включая экран проявителя, живут одну комнату.
+signal tape_glitch
+
 var breakers := 0
 var side_door: Node3D
 var path_marks := 0
@@ -159,7 +161,7 @@ func rewind_log(rhythm: Vector2, signed_by_hand: bool, cut: bool, lead: float) -
 	_playback.tween_callback(func():
 		if cut:
 			_dial.text = "— —"
-			Game.play_at(Sfx.sparks(),_dial.global_position,-8)
+			tape_glitch.emit()
 		else:
 			_dial.text = "08")
 	_playback.tween_interval(.65)

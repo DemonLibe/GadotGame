@@ -105,6 +105,10 @@ static func sparks() -> AudioStream:
 	return _stream("sparks")
 
 
+static func sparks_loop() -> AudioStream:
+	return _stream("sparks_loop")
+
+
 static func scuttle() -> AudioStream:
 	return _stream("scuttle")
 
@@ -252,7 +256,7 @@ static func _stream(key: String) -> AudioStream:
 		"radio_loop": w = _make_radio(2.0, true)
 		"gasp": w = _make_gasp()
 		"engine": w = _make_engine()
-		"sparks": w = _make_sparks()
+		"sparks", "sparks_loop": w = _make_sparks(key == "sparks_loop")
 		"scuttle": w = _make_scuttle()
 		"pump": w = _make_pump()
 		"scream": w = _make_scream()
@@ -597,16 +601,19 @@ static func _make_engine() -> AudioStreamWAV:
 	return _wav(s, true)
 
 
-# Искрящий кабель: треск разрядов (петля 1 с).
-static func _make_sparks() -> AudioStreamWAV:
-	var s := _buf(1.0)
-	var burst := 0.0
+# Петля нужна только кабелю под напряжением. Одиночный разряд должен завершиться сам.
+static func _make_sparks(loop: bool) -> AudioStreamWAV:
+	var s := _buf(1.0 if loop else 0.32)
+	var burst := 0.0 if loop else 1.0
 	for i in s.size():
 		if randf() < 0.0015:
 			burst = 1.0
 		burst *= 0.995
 		s[i] = randf_range(-1.0, 1.0) * burst * 0.6 + 0.05 * sin(TAU * 100.0 * float(i) / RATE)
-	return _wav(s, true)
+		if not loop:
+			var t := float(i) / RATE
+			s[i] *= smoothstep(0.0, 0.004, t) * (1.0 - smoothstep(0.12, 0.32, t))
+	return _wav(s, loop)
 
 
 # Топот сотни лапок.

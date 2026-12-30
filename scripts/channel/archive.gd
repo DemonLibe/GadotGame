@@ -52,6 +52,7 @@ var _speaking := 0.0
 var _caption_time := 0.0
 var _voice := AudioStreamPlayer.new()
 var _loop := AudioStreamPlayer.new()
+var _noise := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
@@ -98,6 +99,7 @@ func _ready() -> void:
 	add_child(_voice)
 	_loop.bus = "Ambience"
 	add_child(_loop)
+	add_child(_noise)
 	add_child(_menu)
 	_menu.hide_all()
 	_menu.resume.connect(_resume)
@@ -203,6 +205,7 @@ func _load_place(index: int) -> void:
 	_caption.text = ""
 	_roster.text = ""
 	_voice.stop()
+	_noise.stop()
 	_speaking = 0.0
 	_prompt.text = ""
 	if place == Place.FOOTWAY:
@@ -211,6 +214,7 @@ func _load_place(index: int) -> void:
 		room = EvidenceRoom.new() if place >= Place.RECORDS else ChannelRoom.new()
 	if place == Place.RECORDS:
 		room.path_marks = _marks
+		room.tape_glitch.connect(_noise_cue.bind(Sfx.sparks(), -18.0))
 	add_child(room)
 	var start := room.build(index)
 	room.used.connect(_use)
@@ -309,6 +313,16 @@ func _effect(sound: AudioStream, volume := 0.0) -> void:
 	source.play()
 
 
+# Один источник на всю смену, чтобы частые нажатия не суммировали треск и шипение.
+func _noise_cue(sound: AudioStream, db: float, bus: StringName = &"Ambience") -> void:
+	if _noise.playing and _noise.stream == sound:
+		return
+	_noise.stream = sound
+	_noise.bus = bus
+	_noise.volume_db = db
+	_noise.play()
+
+
 func _sound(stream: AudioStream) -> void:
 	_loop.stream = stream
 	_loop.volume_db = -15
@@ -362,7 +376,7 @@ func _use(action: String) -> void:
 		room.consume(action)
 	match action:
 		"power":
-			_effect(Sfx.sparks(), -4)
+			_noise_cue(Sfx.sparks(), -18.0)
 			if not Game.has_recorded_knock():
 				_goal.text = tr("Свет за стеклом. Повтори свой стук трижды.")
 				var panel := Vector3(1.49,1.30,-6.11)
@@ -387,7 +401,7 @@ func _use(action: String) -> void:
 			_speak("m_air", tr("Пап, не снимай маску. Даже если стекло запотеет."))
 			_shelter_goal()
 		"pump":
-			_effect(Sfx.hiss())
+			_noise_cue(Sfx.hiss(), -15.0)
 			_goal.text = tr("Дождись, пока вода уйдёт.")
 			var lower := room.create_tween()
 			lower.tween_property(room.pool, "position:y", -0.16, 4.2)
@@ -466,10 +480,10 @@ func _evidence(action: String, area: EvidenceRoom) -> void:
 				_effect(Sfx.unlock())
 				_goal.text = tr("За щитом отщёлкнулся замок.")
 			elif area.breakers == 5 and not photo:
-				_effect(Sfx.hiss(), -12)
+				_noise_cue(Sfx.hiss(), -17.0)
 				_goal.text = tr("На бумаге проступило лицо.")
 			elif area.breakers == 7:
-				_effect(Sfx.sparks())
+				_noise_cue(Sfx.sparks(), -15.0)
 				_goal.text = tr("Перегрузка. Стрелка амперметра упёрлась в край.")
 			elif photo:
 				_goal.text = tr("Фотография в кармане. Где-то за щитом заело дверь.")
@@ -696,7 +710,7 @@ func _process(delta: float) -> void:
 func radio_pressed(_day: int) -> void:
 	if busy or _voice.playing:
 		return
-	_effect(Sfx.radio(), -10)
+	_noise_cue(Sfx.radio(), -18.0, &"Voice")
 	if waiting:
 		_note(tr("В эфире слышно, как ты дышишь. С той стороны двери дышат в такт."))
 	elif place == Place.RECORDS and _heard_tape:

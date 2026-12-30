@@ -65,7 +65,7 @@ func _ready() -> void:
 			_spark_light.omni_range = 3.0
 			_spark_light.add_to_group("cull_light")
 			add_child(_spark_light)
-			_sound.stream = Sfx.sparks()
+			_sound.stream = Sfx.sparks_loop()
 			Geo.collider_box(self, Vector3(0.5, 0.9, 0.3), Vector3(0, -0.3, 0.1))
 		"sensor":
 			Geo.box(self, Vector3(0, 0, 0.05), Vector3(0.28, 0.36, 0.1), ProcTex.flat(Color(0.75, 0.73, 0.65), 0.6), false)

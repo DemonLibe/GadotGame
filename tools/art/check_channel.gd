@@ -77,6 +77,10 @@ func _run() -> void:
 	await _press("door", 0, -13.1)
 	_check(not main.busy, "Открыта запертая дверь")
 	await _press("power", 1.48, -4.78)
+	var discharge := Sfx.sparks() as AudioStreamWAV
+	_check(discharge.loop_mode == AudioStreamWAV.LOOP_DISABLED and discharge.get_length() < 0.5, "Разряд щитка зациклен или затянут")
+	_check(Sfx.sparks_loop().loop_mode == AudioStreamWAV.LOOP_FORWARD, "Пропал постоянный треск кабеля под напряжением")
+	_check(main._noise.stream == discharge and main._noise.bus == &"Ambience" and main._noise.volume_db <= -15, "Громкий разряд в депо")
 	_check(not main.ready_to_leave, "Не введён стук в раннем эпизоде")
 	await _press("glass",1.48,-4.78)
 	await create_timer(.17).timeout
@@ -99,6 +103,14 @@ func _run() -> void:
 	_check(main.room.screen.visible and not main.ready_to_leave, "Проявитель")
 	await _press("gate", -0.68, -0.75)
 	_check(not main.ready_to_leave and not main.room.screen.visible, "Перегрузка")
+	for i in 3:
+		main._use("lamp")
+		main._use("lamp")
+	var discharges := 0
+	for source in main.get_children():
+		if (source is AudioStreamPlayer or source is AudioStreamPlayer3D) and source.stream == discharge:
+			discharges += 1
+	_check(discharges == 1 and main._noise.max_polyphony == 1 and main._noise.volume_db <= -15, "Треск рубильников накладывается")
 	await _press("lamp", 0.06, -0.75)
 	_check(main.ready_to_leave, "Питание шлюза")
 	await create_timer(main._speaking+.2).timeout
@@ -109,11 +121,13 @@ func _run() -> void:
 	await _press("door", 0, -4.5)
 	await _arrive()
 	_check(main.place == 2, "Выход в насосную")
+	_check(not main._noise.playing, "Помехи перешли из архива в насосную")
 	player.hold("map")
 	_check(player.held() != "map", "В архиве оказалась карта основной смены")
 	player.hold("radio")
 	player.use_item()
 	_check(main._caption_time > 0, "Рация в затопленном зале")
+	_check(main._noise.bus == &"Voice" and main._noise.volume_db <= -18, "Громкие помехи рации")
 	Input.action_press("run")
 	Input.action_press("move_forward")
 	await create_timer(2.1).timeout
@@ -125,6 +139,7 @@ func _run() -> void:
 	await create_timer(3.0).timeout
 	_check(main._drag <= 0.0 and main._wake == 0.0, "Не отпускает тень")
 	await _press("pump", -2.44, 2.1)
+	_check(main._noise.bus == &"Ambience" and main._noise.volume_db <= -15, "Громкое шипение насоса")
 	await create_timer(4.5).timeout
 	await _press("door", 0, -10.28)
 	await _arrive()
@@ -185,6 +200,7 @@ func _run() -> void:
 	_check(main.room._playback != null and main.room.breakers == 0, "Катушки или питание")
 	await create_timer(main._speaking+.22).timeout
 	_check(main.room.counter.text == "0 4 8" and main.room._dial.text == "03:40","Счётчик не вернулся")
+	_check(main._noise.stream == discharge and main._noise.volume_db <= -18, "Помехи на оборванной записи")
 	main._load_place(8)
 	await _press("post", -.11, 0)
 	await _press("door", 0, -3.84)
