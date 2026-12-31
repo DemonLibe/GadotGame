@@ -7,6 +7,7 @@ const VANISH_DIST := 4.5
 const LIFE := 14.0
 
 var player: Player
+var badge := "08"
 var headlamp_on := true
 var reach := 0.0  # поднять рацию за стеклом поста
 var _life := LIFE
@@ -46,7 +47,7 @@ func _ready() -> void:
 	collar.scale.z = 0.91
 	var patch := ProcTex.flat(Color(0.35, 0.33, 0.27))
 	Geo.box(self, Vector3(0, head_y - 0.383, 0.167), Vector3(0.195, 0.11, 0.015), patch, false)
-	Geo.label(self, Vector3(0, head_y - 0.385, 0.178), "08", 0, 38, Color(0.045, 0.04, 0.035), false, 0.0025).font = HudWidgets.oswald(600)
+	Geo.label(self, Vector3(0, head_y - 0.385, 0.178), badge, 0, 38, Color(0.045, 0.04, 0.035), false, 0.0025).font = HudWidgets.oswald(600)
 	# Каска поворачивается вместе с головой, выключенная лампа не светит в глазок.
 	add_child(_helmet)
 	_helmet.position.y = head_y - 0.075

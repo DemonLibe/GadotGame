@@ -1176,8 +1176,11 @@ func start_day(d: int, retry := false) -> void:
 		dread.start_day(d)
 	if not debug_flag("s_fade"):
 		hud.set_black()
-		hud.show_title(tr("Смена %d") % d, tr(DAY_SUBTITLES[d]), 2.5)
-		await get_tree().create_timer(3.0).timeout
+		if retry or restored or at_lift:
+			hud.show_title(tr("Смена %d") % d, tr(DAY_SUBTITLES[d]), 2.5)
+		else:
+			hud.show_record(d, (tr("Смена %d") % d) + "   /   " + tr(DAY_SUBTITLES[d]))
+		await get_tree().create_timer(3.0, false).timeout
 		if arrival_id != _shift_id:
 			return
 		await hud.fade_to(0.0, 2.0).finished

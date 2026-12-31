@@ -3743,3 +3743,218 @@ msgstr "03 · She left a message for her father. If the fourth knock comes from 
 
 msgid "Пост 08 · На пульте появилась запись 05. Время совпадает со стуком у двери № 48."
 msgstr "Post 08 · Recording 05 appeared on the console. The timestamp matches the knock at door 48."
+
+# Station files / 8.0
+
+msgid "Вторая лестница"
+msgstr "The Second Staircase"
+
+msgid "Вечерний листок  /  Дом № 12"
+msgstr "Evening Gazette  /  Building 12"
+
+msgid "Жильцы слышат родных за стеной. Пролёт заложить кирпичом."
+msgstr "Tenants hear family behind the wall. Brick up the stairs."
+
+msgid "В 1913 году под домом № 12 провели служебную ветку. По ней возили уголь в котельную. Лестница выходила прямо во двор.\n\nПосле похорон кочегара вдова ещё трижды носила ему вниз обед. Суд обязал управу заложить лестницу. Вчера у глухой стены нашли пустой судок. Вымыт."
+msgstr "In 1913 a service spur was dug beneath Building 12 to bring coal to the boiler room. The stairs came out in the yard.\n\nThree times after the stoker’s funeral his widow took his lunch down there. The court ordered the stairs sealed. Yesterday a lunch pail turned up by the wall. Empty. Washed."
+
+msgid "За кладкой"
+msgstr "Behind the Bricks"
+
+msgid "Магнитофон бригадира  /  Гусев"
+msgstr "Foreman’s tape  /  Gusev"
+
+msgid "Петров пропал. Из-за кладки отвечает его молоток."
+msgstr "Petrov’s missing. That’s his hammer answering through the wall."
+
+msgid "Врезались в угольный ход. Вывернули горящую лампочку. Провод кончается в кирпиче. Вечером Петров пошёл за инструментом и не вернулся.\n\n14 марта. Пробили стену. За ней пыль, два следа от колен. Ни одной подошвы.\n\n15 марта. Петров сдал вторую лампу. Табельщик не видел, как он вошёл."
+msgstr "Broke into the coal spur. Unscrewed a lit bulb. The wire ends in solid brick. Petrov went back for his tools that night. Never came out.\n\n14 March. Broke through. Dust, two knee prints. No footprints.\n\n15 March. Petrov handed in a second bulb. The timekeeper never saw him come in."
+
+msgid "Четвёртый удар"
+msgstr "The Fourth Knock"
+
+msgid "Протокол осмотра  /  Старая линия"
+msgstr "Inspection report  /  Old Line"
+
+msgid "У каждого внизу своя дверь. Четвёртый удар даёт ему адрес."
+msgstr "Each man sees his own door. The fourth knock gives it your address."
+
+msgid "Гусев показал на дверь с номером семь. Петров на том же месте увидел вход в общежитие. За дверью трижды стукнули. Петров ответил один раз. В ту же минуту вахтёр вписал его в журнал наверху.\n\nЗвук идёт по старому ходу до дома № 12. За кем он пойдёт дальше, решает тот, кто ответит."
+msgstr "Gusev pointed at door seven. Petrov saw the entrance to his dormitory in the same spot. Three knocks from inside. Petrov knocked back once. That very minute the porter signed him in upstairs.\n\nSound follows the old spur to Building 12. Whoever answers decides whose door it finds next."
+
+msgid "Лишний пассажир"
+msgstr "The Extra Passenger"
+
+msgid "Аварийный акт  /  Путь 08"
+msgstr "Incident report  /  Track 08"
+
+msgid "В пять сорок восемь вода залила реле. Часы встали."
+msgstr "At five forty-eight, water flooded the relay. The clock stopped."
+
+msgid "03:40. Прорыв воды у старой лестницы. Открыли запасной выход в дом № 12. Пока дежурный выводил семьи по громкой связи, выходной микрофон повторял его слова.\n\n05:48. Сорок семь человек прошли через турникет. За последним вышел сам дежурный. Из запертой будки он попросил закрыть выход.\n\nСчётчик застрял на 048. Реле заменили. Часы так и не пошли."
+msgstr "03:40. Water broke through by the old stairs. The emergency exit into Building 12 was opened. As the duty officer guided families out over the PA, the exit microphone repeated his words.\n\n05:48. Forty-seven people cleared the gate. The officer followed them out. From his locked booth he asked us to shut the exit.\n\nThe counter stuck at 048. We replaced the relay. The clock never restarted."
+
+msgid "Два отпечатка"
+msgstr "Two Prints"
+
+msgid "Снимок проходной  /  Повторная печать"
+msgstr "Gate photograph  /  Second print"
+
+msgid "Плёнка та же. На ней теперь я. Даже каска моя."
+msgstr "Same negative. Now it’s me in the picture. Even the helmet is mine."
+
+msgid "17 октября у выхода сняли лишнего пассажира. Спустя три недели с того же негатива напечатали снимок вновь. Часы всё ещё показывали 05:48. Лицо сменилось.\n\nНа полях инструкция фотолаборанта. «Сверять после каждого назначения. На месте сорок восьмого всегда тот, кто сейчас на посту»."
+msgstr "On 17 October they photographed an extra passenger at the exit. Three weeks later they printed the same negative again. The clock still read 05:48. The face had changed.\n\nThe technician wrote in the margin, “Check after each new appointment. Passenger 48 always has the face of the man on duty.”"
+
+msgid "Голос на линии"
+msgstr "Voice on the Line"
+
+msgid "Акт демонтажа  /  Пост связи"
+msgstr "Decommissioning report  /  Switchboard"
+
+msgid "Диспетчеров сняли. Голос склеен из наших докладов."
+msgstr "They took the dispatchers off duty. The voice is cut from our reports."
+
+msgid "Четыре камеры сверяли лицо у выхода с табелем. Пятый вход оставили пустым. Когда на плёнке появился дом обходчика, стойку отключили.\n\nНа записи «Приём» произносит Второй, «принял» — Шестой. Мой позывной диспетчер произносит моим голосом. Теперь ему нужен адрес."
+msgstr "Four cameras matched faces at the exit to the roster. Input five was left empty. When a patrolman’s home appeared on tape they pulled the console.\n\nTwo says “come in.” Six says “copy.” The dispatcher says my call sign in my own voice. All he needs now is an address."
+
+msgid "Сменщик"
+msgstr "Relief Man"
+
+msgid "Табель  /  Личное дело 07"
+msgstr "Roster  /  Personnel file 07"
+
+msgid "Я седьмой. Сыну скажите, я всё ещё на работе."
+msgstr "I’m number seven. Tell my boy I’m still at work."
+
+msgid "01 и 02 уволились. 03–06 пропали на обходе. За всех четверых жёны до сих пор получают зарплату по доверенности.\n\nСедьмой ответил сыну у платформы. Наутро мальчика привёл в школу отец. В тот же час внизу нашли Седьмого. В кармане лежали детские варежки.\n\nВ следующей строке моя фамилия. Номер 08."
+msgstr "01 and 02 resigned. 03 through 06 went missing on patrol. Their wives still collect all four wages by proxy.\n\nSeven answered his son at the platform. Next morning the boy’s father walked him to school. At that same hour they found Seven below. A pair of child’s mittens in his pocket.\n\nMy name is on the next line. Number 08."
+
+msgid "Обратный билет"
+msgstr "Return Ticket"
+
+msgid "Записка в компостере  /  Вагон 0340"
+msgstr "Inside the ticket punch  /  Car 0340"
+
+msgid "Без снимка второе место займёт тот, кто идёт следом."
+msgstr "Without the photo, whoever follows you takes the second seat."
+
+msgid "По списку место 48 пустое. Вагон везёт домой двоих. Если в конверте нет фотографии, второй пассажир сам впишет своё имя.\n\nСедьмой начал письмо сыну и бросил. «Пробей билет на двоих. Вложи в конверт вместе со снимком. А потом дай ему время самому дойти до двери. Я поторопился»."
+msgstr "Seat 48 is empty on the list. The car takes two people home. If there is no photograph in the envelope, the second passenger fills in his own name.\n\nSeven started a letter to his son. “Punch the ticket for two. Put it in the envelope with the photograph. Then give him time to reach the door himself. I rushed him.”"
+
+msgid "Гусев, подойди к кладке. Три удара, как вчера."
+msgstr "Gusev, get up to the wall. Three knocks, like yesterday."
+
+msgid "Там живой человек! Выбивай кирпичи!"
+msgstr "There’s a man alive in there! Break through!"
+
+msgid "Я сам вывернул эту лампу. Она у меня в кармане."
+msgstr "I unscrewed that bulb myself. It’s in my pocket."
+
+msgid "Гусев, я уже наверху. А с кем ты там остался?"
+msgstr "Gusev, I’m already up here. Who’s still down there with you?"
+
+msgid "17.10.1986    /    Дежурный у выхода"
+msgstr "17 Oct 1986    /    Exit attendant"
+
+msgid "14.03.1979    /    Бригадир Гусев"
+msgstr "14 Mar 1979    /    Foreman Gusev"
+
+msgid "Esc — в архив"
+msgstr "Esc — back to the archive"
+
+msgid "E — пропустить последнего. В списке 47 человек."
+msgstr "E — let the last one through. There are 47 on the list."
+
+msgid "%s — подойди к кладке и посмотри прямо на неё"
+msgstr "%s — walk up to the brickwork and face it"
+
+msgid "E — постучать"
+msgstr "E — knock"
+
+msgid "E — разбить кладку"
+msgstr "E — break through the wall"
+
+msgid "E — выкрутить лампу"
+msgstr "E — unscrew the bulb"
+
+msgid "Пройди через пролом к горящей лампе."
+msgstr "Climb through the opening and approach the light."
+
+msgid "E — вернуть плёнку в архив"
+msgstr "E — return the reel to the archive"
+
+msgid "Слушай."
+msgstr "Listen."
+
+msgid "Петров за стеной"
+msgstr "Petrov, behind the wall"
+
+msgid "Твой молоток стучит за спиной. Обернись."
+msgstr "Your hammer is tapping behind you. Turn around."
+
+msgid "Следи за счётчиком."
+msgstr "Watch the counter."
+
+msgid "E — доложить о выходе всех 47    /    Q — отключить микрофон"
+msgstr "E — report all 47 out    /    Q — unplug the microphone"
+
+msgid "Провод у меня в руке. На том конце всё ещё говорят."
+msgstr "I’ve got the cable in my hand. Someone’s still talking at the other end."
+
+msgid "Кто-то повторил мой доклад за стеклом."
+msgstr "Someone behind the glass repeated my report."
+
+msgid "Посмотри на человека у стекла."
+msgstr "Look at the man by the window."
+
+msgid "АРХИВ ПРОЛЕТАРСКОЙ"
+msgstr "PROLETARSKAYA ARCHIVE"
+
+msgid "ОПИСЬ  08    /    СЛУЖЕБНЫЕ МАТЕРИАЛЫ"
+msgstr "INDEX  08    /    STAFF RECORDS"
+
+msgid "Закрыть   Esc"
+msgstr "Close   Esc"
+
+msgid "←  →     Листать по датам"
+msgstr "←  →     Browse by date"
+
+msgid "Enter    /    Вспомнить проходку 1979 года"
+msgstr "Enter    /    Relive the 1979 excavation"
+
+msgid "Enter    /    Вернуться к турникету 1986 года"
+msgstr "Enter    /    Return to the turnstile in 1986"
+
+msgid "Пробел    /    Остановить"
+msgstr "Space    /    Stop"
+
+msgid "Пробел    /    Слушать запись"
+msgstr "Space    /    Play recording"
+
+msgid "Enter — архив     PgUp / PgDn — листать     %s / Esc — закрыть"
+msgstr "Enter — archive     PgUp / PgDn — scroll     %s / Esc — close"
+
+msgid "Enter    /    Открыть архив"
+msgstr "Enter    /    Open archive"
+
+msgid "Enter    /    Открыть воспоминание Гусева"
+msgstr "Enter    /    Relive Gusev’s memory"
+
+msgid "J — архив"
+msgstr "J — archive"
+
+msgid "J — аварийный акт и реконструкция у турникета"
+msgstr "J — incident report and turnstile reconstruction"
+
+msgid "На билете два места. Вместо имени второго пассажира рамка для снимка."
+msgstr "Two seats on the ticket. A frame for a photo where the second name should be."
+
+msgid "На обороте карандашом. «Негатив один. Лицо меняется с каждым новым дежурным»."
+msgstr "Pencilled on the back. “Same negative. The face changes with every new attendant.”"
+
+msgid "Вышли все сорок семь. Закрывайте выход."
+msgstr "All forty-seven are out. Close the exit."
+
+msgid "Вижу вас наверху. А кто тогда у вас в будке?"
+msgstr "I can see you upstairs. Then who’s in your booth?"

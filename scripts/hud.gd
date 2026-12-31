@@ -3,6 +3,10 @@ extends CanvasLayer
 
 signal newspaper_closed
 signal diary_closed
+const Casebook := preload("res://scripts/archive/casebook.gd")
+const Documents := preload("res://scripts/archive/documents.gd")
+var _record: Control
+
 ## Интерфейс: поручения, шкала страха, выносливость, инвентарь с моделями предметов,
 ## батарея, подсказки, мысли героя, затемнение, виньетка страха.
 
@@ -363,7 +367,7 @@ func _ready() -> void:
 func _refresh_key_hints() -> void:
 	_note_hint.text = KeyLayout.hint(tr("колесо мыши / W, S — листать        E / Esc — убрать"))
 	_paper_hint.text = KeyLayout.hint(tr("E — дальше"))
-	_book_foot.text = tr("Колесо или PgUp / PgDn — листать     %s / Esc — закрыть") % KeyLayout.cap("diary")
+	_book_foot.text = tr("Enter — архив     PgUp / PgDn — листать     %s / Esc — закрыть") % KeyLayout.cap("diary")
 	_prompt_key_label.text = KeyLayout.cap("interact")
 	_refresh_tasks()
 
@@ -1013,6 +1017,19 @@ func show_note(title: String, text: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		var reading_book := _book.is_visible_in_tree() and not _reading and not is_shop_open() and not player.input_locked
+		if (is_instance_valid(_record) or reading_book) and visible and not Game.ended:
+			get_viewport().set_input_as_handled()
+			_book.hide()
+			var archive := Casebook.new()
+			archive.limit = Game.day
+			archive.selected = Game.day
+			archive.rhythm = Game.knock
+			add_child(archive)
+			if is_instance_valid(_record) and Game.day == 2:
+				archive.reconstruct()
+			return
 	if _book.is_visible_in_tree() and not _reading:
 		if event.is_action_pressed("ui_cancel"):
 			_book.hide()
@@ -1105,6 +1122,38 @@ func fade_to(alpha: float, time: float) -> Tween:
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", alpha, time)
 	return tw
+
+
+## Улика звучит на штатном затемнении. Возвращение к работе не требует нажатия.
+func show_record(day: int, heading: String) -> void:
+	var file: Dictionary = Documents.FILES[day]
+	var card := _full_control()
+	_record = card
+	_root.add_child(card)
+	var heading_line := StationUI.label(heading,43,StationUI.WHITE,HudWidgets.oswald(600))
+	var source := StationUI.label(file.date + "    /    " + tr(file.source).to_upper(),17,StationUI.GOLD,HudWidgets.mono())
+	var hint := StationUI.label(tr("Enter    /    Открыть архив"),18,StationUI.SILVER)
+	if day == 2:
+		hint.text = tr("Enter    /    Открыть воспоминание Гусева")
+	var quote := HudWidgets.Caption.new(card,.526)
+	quote.text = "«%s»" % tr(file.line)
+	var y := -154.0
+	for label in [heading_line,source,hint]:
+		card.add_child(label)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_place(label,0,.5,1,.5,0,y,0,y+60)
+		y += 63 if label == heading_line else 185
+	var tape := AudioStreamPlayer.new()
+	tape.bus = "Voice"
+	card.add_child(tape)
+	Game.prepare_voice(tape,"file_%d" % day)
+	tape.play()
+	card.modulate.a = 0
+	var fade := card.create_tween()
+	fade.tween_property(card,"modulate:a",1,.24)
+	fade.tween_interval(4.16)
+	fade.tween_property(card,"modulate:a",0,.46)
+	fade.tween_callback(card.queue_free)
 
 
 ## Большой заголовок по центру. hold <= 0 — оставить на экране.

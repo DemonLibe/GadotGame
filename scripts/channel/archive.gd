@@ -4,6 +4,8 @@ enum Place { DEPOT, SHELTER, FLOOD, DUCT, OLD_STATION, HOME, RECORDS, CAR, HALL,
 # Первые шесть индексов остаются прежними, путь проходит через архив и вагон.
 const NEXT := [1, 6, 3, 4, 7, -1, 2, 8, 5, 4]
 # Отдельный снимок истории для этой записи камеры. Новая игра не меняет старую плёнку.
+const Casebook := preload("res://scripts/archive/casebook.gd")
+const Documents := preload("res://scripts/archive/documents.gd")
 const Footway := preload("res://scripts/channel/footway.gd")
 var _heard_tape := false
 var _walked := false
@@ -13,6 +15,7 @@ var _last_tap := 0.0
 var _rhythm := Vector2.ZERO
 var _visitor := false
 var _prior := ""
+var _records := 3
 var _paid := false
 var _cut := false
 var _signed := false
@@ -111,6 +114,10 @@ func _ready() -> void:
 	_rhythm = rhythm.clamp(Vector2.ONE*.16,Vector2.ONE*1.8) if rhythm is Vector2 and rhythm.is_finite() else Game.knock
 	_visitor = entry.get("visitor",Game.answered_door) == true
 	_prior = str(entry.get("prior",Game.outcome))
+	# Эпизод может начаться и с найденной плёнки, и после финала кампании.
+	var known := Game.LAST_DAY if not _prior.is_empty() else Game.checkpoint_day
+	var records = entry.get("records",known)
+	_records = clampi(records,3,Game.LAST_DAY) if records is int else 3
 	_paid = entry.get("paid",Meta.operation_paid()) == true
 	_cut = entry.get("cut",Game.line_cut) == true
 	_signed = entry.get("signed",Game.filed_by_hand) == true
@@ -160,7 +167,14 @@ func _label(y: float, size: int, color: Color, left := false) -> Label:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("diary") and not busy and not waiting and not player.hands.inspecting and ending.is_empty():
+		get_viewport().set_input_as_handled()
+		var archive := Casebook.new()
+		archive.limit = 8 if place not in [Place.DEPOT,Place.SHELTER] else _records
+		archive.selected = archive.limit
+		archive.rhythm = _rhythm
+		add_child(archive)
+	elif event.is_action_pressed("ui_cancel"):
 		get_tree().paused = true
 		_ui.hide()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -193,7 +207,7 @@ func _load_place(index: int) -> void:
 		_walked = true
 	Game.write_episode({"place": place, "photo": photo, "stamped": stamped, "returned": returned,
 		"battery": player.battery, "cells": player.batteries,
-		"rhythm": _rhythm, "visitor": _visitor, "prior": _prior, "paid": _paid, "cut": _cut, "signed": _signed, "marks": _marks, "walked": _walked})
+		"rhythm": _rhythm, "visitor": _visitor, "prior": _prior, "records": _records, "paid": _paid, "cut": _cut, "signed": _signed, "marks": _marks, "walked": _walked})
 	player.floor_sound = ["steel", "tile", "water", "steel", "tile", "boards", "tile", "steel", "boards", "tile"][index]
 	_clock = 0
 	_wait_time = 0
@@ -233,7 +247,8 @@ func _load_place(index: int) -> void:
 	_env.ambient_light_energy = [0.19, 0.12, 0.21, 0.11, 0.29, 0.14, 0.21, 0.16, 0.23, 0.115][index]
 	Game.fear = [19.0, 24.0, 52.0, 67.0, 9.0, 34.0, 38.0, 43.0, 61.0, 45.0][index]
 	var names := [tr("ДЕПО"), tr("УБЕЖИЩЕ ГО"), tr("ЗАТОПЛЕННАЯ СТАНЦИЯ"), tr("ВЕНТИЛЯЦИЯ"), tr("ПРОЛЕТАРСКАЯ   /   1986"), tr("КВАРТИРА 48"), tr("АРХИВ СЛУЖБЫ БЕЗОПАСНОСТИ"), tr("ВАГОН 0340"), tr("ДОМ НАД СТАНЦИЕЙ"), tr("ПЕШЕХОДНЫЙ ПЕРЕХОД")]
-	_header.text = tr("СМЕНА 08") + "    /    " + names[place]
+	var shortcut := tr("J — аварийный акт и реконструкция у турникета") if place == Place.RECORDS else tr("J — архив")
+	_header.text = tr("СМЕНА 08") + "    /    " + names[place] + "      ·      " + KeyLayout.hint(shortcut)
 	match place:
 		Place.DEPOT:
 			_goal.text = tr("Подай питание на путь 08. Щиток справа между вагонами.")
@@ -244,6 +259,7 @@ func _load_place(index: int) -> void:
 				"seal": _note(tr("В ладони обломок ключа. Вторую половину достали из замка в 1986-м."), 6.0)
 				"report": _note(tr("Последний доклад записан дважды. Второй раз звонили из моей квартиры."), 6.0)
 		Place.SHELTER:
+			_speak("file_8", tr(Documents.FILES[8].line))
 			_goal.text = tr("Сверь список эвакуации и надень противогаз.")
 			_sound(Sfx.hum())
 		Place.FLOOD:
@@ -282,6 +298,7 @@ func _load_place(index: int) -> void:
 			if photo:
 				_speak("m_paper", tr("Пап, у тебя билетик на двоих. Ты обещал, что поедешь со мной."))
 			else:
+				_roster.text = tr("На билете два места. Вместо имени второго пассажира рамка для снимка.")
 				_speak("d_copy", tr("Дежурный, распишитесь за сменщика. Без подписи состав дальше не пойдёт."))
 		Place.HALL:
 			_goal.text = tr("На моём этаже четыре квартиры. Откуда ещё четыре?")
@@ -498,6 +515,7 @@ func _evidence(action: String, area: EvidenceRoom) -> void:
 			area.consume(action)
 			area.screen.hide()
 			_effect(Sfx.paper())
+			_roster.text = tr("На обороте карандашом. «Негатив один. Лицо меняется с каждым новым дежурным».")
 			_speak("p_frame", tr("Снимок восемьдесят шестого года. Вон я, у турникета. Даже скол на каске мой."))
 			_goal.text = tr("Фотография в кармане. Где-то за щитом заело дверь.")
 		"stamp", "tear":

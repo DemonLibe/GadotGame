@@ -300,9 +300,11 @@ class Caption extends Label:
 		offset_left = -.5*w
 		offset_right = .5*w
 		# Label пересчитывает высоту только после принятия новой ширины.
-		# Не сохраняем высоту предыдущей реплики в отступах.
 		_fit_height.call_deferred()
 
 	func _fit_height() -> void:
-		offset_top = -126 if _bottom else 0
-		offset_bottom = offset_top
+		# При первом переносе узкая метка может вырасти на целый экран.
+		# Задаём высоту явно, даже когда оба отступа уже равны нулю.
+		var h := get_minimum_size().y
+		offset_top = -126.0 - h if _bottom else -.5 * h
+		offset_bottom = offset_top + h
