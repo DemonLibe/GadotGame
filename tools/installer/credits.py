@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def build_credits() -> str:
-    credits = (ROOT / "README.md").read_text(encoding="utf-8").split("## Ассеты и лицензии\n", 1)[1]
+    credits = (ROOT / "CREDITS.md").read_text(encoding="utf-8").removeprefix("# Ассеты и лицензии\n")
     parts = [
         "HOPE LIGHT    /    CREDITS AND LICENSES    /    АВТОРЫ И ЛИЦЕНЗИИ",
         "Made with Godot Engine 4.3    https://godotengine.org/license/",

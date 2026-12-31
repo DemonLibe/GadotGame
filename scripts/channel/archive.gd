@@ -347,13 +347,27 @@ func _sound(stream: AudioStream) -> void:
 
 
 func _speak(id: String, line: String) -> void:
+	# Действие выполняется сразу. Голос и субтитры ждут своей очереди.
+	# Длительность очереди учитывается при переходе через дверь.
+	var wait := _speaking
+	var clip := load(Game.voice_path(id)) as AudioStream
+	_speaking += clip.get_length() + .22
+	if wait > 0:
+		room.create_tween().tween_callback(_play_line.bind(id, line)).set_delay(wait)
+	else:
+		_play_line(id, line)
+
+
+func _play_line(id: String, line: String) -> void:
 	Game.prepare_voice(_voice, id)
 	_voice.play()
-	_speaking = _voice.stream.get_length() + .22
-	_note(line, maxf(4.0, _voice.stream.get_length() + 0.65))
+	_caption.text = line
+	_caption_time = maxf(4.0, _voice.stream.get_length() + .65)
 
 
 func _note(line: String, seconds := 3.8) -> void:
+	if _speaking > 0 and _voice.playing:
+		return
 	_caption.text = line
 	_caption_time = seconds
 
@@ -568,7 +582,7 @@ func _next(alternate := -1) -> void:
 	var wait := maxf(_speaking, 3.4 if place == Place.CAR else 0.0)
 	if wait > 0:
 		player.input_locked = false
-		await get_tree().create_timer(wait).timeout
+		await get_tree().create_timer(wait, false).timeout
 		player.hands.stop(player)
 		player.input_locked = true
 	var change := create_tween()

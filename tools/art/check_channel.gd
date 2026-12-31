@@ -90,9 +90,19 @@ func _run() -> void:
 	_check(main.ready_to_leave and main._rhythm.y > main._rhythm.x, "Не записан ритм в депо")
 	await _press("door", 0, -13.1)
 	await _arrive()
+	var first_line: String = main._caption.text
 	await _press("list", -0.6, -0.79)
 	await _press("mask", 0.6, -0.79)
+	_check(main.mask_on and main._voice.stream.resource_path.ends_with("file_8.ogg"), "Маска перебила запись")
+	_check(main._caption.text == first_line, "Субтитры опередили голос")
 	await _press("door", 0, -5.24)
+	await _key("ui_cancel")
+	var left: float = main._speaking
+	await create_timer(left + .4).timeout
+	_check(paused and is_equal_approx(main._speaking, left) and not player.input_locked, "Переход продолжился в паузе")
+	await _key("ui_cancel")
+	await create_timer(3.0).timeout
+	_check(main._voice.stream.resource_path.ends_with("m_air.ogg") and main._caption.text != first_line, "Пропущена реплика после записи")
 	await _arrive()
 	_check(main.mask_on and main._visor.visible, "Маска")
 	_check(main.place == 6 and game.read_episode().place == 6, "Архив и контрольная точка")
@@ -233,6 +243,7 @@ func _run() -> void:
 	await _press("lamp", 0.06, -0.75)
 	await _press("film", 1.12, -0.75)
 	_check(main.photo and not main.room.screen.visible, "Не забран снимок")
+	_check(main._voice.stream.resource_path.ends_with("d_count.ogg"), "Снимок оборвал сводку")
 	main._load_place(7)
 	main._rhythm = Vector2(.76,.38)
 	main._visitor = true

@@ -1,4 +1,4 @@
-# Полноценный релиз: сборки для Windows, Linux и macOS выкладываются в GitHub Releases.
+# Публикация установщика Windows x64 и контрольной суммы.
 # Запуск: пуш тега вида v1.0.0 (или вручную, указав тег).
 name: Release
 
@@ -34,22 +34,19 @@ jobs:
           for key in file_version product_version; do
             grep -Fxq "application/$key=\"$version.0\"" export_presets.cfg
           done
-          for key in short_version version; do
-            grep -Fxq "application/$key=\"$version\"" export_presets.cfg
-          done
           echo "BASE=HopeLight-$version" >> "$GITHUB_ENV"
 
-      - name: Install Godot and export templates
+      - name: Install Godot and the Windows x64 export template
         run: |
           base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
           wget -q "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
           wget -q "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
           sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
-          unzip -q "Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          mv templates/* "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
-          rm -rf templates *.zip *.tpz
+          templates="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates"
+          unzip -qj "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" \
+            templates/windows_release_x86_64.exe templates/version.txt -d "$templates"
 
       - name: Import project
         run: timeout 300 godot --headless --import
@@ -67,20 +64,11 @@ jobs:
           fi
           grep -Fxq "SMOKE OK" smoke.log || { echo "::error::Smoke test did not finish"; exit 1; }
 
-      - name: Export all platforms
+      - name: Export Windows x64
         run: |
-          mkdir -p build/windows build/linux build/macos dist
+          mkdir -p build/windows dist
           godot --headless --export-release "Windows" build/windows/HopeLight.exe
-          godot --headless --export-release "Linux" build/linux/HopeLight.x86_64
-          godot --headless --export-release "macOS" build/macos/HopeLight.zip
-          test -f build/windows/HopeLight.exe
-          test -f build/linux/HopeLight.x86_64
-          test -f build/macos/HopeLight.zip
-          python3 tools/installer/credits.py build/linux/CREDITS.txt
-          zip -j build/macos/HopeLight.zip build/linux/CREDITS.txt
-          chmod +x build/linux/HopeLight.x86_64
-          tar -czf "dist/$BASE-Linux-x64.tar.gz" -C build/linux HopeLight.x86_64 CREDITS.txt
-          cp build/macos/HopeLight.zip "dist/$BASE-macOS.zip"
+          test -s build/windows/HopeLight.exe
 
       - name: Package Windows installer
         run: |
@@ -88,10 +76,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends nsis imagemagick
           bash tools/installer/build-windows.sh build/windows/HopeLight.exe dist
           cd dist
-          tar -tzf "$BASE-Linux-x64.tar.gz"
-          unzip -tq "$BASE-macOS.zip"
-          sha256sum "$BASE-Linux-x64.tar.gz" "$BASE-Windows-x64-Setup.exe" "$BASE-macOS.zip" > "$BASE.sha256"
-          sha256sum --check "$BASE.sha256"
+          sha256sum "$BASE-Windows-x64-Setup.exe" > "$BASE-Windows-x64.sha256"
+          sha256sum --check "$BASE-Windows-x64.sha256"
 
       - name: Publish GitHub release
         env:
@@ -101,10 +87,7 @@ jobs:
           ### Как установить
 
           - **Windows x64** — запусти установщик `@BASE@-Windows-x64-Setup.exe`.
-          - **Linux x64** — распакуй архив `@BASE@-Linux-x64.tar.gz` и запусти `HopeLight.x86_64`.
-          - **macOS** — распакуй архив `@BASE@-macOS.zip`. Сборка для Intel и Apple Silicon не проходила нотарификацию Apple.
-
-          В файле `@BASE@.sha256` указаны контрольные суммы всех трёх файлов.
+          - Контрольная сумма установщика находится в файле `@BASE@-Windows-x64.sha256`.
           NOTES
           sed -i "s/@BASE@/$BASE/g" notes.md
           # Что нового в версии — из .github/release-notes/<тег>.md, если такой файл есть.
@@ -112,9 +95,10 @@ jobs:
             { cat ".github/release-notes/${TAG}.md"; echo; echo "---"; echo; cat notes.md; } > notes_full.md
             mv notes_full.md notes.md
           fi
+          files=("dist/$BASE-Windows-x64-Setup.exe" "dist/$BASE-Windows-x64.sha256")
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/* --clobber
+            gh release upload "$TAG" "${files[@]}" --clobber
             gh release edit "$TAG" --notes-file notes.md
           else
-            gh release create "$TAG" dist/* --title "Hope Light ${TAG}" --notes-file notes.md --target "${GITHUB_SHA}"
+            gh release create "$TAG" "${files[@]}" --title "Hope Light ${TAG}" --notes-file notes.md --target "${GITHUB_SHA}"
           fi
