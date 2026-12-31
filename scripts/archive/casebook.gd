@@ -24,6 +24,7 @@ var _quote: Label
 var _photo := Photo.new()
 var _listen: Button
 var _enter: Button
+var _reveal: Button
 var _position: ColorRect
 var _closing := false
 
@@ -117,6 +118,7 @@ func _build() -> void:
 	_desk.add_child(_photo)
 	_bar(Vector2(354,461),Vector2(775,1),Color("94866a"))
 	_quote = _label("",Vector2(354,475),773,23,OXIDE,HudWidgets.oswald(500))
+	_reveal = _button(tr("F2    /    Прочитать итог без просмотра"),Vector2(354,395),Vector2(475,48),_show_result)
 	_listen = _button("",Vector2(318,581),Vector2(333,54),_toggle_audio)
 	_position = _bar(Vector2(318,632),Vector2(0,3),StationUI.GOLD)
 	_enter = _button("",Vector2(665,581),Vector2(495,54),reconstruct,true)
@@ -135,9 +137,10 @@ func _select(id: int) -> void:
 	_source.text = tr(file.source).to_upper()
 	_date.text = file.date
 	_title.text = tr(file.title)
-	_body.text = tr(file.body)
-	_quote.text = "«%s»" % tr(file.line)
-	_photo.develop(id)
+	_reveal.visible = file.has("preview") and id not in Game.opened_reels
+	_body.text = tr(file.preview) if _reveal.visible else tr(file.body)
+	_quote.text = tr("Расшифровка появится при прослушивании.") if _reveal.visible else "«%s»" % tr(file.line)
+	_photo.develop(id, _reveal.visible)
 	_enter.visible = id in [2,8]
 	_enter.text = tr("Enter    /    Вспомнить проходку 1979 года") if id == 2 else tr("Enter    /    Вернуться к турникету 1986 года")
 	Game.prepare_voice(_voice, "file_%d" % id)
@@ -158,8 +161,15 @@ func _toggle_audio() -> void:
 	if _voice.playing:
 		_voice.stop()
 	else:
+		_quote.text = "«%s»" % tr(Docs.FILES[selected].line)
 		_voice.play()
 	_refresh_audio()
+
+
+func _show_result() -> void:
+	if _reveal.visible:
+		Game.reveal_reel(selected)
+		_select(selected)
 
 
 func reconstruct() -> void:
@@ -176,6 +186,8 @@ func reconstruct() -> void:
 
 
 func _back() -> void:
+	if memory.phase == Memory.Phase.DONE:
+		_show_result()
 	memory.queue_free()
 	memory = null
 	_desk.show()
@@ -202,6 +214,7 @@ func _input(event: InputEvent) -> void:
 			KEY_LEFT, KEY_UP, KEY_PAGEUP: step = -1
 			KEY_RIGHT, KEY_DOWN, KEY_PAGEDOWN: step = 1
 			KEY_SPACE: _toggle_audio()
+			KEY_F2: _show_result()
 			KEY_ENTER, KEY_KP_ENTER: reconstruct()
 			_: return
 	else:

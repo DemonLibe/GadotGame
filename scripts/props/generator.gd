@@ -15,6 +15,9 @@ var level: Level
 var supplies: FilterCrate
 var reserve := false   # резервный (в генераторной) — его запуск не закрывает поручение «на станции»
 var fuel := 100.0
+signal switched_off
+signal switched_on
+
 var running := false
 var _progress := 0.0
 var _action := ""
@@ -83,6 +86,7 @@ func _set_running(value: bool) -> void:
 	if not is_node_ready():
 		return
 	if value:
+		switched_on.emit()
 		_engine.play()
 	else:
 		_engine.stop()
@@ -127,7 +131,7 @@ func _process(delta: float) -> void:
 
 func _wanted(player) -> String:
 	if running:
-		if not reserve and Game.has_open_task("cable"):
+		if not reserve and (Game.has_open_task("cable") or Game.has_open_task("engine_echo")):
 			return "stop"
 		return "fuel" if player.canisters > 0 and fuel < 85.0 else "stop"
 	if fuel <= 1.0:
@@ -174,6 +178,7 @@ func hold_interact(player, delta: float) -> float:
 			Game.say(tr("Залил канистру. Бак: %d%%.") % int(fuel), Game.SYSTEM, 2.5)
 		"stop":
 			stall()
+			switched_off.emit()
 			Game.say(tr("Генератор заглушен. Тоннель обесточен."), Game.SYSTEM, 2.5)
 		"start":
 			# Старый дизель заводится не с первого раза.

@@ -36,8 +36,14 @@ func _ready() -> void:
 
 
 func _make(mirror: bool) -> Node3D:
-	var palm := Node3D.new()
+	var palm := make_glove(mirror)
 	add_child(palm)
+	palm.hide()
+	return palm
+
+
+static func make_glove(mirror: bool) -> Node3D:
+	var palm := Node3D.new()
 	var glove := ExtModels.fixture(palm, "grip")
 	# Тёплый рассеянный свет на коже. Материалы модели общие с предметами станции.
 	for i in glove.mesh.get_surface_count():
@@ -65,7 +71,6 @@ func _make(mirror: bool) -> Node3D:
 		if mirror:
 			part.transform = Transform3D(Basis.FLIP_X, Vector3.ZERO) * part.transform
 	glove.visibility_range_end = 0.0
-	palm.hide()
 	return palm
 
 

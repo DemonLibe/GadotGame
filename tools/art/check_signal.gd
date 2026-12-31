@@ -69,6 +69,21 @@ func _run() -> void:
 	main.start_day(3)
 	await create_timer(5.5).timeout
 	_check(music.theme == 3 and music.mix.get_sync_stream(0).resource_path.ends_with("/night3.ogg"), "Тема смены")
+	_check(main.generator.running and not game.has_open_task("generator") and game.has_open_task("engine_echo"), "Дизель третьей смены")
+	p.position = main.generator.position + Vector3.RIGHT * 1.6
+	p.canisters = 1
+	main.generator.hold_interact(p, 2.0)
+	main.generator.hold_cancel()
+	_check(not main.generator.running and p.canisters == 1, "Нельзя заглушить дизель с канистрой")
+	await create_timer(1.0).timeout
+	main.generator.run()
+	await create_timer(4.8).timeout
+	_check(game.has_open_task("engine_echo"), "Запущенный дизель не прервал ответ")
+	main.generator.hold_interact(p, 2.0)
+	main.generator.hold_cancel()
+	await create_timer(6.0).timeout
+	_check(not game.has_open_task("engine_echo"), "Нет ответа из-за стены")
+	main.generator.run()
 	var valves = get_nodes_in_group("valves")
 	_check(valves.size() == 3, "Не появились задвижки")
 	for valve in valves:
@@ -136,7 +151,8 @@ func _run() -> void:
 	game.build_tasks(4)
 	main.start_day(4)
 	await create_timer(5.5).timeout
-	for kind in ["radio", "generator", "water"]:
+	_check(main.hatch.is_open and p.has_radio and game.task_target("radio") == 0, "Повторное получение рации")
+	for kind in ["generator", "water"]:
 		game.report(kind)
 	p.position = main.BOTTOM_SPAWN
 	var token = main._first_pickup("token")
@@ -150,6 +166,15 @@ func _run() -> void:
 	p.position = main.BOTTOM_SPAWN
 	dial.sample(p)
 	_check(dial.local_action and is_zero_approx(dial.distance), "Можно доложить без подъёма")
+	game.build_tasks(5)
+	for task in game.tasks:
+		if task.kind not in ["return", "generator"]:
+			game.report(task.kind, task.target)
+	_check(game.has_open_task("generator") and game.all_done(), "Дизель обязателен в пятой смене")
+	game.build_tasks(3)
+	game.checkpoint_day = 3
+	game.completed.assign(["generator"])
+	_check(game.restore_work(3, true) and game.has_open_task("engine_echo"), "Потеря старой контрольной точки")
 	main.queue_free()
 	for i in 48:
 		await process_frame

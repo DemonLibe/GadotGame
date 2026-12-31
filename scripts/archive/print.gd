@@ -26,7 +26,7 @@ void fragment() {
 	material.shader = shade
 
 
-func develop(id: int) -> void:
+func develop(id: int, preview := false) -> void:
 	if _set:
 		_set.queue_free()
 	var stage := Location.new()
@@ -38,7 +38,7 @@ func develop(id: int) -> void:
 		1,2,3:
 			stage.pit()
 			stage.eye.position = Vector3(.82,1.46,3.8)
-			if id == 2:
+			if id == 2 and not preview:
 				stage.worker(Vector3(-.25,0,.72), .21, "П")
 			if id == 3:
 				for course in stage.wall:
@@ -58,14 +58,15 @@ func develop(id: int) -> void:
 			aim = Vector3(-2,1.37,-3)
 		_:
 			stage.exit_hall()
-			stage.counter.text = "048"
-			stage.clock.text = "05:48"
+			stage.counter.text = "048" if id == 8 and not preview else "046"
+			stage.clock.text = "05:47" if preview else "05:48"
 			stage.eye.position = Vector3(.39,1.55,3.2)
 			if id == 6:
 				stage.eye.position = Vector3(.17,1.67,.88)
 				aim.y = 1.55
-			stage.worker(Vector3(0,0,-.16),.32 if id == 4 else PI, "07" if id == 4 else "08")
-			if id == 8:
+			if not preview:
+				stage.worker(Vector3(0,0,-.16),.32 if id == 4 else PI, "07" if id == 4 else "08")
+			if id == 8 and not preview:
 				stage.worker(Vector3(.73,0,-1.72))
 	stage.eye.look_at(aim)
 	_plate.render_target_update_mode = SubViewport.UPDATE_ONCE

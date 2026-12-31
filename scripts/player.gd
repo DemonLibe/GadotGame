@@ -852,10 +852,13 @@ func _climb(delta: float) -> void:
 	# снова перебираем скобы. В погоне действует свой темп подъёма.
 	var slide := 0.0
 	if climb_mult == 1.0 and Input.is_action_pressed("run"):
-		if up < 0 and Game.day >= 2:
+		if up < 0:
 			var edge := minf(_ladder.top_y - global_position.y, global_position.y - _ladder.bottom_y)
-			slide = smoothstep(3.0, 8.0, edge)
-		speed *= lerpf(2.1, 3.8, slide)
+			if Game.day >= 2:
+				slide = smoothstep(1.0, 4.0, edge)
+			speed *= lerpf(2.9, 5.6 if Game.day == 2 else 7.2, slide)
+		else:
+			speed *= 2.1
 	ladder_slide = move_toward(ladder_slide, slide, delta * 6.0)
 	var y := global_position.y + up * speed * delta
 	if up > 0.0 and y >= _ladder.top_y - 1.2:

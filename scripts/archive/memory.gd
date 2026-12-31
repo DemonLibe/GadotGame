@@ -2,6 +2,7 @@ extends Control
 ## Игрок остаётся в основной сцене. Реконструкция имеет свою камеру,
 ## свой отсчёт времени и не выдаёт предметов или отметок о прохождении.
 signal finished
+const Booth := preload("res://scripts/archive/console.gd")
 const Location := preload("res://scripts/archive/location.gd")
 const Docs := preload("res://scripts/archive/documents.gd")
 enum Phase { KNOCK, BREAK, LIGHT, TURN, RELEASE, REPORT, LOOK, DONE }
@@ -16,7 +17,8 @@ var _sound := AudioStreamPlayer.new()
 var _hint: Label
 var _spoken: Label
 var _tool: Node3D
-var _worker: Node3D
+var _worker: Double
+var panel: Booth
 var _flood: MeshInstance3D
 var _hits := 0
 var _step := 0.0
@@ -28,6 +30,7 @@ var _angle := Vector2.ZERO
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_view.own_world_3d = true
+	_view.audio_listener_enable_3d = true
 	add_child(_view)
 	var screen := TextureRect.new()
 	screen.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -45,7 +48,7 @@ func _ready() -> void:
 	_voice.finished.connect(func(): _spoken.text = "")
 	var caption := HudWidgets.Caption.new(self,.068,StationUI.GOLD)
 	caption.text = (tr("17.10.1986    /    Дежурный у выхода") if incident else tr("14.03.1979    /    Бригадир Гусев")) + "     ·     " + tr("Esc — в архив")
-	_hint = HudWidgets.Caption.new(self,.89)
+	_hint = HudWidgets.Caption.new(self,.925 if incident else .89)
 	_spoken = HudWidgets.Caption.new(self,.78,Color("ffdc9b"))
 	var dot := ColorRect.new()
 	dot.color = Color("fff3cad4")
@@ -69,25 +72,38 @@ func _resize() -> void:
 func _hammer() -> void:
 	_tool = Node3D.new()
 	stage.eye.add_child(_tool)
-	_tool.position = Vector3(.26,-.33,-.46)
+	_tool.position = Vector3(.225,-.277,-.50)
 	_tool.rotation.z = -.18
-	Geo.cylinder(_tool,Vector3(0,.15,0),.019,.42,stage.wood)
-	Geo.box(_tool,Vector3(0,.34,0),Vector3(.085,.096,.21),stage.iron,false)
-	Geo.box(_tool,Vector3(0,.34,-.11),Vector3(.077,.086,.02),ProcTex.flat(Color("a49375"),.42,.5),false)
-	Geo.capsule(_tool,Vector3(0,.037,0),.058,.16,ProcTex.kit("rubber_mat"))
+	var edge := ProcTex.flat(Color("aa9f87"),.42,.56)
+	var wrap := ProcTex.kit("rubber_mat")
+	var axis := Basis(Vector3.RIGHT,PI*.5)
+	Geo.cylinder(_tool,Vector3(0,.13,0),.018,.4,stage.wood)
+	for i in 9:
+		Geo.cylinder(_tool,Vector3(0,-.056+.018*i,0),.022,.017,wrap)
+	Geo.cylinder(_tool,Vector3(0,.237,0),.025,.06,stage.iron)
+	Geo.box(_tool,Vector3(0,.29,0),Vector3(.072,.078,.133),stage.iron,false)
+	Geo.cylinder(_tool,Vector3(0,.29,-.074),.032,.035,stage.iron,axis)
+	Geo.cylinder(_tool,Vector3(0,.29,-.103),.046,.034,stage.iron,axis)
+	Geo.cylinder(_tool,Vector3(0,.29,-.122),.044,.006,edge,axis)
+	Geo.box(_tool,Vector3(0,.29,.087),Vector3(.071,.052,.043),stage.iron,false)
+	Geo.box(_tool,Vector3(0,.29,.118),Vector3(.071,.023,.026),edge,false)
+	Geo.cylinder(_tool,Vector3(0,.33,0),.016,.008,stage.wood)
+	Geo.box(_tool,Vector3(0,.335,0),Vector3(.028,.004,.005),edge,false)
+	var palm := WorkHands.make_glove(false)
+	_tool.add_child(palm)
+	palm.position = Vector3(0,.045,0)
 
 
 func _booth() -> void:
 	phase = Phase.RELEASE
-	_pov = Vector3(0,1.5,3.54)
+	_pov = Vector3(0,1.47,3.75)
+	_angle.y = -.045
 	stage.exit_hall()
-	_worker = stage.worker(Vector3(0,0,-2.16))
-	var desk := ProcTex.kit("metal_green")
-	stage.box(Vector3(0,.81,2.88),Vector3(3.2,.19,.53),desk)
-	for s in [-1,1]:
-		stage.box(Vector3(s*1.52,1.53,2.64),Vector3(.09,3.06,.1),desk)
-	stage.box(Vector3(.45,.94,2.83),Vector3(.46,.13,.31),stage.iron)
-	stage.box(Vector3(.46,1.035,2.82),Vector3(.28,.057,.105),stage.amber)
+	_worker = stage.worker(Vector3(0,0,-2.16),PI,"47")
+	_worker.dress_passenger()
+	panel = Booth.new()
+	stage.add_child(panel)
+	panel.speaker.finished.connect(func(): _spoken.text = "")
 	_flood = MeshInstance3D.new()
 	var water := PlaneMesh.new()
 	water.size = Vector2(7.8,11)
@@ -210,9 +226,11 @@ func _motion(delta: float) -> void:
 func _strike() -> void:
 	_busy = true
 	_hits += 1
+	var rest := _tool.position
 	var hammer := create_tween()
 	hammer.tween_property(_tool,"rotation:x",.46,.11)
 	hammer.tween_property(_tool,"rotation:x",-1.27,.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	hammer.parallel().tween_property(_tool,"position",rest+Vector3(-.10,.03,-.08),.10)
 	hammer.tween_callback(func():
 		if phase == Phase.KNOCK:
 			_fx(Sfx.door_tap())
@@ -220,6 +238,7 @@ func _strike() -> void:
 			_fx(Sfx.clank())
 			_break_course(stage.wall[_hits-1]))
 	hammer.tween_property(_tool,"rotation:x",0,.23)
+	hammer.parallel().tween_property(_tool,"position",rest,.23)
 	if phase == Phase.KNOCK and _hits == 3:
 		_hint.text = tr("Слушай.")
 		hammer.tween_interval(.69)
@@ -264,16 +283,32 @@ func _take() -> void:
 	_fx(Sfx.click())
 	_say("pit_bulb",Docs.PIT.pit_bulb)
 	_spoken.text = tr("Петров за стеной") + "   /   " + _spoken.text
-	_hint.text = tr("Твой молоток стучит за спиной. Обернись.")
+	_hint.text = ""
 	_worker = stage.worker(Vector3(0,0,.91),0.0,"П")
+	_worker.hide()
+	var knock := AudioStreamPlayer3D.new()
+	stage.add_child(knock)
+	knock.position = Vector3(.23,1.22,.91)
+	knock.unit_size = 3
+	knock.volume_db = -10
+	knock.stream = Sfx.door_tap()
+	knock.max_polyphony = 3
 	_busy = true
 	var echo := create_tween()
-	echo.tween_interval(_voice.stream.get_length()+.15)
-	for pause in [.12, rhythm.x, rhythm.y]:
+	echo.tween_interval(_voice.stream.get_length()+.27)
+	echo.tween_callback(func():
+		_worker.show()
+		knock.play()
+		_hint.text = tr("[Стук за спиной]"))
+	for pause in [rhythm.x, rhythm.y]:
 		echo.tween_interval(clampf(pause,.12,1.8))
-		echo.tween_callback(_fx.bind(Sfx.door_tap()))
+		echo.tween_callback(knock.play)
 	echo.tween_interval(.4)
 	echo.tween_callback(func(): _busy = false)
+	echo.tween_interval(3.0)
+	echo.tween_callback(func():
+		if phase == Phase.TURN:
+			_hint.text = tr("Обернись."))
 
 
 func _release() -> void:
@@ -289,28 +324,51 @@ func _release() -> void:
 	t.tween_callback(func():
 		phase = Phase.REPORT
 		_busy = false
-		_hint.text = KeyLayout.hint(tr("E — доложить о выходе всех 47    /    Q — отключить микрофон")))
+		_hint.text = KeyLayout.hint(tr("E — доложить о выходе 47    /    Q — вынуть штекер")))
 
 
 func _pass(progress: float) -> void:
 	_worker.position.z = lerpf(-2.16,1.95,progress)
-	_worker.position.x = smoothstep(.60,1.0,progress)*2.34
+	_worker.position.x = smoothstep(.56,1.0,progress)*3.54
 	_worker.rotation.y = PI - smoothstep(.55,.93,progress)*1.5
 	(_worker as Double).playback_step(sin(progress*TAU*3)*.51)
 
 
+func _broadcast(disconnect: bool) -> void:
+	var words := "Вышли все сорок семь. Закрывайте выход."
+	_hint.text = ""
+	if disconnect:
+		panel.relay()
+		Game.prepare_voice(panel.speaker,"gate_count")
+		panel.speaker.play()
+		_spoken.text = tr("[Громкоговоритель слева]") + " " + tr(words)
+	else:
+		_say("gate_count",words)
+
+
 func _report(disconnect: bool) -> void:
 	_busy = true
-	_worker.position = Vector3(0,0,-3.3)
-	_worker.rotation.y = PI
+	_worker.queue_free()
+	_worker = stage.worker(Vector3(0,0,-3.3))
+	var tag := Node3D.new()
+	_worker.add_child(tag)
+	tag.position = Vector3(.098,1.34,-.177)
+	tag.rotation.y = PI
+	Booth.emblem(tag,Vector3.ZERO,.87)
 	_worker.hide()
-	_fx(Sfx.click())
-	_hint.text = tr("Провод у меня в руке. На том конце всё ещё говорят.") if disconnect else tr("Кто-то повторил мой доклад за стеклом.")
-	_flood.show()
+	_hint.text = ""
+	panel.reach(disconnect)
 	var t := create_tween()
+	t.tween_interval(.28)
+	t.tween_callback(func():
+		panel.transmit(disconnect)
+		_fx(Sfx.click())
+		_hint.text = tr("Микрофон отключён.") if disconnect else tr("Канал открыт."))
+	if disconnect:
+		t.tween_interval(1.22)
+	t.tween_callback(_flood.show)
 	t.tween_property(_flood,"position:y",.17,1.5)
-	t.parallel().tween_callback(func():
-		_say("gate_count","Вышли все сорок семь. Закрывайте выход.")).set_delay(.3)
+	t.parallel().tween_callback(_broadcast.bind(disconnect)).set_delay(.3)
 	t.tween_callback(func():
 		_worker.show()
 		stage.blackout()
@@ -322,6 +380,7 @@ func _report(disconnect: bool) -> void:
 		_flood.material_override.set_shader_parameter("wake",Vector2(0,_worker.position.z))
 		(_worker as Double).playback_step(sin(w*TAU*3)*.45),0.0,1.0,2.75)
 	t.tween_callback(func():
+		panel.stop()
 		stage.counter.text = "048"
 		stage.counter.modulate = Color("ff7043")
 		_fx(Sfx.clank())
@@ -330,3 +389,4 @@ func _report(disconnect: bool) -> void:
 		_hint.text = tr("Посмотри на человека у стекла.")
 		_busy = false)
 	t.tween_property(stage.gate,"rotation:y",0.0,.39)
+	t.parallel().tween_property(_worker,"reach",.83,.57)

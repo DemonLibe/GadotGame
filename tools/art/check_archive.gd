@@ -74,6 +74,7 @@ func _run() -> void:
 	_check(m.busy and is_instance_valid(m.hud._record), "Shift started while reading")
 	await _press(KEY_ESCAPE)
 	_check(paused and not desk.memory, "Escape did not return to dossier")
+	_check(desk._reveal.visible and not game.opened_reels.has(2), "Early exit revealed the ending")
 	await _press("diary")
 	_check(not paused and not m.hud.is_diary_open(), "J leaked into the diary")
 	await create_timer(5.5).timeout
@@ -113,6 +114,7 @@ func _run() -> void:
 	await _walk(2.0)
 	await _press("interact")
 	_check(pit.phase == pit.Phase.TURN and not pit.stage.lamp.visible, "Cannot take lamp")
+	_check(pit._hint.text.is_empty() and not pit._worker.visible, "Echo telegraphed before the sound")
 	var motion := InputEventMouseMotion.new()
 	motion.relative = Vector2(PI/load("res://scripts/player.gd").MOUSE_SENS,0)
 	root.push_input(motion,true)
@@ -120,6 +122,7 @@ func _run() -> void:
 	_check(pit.phase == pit.Phase.DONE, "Double did not appear")
 	await _press("interact")
 	_check(not desk.memory and paused, "Film did not return to dossier")
+	_check(not desk._reveal.visible and game.opened_reels.has(2), "Completed reel not revealed")
 	_check(clock == game.shift_seconds and charge == m.player.battery, "Reading consumed shift time or charge")
 	await _press(KEY_ESCAPE)
 	_check(not paused and m.state == "playing", "Pause menu leaked through")
@@ -149,10 +152,12 @@ func _run() -> void:
 			await _press(KEY_RIGHT)
 			var id: int = desk.selected
 			var entry: Dictionary = desk.Docs.FILES[id]
-			_check((desk._body.text != entry.body) == (lang == "en"), "Wrong language %d" % id)
+			var expected: String = entry.preview if desk._reveal.visible else entry.body
+			_check((desk._body.text != expected) == (lang == "en"), "Wrong language %d" % id)
 			_check(desk._body.get_minimum_size().y < 249 and desk._quote.get_minimum_size().y <= 83, "Text overflow %s %d" % [lang,id])
 			_check(desk._rows[id].size.x <= 307, "Title overflow %s %d" % [lang,id])
 			_check(desk._voice.stream.resource_path.contains("/en/") == (lang == "en"), "Wrong voice %d" % id)
+		_check(desk._reveal.visible == (lang == "ru"), "Incident page has wrong disclosure state")
 		await _press(KEY_ENTER)
 		var hall = desk.memory
 		_check(hall.incident and hall.stage.counter.text == "046", "Wrong film")
@@ -160,12 +165,21 @@ func _run() -> void:
 		await create_timer(3.6).timeout
 		_check(hall.phase == hall.Phase.REPORT and hall.stage.counter.text == "047", "Missing last passenger")
 		await _press("inspect" if lang == "en" else "interact")
-		_check(hall._hint.text.contains("cable") == (lang == "en"), "Microphone choice lost")
-		await create_timer(6.0).timeout
+		var cut: bool = lang == "en"
+		await create_timer(.42).timeout
+		_check(hall.panel.detached == cut, "Microphone choice lost")
+		_check(hall.panel.glove.position.x < .15, "Hand did not reach the console")
+		await create_timer(.56).timeout
+		_check(hall._flood.visible != cut, "No silence after disconnect")
+		_check((hall.panel.plug.position.x > -.1) == cut, "Plug did not match player action")
+		await create_timer(1.25).timeout
+		_check((hall.panel.speaker.stream != null) == cut and (hall._voice.stream != null) != cut, "Wrong source for report")
+		await create_timer(5.0).timeout
 		_check(hall.phase == hall.Phase.DONE and hall.stage.counter.text == "048" and hall.stage.clock.text == "05:48", "Missing 48")
 		await _press("interact")
 		await _press("diary")
 		_check(not paused and episode.place == episode.Place.RECORDS, "Episode not resumed")
+		_check(episode.room.counter.text == "0 4 8" and episode.room.total_known, "Count did not follow disclosure")
 		_check(saved == FileAccess.get_file_as_bytes(game.EPISODE_FILE), "Episode save changed")
 	episode.queue_free()
 	await process_frame

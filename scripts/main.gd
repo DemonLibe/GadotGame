@@ -1136,17 +1136,19 @@ func start_day(d: int, retry := false) -> void:
 		phone.stop()
 		level.blackout = false
 		stalker.hide_now()
-		hatch.set_open(false)
+		hatch.set_open(d == 4)
 		cart.reset_for_day(d)
 	if not debug_flag("noradio"):
 		radio.reset()
-		if d > Game.FINAL_DAY:
-			radio.take_away()  # после пятой смены рации на столе нет
+		if d == 4 or d > Game.FINAL_DAY:
+			radio.take_away()
 	if not debug_flag("s_disp"):
 		dispatcher.reset_shift()
 
 	if not debug_flag("s_reset"):
 		player.reset_for_day(SPAWN, SPAWN_YAW, START_BATTERY)
+		if d == 4:
+			player.has_radio = true
 	if d == Game.LAST_DAY:
 		# Что собрал в шестую смену — с собой.
 		player.has_pistol = bool(Game.gear.get("pistol", true))
@@ -1204,7 +1206,7 @@ func start_day(d: int, retry := false) -> void:
 		dispatcher.briefing(d)
 	elif d == 6 and Game.line_cut:
 		phone.ring([["m_call",tr("Папа?.. Папа, ты где?")]])
-	elif d in [2, 6] and not below:
+	elif d in [2, 4, 6] and not below:
 		phone.ring(PHONE_CALLS[d])
 	elif not retry and not restored and PHONE_CALLS.has(d):
 		# Звонок с поверхности — пока обходчик ещё наверху.
@@ -1232,6 +1234,10 @@ func start_day(d: int, retry := false) -> void:
 				elif Game.home_signal:
 					clue = tr("Машин рисунок висит у рации. Я же оставил его над кроватью.")
 				Game.say(clue, Game.SYSTEM, 4.5)
+			elif d == 4:
+				Game.say(tr("Рация уже на поясе. Кто оставил люк открытым?"), Game.SYSTEM, 4.5)
+			elif d == 3:
+				Game.say(tr("Снизу гудит дизель. Кто запустил его до меня?"), Game.THOUGHT, 4.5)
 			else:
 				Game.say(tr("На столе шипит рация — диспетчер ждёт."), Game.SYSTEM, 3.5)
 		if d in [1,2,6,7] and not Meta.operation_paid():
@@ -2199,8 +2205,8 @@ func _setup_power(d: int) -> void:
 	rng.seed = level.net_seed + d * 31
 	for g in reserves:
 		g.reset(0.0 if d == Game.LAST_DAY else rng.randf_range(30.0, 50.0))
-	if d == Game.LAST_DAY - 1 or "generator" in Game.completed:
-		generator.run()  # шестая смена — тихая: свет горит с самого начала
+	if d in [3, Game.LAST_DAY - 1] or "generator" in Game.completed:
+		generator.run()
 	_lamps_power = level.power_on
 	level.lower.set_lamps_powered(_lamps_power)
 	# Канистры: часть — в открытых сегодня генераторных (у резервных дизелей), остальное — по сети.
@@ -2713,7 +2719,7 @@ func _smoke_test() -> void:
 		start_day(d)
 		await get_tree().create_timer(5.5).timeout
 		hatch.hold_interact(player, 2.0)
-		if hatch.is_open != (d > Game.FINAL_DAY):
+		if hatch.is_open != (d == 4 or d > Game.FINAL_DAY):
 			_smoke_bad = true
 			print("SMOKE FAIL: доступ к люку в смену ", d, " — текущая ", Game.day, ", рация ", player.has_radio, ", задание ", Game.has_open_task("radio"))
 		if d == Game.LAST_DAY and Level.TUN_Z0 - Level.GRATE_Z != 4.0 * Level.FLOOR_DISTANCE:

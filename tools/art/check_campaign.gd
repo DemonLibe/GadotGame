@@ -228,7 +228,7 @@ func _station() -> void:
 			break
 	var duration := float(Engine.get_physics_frames()-start) / Engine.physics_ticks_per_second
 	print("DESCENT ",game.day," ",duration,"s, slide ",slide)
-	if (game.day == 1 and (duration < 21 or slide > 0)) or (game.day == 2 and (duration > 16 or slide < 1)):
+	if (game.day == 1 and (duration < 14 or duration > 17 or slide > 0)) or (game.day >= 2 and (duration > 10 or slide < 1)):
 		_fail("Unexpected descent speed")
 		await process_frame
 	Input.action_release("run")
@@ -241,6 +241,10 @@ func _station() -> void:
 		_fail("Descent")
 		await process_frame
 	await _walk(-1.12,-44.45)
+	if game.day == 3:
+		if not m.generator.running:
+			_fail("Diesel not running on arrival")
+		return
 	await _use(m.generator,m.generator.global_position+Vector3.UP*.66,"generator",2.84)
 	if not m.generator.running and m.generator._fails:
 		await _use(m.generator,m.generator.global_position+Vector3.UP*.66,"restart",1.57)

@@ -9,6 +9,7 @@ var path_marks := 0
 var side_pilot: MeshInstance3D
 var screen: MeshInstance3D
 var counter: Label3D
+var total_known := false
 var witness: Double
 const Rider := preload("res://scripts/channel/rider.gd")
 var passengers: Array[Rider] = []
@@ -83,7 +84,7 @@ func _records() -> void:
 	Geo.box(self, Vector3(0, 1.24, -2.523), Vector3(3.63, 2.24, 0.041), _iron, false)
 	_sign(Vector3(0, 2.685, -2.59), 3.75, tr("ОТДЕЛ 08    /    УЧЁТ ЭВАКУИРОВАННЫХ"))
 	ExtModels.fixture(self, "exit_counter", Vector3(-0.56, 1.97, -2.48))
-	counter = Geo.label(self, Vector3(-0.56, 1.965, -2.319), "0 4 8", 0, 54, Color("ffce79"), false, 0.004)
+	counter = Geo.label(self, Vector3(-0.56, 1.965, -2.319), "0 4 6", 0, 54, Color("ffce79"), false, 0.004)
 	counter.font = HudWidgets.mono()
 	Geo.fit_label(counter, 0.53)
 	Geo.label(self, Vector3(-1.355, 1.97, -2.48), tr("ПО СПИСКУ\n047"), 0, 44, Color("e1d3ac"), false, 0.0025).font = HudWidgets.mono()
@@ -102,6 +103,10 @@ func _records() -> void:
 	_point("film", tr("Забрать снимок"), Vector3(1.122, 1.41, -2.325), Vector3(0.95, 1.1, 0.14))
 	_developer()
 	_recorder()
+	# Плёнка доступна с лицевой стороны щита, независимо от его питания.
+	var sleeve := Geo.box(self,Vector3(-.68,1.667,-2.45),Vector3(.58,.195,.073),ProcTex.kit("paper",Color("d9b98a")),false)
+	Geo.label(sleeve,Vector3(0,0,.044),tr("ПЛЁНКА  /  86"),0,28,Color("451f11"),false,.0023).font = HudWidgets.mono()
+	_point("reel",tr("Просмотреть плёнку у турникета"),Vector3(-.68,1.667,-2.38),Vector3(.59,.2,.096))
 	# Одно питание и две ветви. Амперметр отклоняется при включении нагрузки.
 	var wire := ProcTex.flat(Color("c07b3e"))
 	Geo.box(self, Vector3(-.69,.55,-2.445),Vector3(1.51,.018,.02),wire,false)
@@ -169,11 +174,11 @@ func rewind_log(rhythm: Vector2, signed_by_hand: bool, cut: bool, lead: float) -
 		var reply := Vector3(1.88,1.26,1.4) if cut else _dial.global_position
 		Game.play_at(Sfx.door_tap(true),reply)
 		_dial.text = "04" if not cut else "— —"
-		if cut:
+		if cut and total_known:
 			counter.text = "0 4 9")
 	_playback.tween_interval(.42)
 	_playback.tween_callback(func():
-		counter.text = "0 4 7" if breakers == 3 else "0 4 8"
+		refresh_counter()
 		_dial.text = "03:40")
 	return length
 
@@ -241,7 +246,12 @@ func flip(id: String) -> void:
 	_pilot.visible = not live or breakers == 7
 	_red_light.visible = breakers == 5
 	screen.visible = breakers == 5 and points.has("film")
-	counter.text = "0 4 7" if breakers == 3 else "0 4 8"
+	refresh_counter()
+
+
+func refresh_counter() -> void:
+	# Щит с плёнкой не должен выдавать последнюю цифру при входе.
+	counter.text = "0 4 7" if breakers == 3 else ("0 4 8" if total_known else "0 4 6")
 
 
 func _carriage() -> void:

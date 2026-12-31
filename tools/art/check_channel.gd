@@ -15,9 +15,14 @@ func _check(ok: bool, message: String) -> void:
 		push_error("%s / %s" % [message, player.global_position])
 
 
-func _key(action: String) -> void:
-	var event := InputEventAction.new()
-	event.action = action
+func _key(action) -> void:
+	var event
+	if action is String:
+		event = InputEventAction.new()
+		event.action = action
+	else:
+		event = InputEventKey.new()
+		event.keycode = action
 	event.pressed = true
 	Input.parse_input_event(event)
 	await process_frame
@@ -60,6 +65,7 @@ func _run() -> void:
 	current_scene = main
 	player = main.player
 	await create_timer(0.7).timeout
+	_check(player.batteries == 2 and is_equal_approx(player.DRAIN_PER_SEC * player.drain_mult * 1200, 100.0), "Запас фонаря при старте")
 	await _key("ui_cancel")
 	_check(paused, "Пауза")
 	await _key("ui_cancel")
@@ -106,6 +112,14 @@ func _run() -> void:
 	await _arrive()
 	_check(main.mask_on and main._visor.visible, "Маска")
 	_check(main.place == 6 and game.read_episode().place == 6, "Архив и контрольная точка")
+	_check(main.room.counter.text == "0 4 6" and main._speaking == 0, "Сводка раскрыла итог до просмотра")
+	await _press("reel", -.68, -.82)
+	var desk = main.get_node_or_null("Casebook")
+	_check(paused and desk and desk.memory and desk.memory.incident, "Плёнка у щита недоступна")
+	await _key("ui_cancel")
+	_check(paused and not game.opened_reels.has(8), "Прерванная плёнка раскрыла итог")
+	await _key("ui_cancel")
+	_check(not paused, "Пульт не отпускает игрока")
 	await _press("film", 1.1, -0.75)
 	_check(not main.photo, "Непроявленная карточка")
 	await _press("main", -1.43, -0.75)
@@ -138,6 +152,12 @@ func _run() -> void:
 	player.use_item()
 	_check(main._caption_time > 0, "Рация в затопленном зале")
 	_check(main._noise.bus == &"Voice" and main._noise.volume_db <= -18, "Громкие помехи рации")
+	player.battery = 62
+	Input.action_press("crank")
+	await create_timer(1.3).timeout
+	Input.action_release("crank")
+	_check(main._drag > 0.0 and player.battery < 60, "Бесплатная зарядка в воде")
+	await create_timer(3.0).timeout
 	Input.action_press("run")
 	Input.action_press("move_forward")
 	await create_timer(2.1).timeout
@@ -204,6 +224,12 @@ func _run() -> void:
 	main._signed = true
 	main._cut = true
 	main._load_place(6)
+	await _key("diary")
+	await _key(KEY_F2)
+	_check(game.opened_reels.has(8) and not main.get_node("Casebook")._reveal.visible, "F2 не открыл акт")
+	await _key("ui_cancel")
+	await process_frame
+	_check(main.room.total_known and not main._kit.visible, "Нет сводки после прочтения акта")
 	_check(main.room.has_node("Report"), "Нет отметки в архиве")
 	await create_timer(main._speaking+.2).timeout
 	await _press("tape",0,-.96)

@@ -21,6 +21,8 @@ var _figure_time := 0.0
 var _landing: Landing
 var _floors: Array[Node3D] = []
 var _floor_index := 0
+var _briefing_pending := false
+var _diesel: Tween
 
 
 func _ready() -> void:
@@ -31,6 +33,11 @@ func _ready() -> void:
 			add_child(key)
 			key.recorded.connect(_first_answer)
 		3, 4:
+			if Game.day == 3:
+				main.generator.switched_off.connect(_engine_echo)
+				main.generator.switched_on.connect(_stop_echo)
+			else:
+				_briefing_pending = true
 			var lower := main.level.lower
 			var mount := lower.wall_mount(lower.goal, 0.0)
 			# В редком зале с четырьмя выходами дверь стоит наискось между колонной и стеной.
@@ -92,6 +99,30 @@ func play_pattern(at: Vector3, volume := 0.0, on_door := false) -> Tween:
 		else:
 			seq.tween_callback(Game.play_at.bind(Sfx.door_tap(), at, volume))
 	return seq
+
+
+func _stop_echo() -> void:
+	if _diesel and _diesel.is_valid():
+		_diesel.kill()
+
+
+func _engine_echo() -> void:
+	if is_queued_for_deletion() or not Game.has_open_task("engine_echo"):
+		return
+	_stop_echo()
+	_diesel = create_tween()
+	_diesel.tween_interval(.85)
+	_diesel.tween_callback(func():
+		if main.generator.running or not Game.has_open_task("engine_echo"):
+			return
+		var at := main.generator.global_position + Vector3.UP
+		_diesel = play_pattern(at, -5.0)
+		_diesel.tween_interval(.7)
+		_diesel.tween_callback(func():
+			if not main.generator.running and main.player.global_position.distance_to(at) < 6.5:
+				Game.play_at(Sfx.door_tap(true), at - Vector3.RIGHT * 3, -3.0)
+				Game.report("engine_echo")
+				Game.write_foreign(tr("Двигатель остановлен. Второй механик продолжает работу."))))
 
 
 func _first_answer() -> void:
@@ -294,6 +325,11 @@ func _process(delta: float) -> void:
 				main.player.at_door = false
 			if phase == Phase.CHOICE and left:
 				_decide(false)
+		4:
+			if _briefing_pending and not main.surveillance.active and not main.dispatcher.speaking \
+					and (main.player.climbing or not main.phone.busy()):
+				_briefing_pending = false
+				main.dispatcher.briefing(4)
 		6:
 			if not _tea_seen and not main.phone._voice.playing and not main.surveillance.active and phase == Phase.IDLE:
 				var cup := main.post.tea_position()

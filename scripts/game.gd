@@ -4,7 +4,7 @@ extends Node
 signal tasks_changed
 
 # Только закрытые поручения. Частично выполненные устройства создаются заново.
-const SAVABLE := ["generator", "knock", "crank", "filters", "webs", "sensor", "inspect:end",
+const SAVABLE := ["generator", "engine_echo", "knock", "crank", "filters", "webs", "sensor", "inspect:end",
 	"inspect:cart", "descend", "platform", "door", "water", "token", "fuse", "cable",
 	"valves", "cartpush", "relay", "photo"]
 var completed: Array[String] = []
@@ -35,6 +35,7 @@ const CHANNEL_PATH := "user://channel_05.cfg"
 const EPISODE_FILE := "user://archive_room.cfg"
 var resume_archive := false
 var tape_found := false
+var opened_reels: Array[int] = []
 var lost_shifts := 0
 const SAVE_PATH := "user://hope_light.cfg"
 
@@ -81,6 +82,11 @@ func _ready() -> void:
 	if tape:
 		tape_found = bool(tape.get_value("archive","found",false))
 		lost_shifts = maxi(0,int(tape.get_value("archive","losses",0)))
+		var viewed = tape.get_value("archive","reels",[])
+		if viewed is Array:
+			for id in [2,8]:
+				if id in viewed:
+					opened_reels.append(id)
 
 
 func _valid_tape(cfg: ConfigFile) -> bool:
@@ -123,9 +129,21 @@ func trace_channel(loss := false) -> void:
 		return
 	tape_found = tape_found or not loss
 	lost_shifts += int(loss)
+	_save_channel()
+
+
+func reveal_reel(id: int) -> void:
+	if id not in [2,8] or id in opened_reels:
+		return
+	opened_reels.append(id)
+	_save_channel()
+
+
+func _save_channel() -> void:
 	var tape := ConfigFile.new()
 	tape.set_value("archive","found",tape_found)
 	tape.set_value("archive","losses",lost_shifts)
+	tape.set_value("archive","reels",opened_reels)
 	SaveStore.write_config(CHANNEL_PATH,tape)
 
 
@@ -154,8 +172,14 @@ func build_tasks(d: int) -> void:
 			_task("exit", tr("Дойти за решётку. Найти дверь № 48 или поезд"), 1)
 			tasks_changed.emit()
 			return
-	_task("radio", tr("Забрать рацию со стола"), 1)
-	_task("generator", tr("Запустить генератор на станции"), 1)
+	if d != 4:
+		_task("radio", tr("Забрать рацию со стола"), 1)
+	if d == 3:
+		_task("engine_echo", tr("Заглушить дизель и послушать, что стучит внутри"), 1, true)
+	elif d == FINAL_DAY:
+		_task("generator", tr("Подать питание на свет и вентиляцию"), 1, true)
+	else:
+		_task("generator", tr("Запустить генератор на станции"), 1)
 	# Сюжетные поручения смены — всегда.
 	var taken: Array = []
 	match d:
@@ -268,15 +292,16 @@ func restore_work(d: int, resume: bool) -> bool:
 		completed.clear()
 		checkpoint_day = 0
 		return false
-	var count := 0
+	# Старая контрольная точка после запуска дизеля остаётся под землёй.
+	var restored := d == 3 and "generator" in completed
 	for task in tasks:
 		if task.kind in completed:
 			task.progress = task.target
 			task.done = true
-			count += 1
-	if count > 0:
+			restored = true
+	if restored:
 		tasks_changed.emit()
-	return count > 0
+	return restored
 
 
 func tasks_progress(kind: String) -> int:

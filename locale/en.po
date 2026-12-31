@@ -3896,8 +3896,8 @@ msgstr "Your hammer is tapping behind you. Turn around."
 msgid "Следи за счётчиком."
 msgstr "Watch the counter."
 
-msgid "E — доложить о выходе всех 47    /    Q — отключить микрофон"
-msgstr "E — report all 47 out    /    Q — unplug the microphone"
+msgid "E — доложить о выходе 47    /    Q — вынуть штекер"
+msgstr "E — report all 47 out    /    Q — unplug the mic"
 
 msgid "Провод у меня в руке. На том конце всё ещё говорят."
 msgstr "I’ve got the cable in my hand. Someone’s still talking at the other end."
@@ -3958,3 +3958,69 @@ msgstr "All forty-seven are out. Close the exit."
 
 msgid "Вижу вас наверху. А кто тогда у вас в будке?"
 msgstr "I can see you upstairs. Then who’s in your booth?"
+
+msgid "F2    /    Прочитать итог без просмотра"
+msgstr "F2    /    Read the outcome without playing"
+
+msgid "12 марта. Петров вывернул горящую лампу. Провод обрывается в кирпиче. Вечером ушёл за инструментом.\n\n14 марта. На стук из старого хода ответили. Дальше на ленте полминуты тишины."
+msgstr "March 12. Petrov unscrewed a lit bulb. The wire ends in the brickwork. He went to fetch tools that evening.\n\nMarch 14. Something in the old passage answered our knocks. Then half a minute of silence on the tape."
+
+msgid "03:40. Прорыв воды у старой лестницы. Служебный выход в дом № 12 открыт.\n\n05:47. В списке 47 человек. За стеклом дежурной будки стоит последний. Перед закрытием сверить счётчик с ведомостью."
+msgstr "03:40. Water broke through by the old stairway. The service exit to No. 12 is open.\n\n05:47. There are 47 names on the list. The last person is waiting outside the booth. Check the counter against the list before closing."
+
+msgid "Журнал эвакуации"
+msgstr "Evacuation log"
+
+msgid "17 октября у выхода снимали эвакуацию. Спустя три недели я сделал второй отпечаток. Даже царапины на плёнке совпали.\n\nФотолаборант красным обвёл лицо у стекла. Внизу приписал одно слово. «Сегодняшний»."
+msgstr "On October 17 someone filmed the evacuation at the exit. Three weeks later I made a second print. Even the scratches on the film matched.\n\nThe lab technician circled a face by the glass in red. He wrote one word below it. “Today’s.”"
+
+msgid "[Стук за спиной]"
+msgstr "[Knocking behind you]"
+
+msgid "Обернись."
+msgstr "Turn around."
+
+msgid "[Громкоговоритель слева]"
+msgstr "[Loudspeaker on the left]"
+
+msgid "Микрофон отключён."
+msgstr "Microphone disconnected."
+
+msgid "Канал открыт."
+msgstr "Channel open."
+
+msgid "Насос слева, на средней колонне. Вода проводит звук. Не беги и не крути динамо."
+msgstr "Pump on the left, middle pillar. Sound travels through the water. No running or cranking."
+
+msgid "Под водой затрещало в такт динамо."
+msgstr "Something underwater clicks in time with the crank."
+
+msgid "Тень движется за пятном света."
+msgstr "The shadow follows the beam."
+
+msgid "ПЛЁНКА  /  86"
+msgstr "REEL  /  86"
+
+msgid "Просмотреть плёнку у турникета"
+msgstr "Play the turnstile footage"
+
+msgid "Заглушить дизель и послушать, что стучит внутри"
+msgstr "Stop the diesel and listen for the knocking inside"
+
+msgid "Подать питание на свет и вентиляцию"
+msgstr "Power the lights and ventilation"
+
+msgid "Рация уже на поясе. Кто оставил люк открытым?"
+msgstr "Radio on my belt already. Who left the hatch open?"
+
+msgid "Снизу гудит дизель. Кто запустил его до меня?"
+msgstr "I hear the diesel below. Who started it before I got here?"
+
+msgid "Двигатель остановлен. Второй механик продолжает работу."
+msgstr "Engine stopped. The second mechanic is still at work."
+
+msgid "ДЕЖУРНЫЙ"
+msgstr "ON DUTY"
+
+msgid "Расшифровка появится при прослушивании."
+msgstr "Play the recording to read the transcript."

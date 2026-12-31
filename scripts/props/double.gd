@@ -56,6 +56,7 @@ func _ready() -> void:
 	var brass := ProcTex.flat(Color("ae7644"), 0.48, 0.4)
 	var helmet := Geo.sphere(_helmet, Vector3(0, 0.095, 0), 0.139, yellow)
 	(helmet.mesh as SphereMesh).is_hemisphere = true
+	(helmet.mesh as SphereMesh).height = .139
 	helmet.scale = Vector3(1.0, 0.84, 1.12)
 	var brim := Geo.cylinder(_helmet, Vector3(0, 0.095, -0.02), 0.164, 0.014, yellow)
 	brim.scale.z = 1.16
@@ -172,6 +173,24 @@ func _breathe(delta: float) -> void:
 	_pose("upperarm_r", Quaternion(Vector3.RIGHT, -0.034 * inhale - 0.11 * turn + .68 * reach))
 	_pose("lowerarm_l", Quaternion(Vector3.RIGHT, 0.125 + 0.022 * inhale))
 	_pose("lowerarm_r", Quaternion(Vector3.RIGHT, 0.15 + 0.28 * turn + 1.48 * reach))
+
+
+## Эвакуируемый носит кепку, шарф и сумку через плечо.
+func dress_passenger() -> void:
+	for piece in _helmet.get_children():
+		piece.hide()
+	var wool := ProcTex.kit("blanket_wool",Color("a68668"))
+	var leather := ProcTex.flat(Color("452d1c"),.73)
+	Geo.sphere(_helmet,Vector3(0,.122,0),.14,leather).scale = Vector3(1.04,.68,1.07)
+	Geo.sphere(_helmet,Vector3(0,.089,-.124),.11,leather).scale = Vector3(.94,.08,.86)
+	Geo.cylinder(self,Vector3(0,1.5,0),.154,.127,wool).rotation.z = -.12
+	Geo.box(self,Vector3(.089,1.347,-.153),Vector3(.085,.36,.032),wool,false).rotation.z = .1
+	Geo.box(self,Vector3(-.016,1.196,-.179),Vector3(.049,.654,.021),leather,false).rotation.z = .63
+	Geo.box(self,Vector3(.18,.869,-.144),Vector3(.254,.238,.159),leather,false)
+	Geo.box(self,Vector3(.18,.899,-.231),Vector3(.27,.138,.026),ProcTex.kit("wood",Color("72533b")),false)
+	Geo.box(self,Vector3(.18,.85,-.25),Vector3(.043,.055,.019),ProcTex.flat(Color("b88852"),.43,.5),false)
+	if _suit:
+		_suit.set_shader_parameter("passenger",true)
 
 
 func playback_step(angle: float) -> void:

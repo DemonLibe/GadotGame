@@ -169,11 +169,7 @@ func _label(y: float, size: int, color: Color, left := false) -> Label:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("diary") and not busy and not waiting and not player.hands.inspecting and ending.is_empty():
 		get_viewport().set_input_as_handled()
-		var archive := Casebook.new()
-		archive.limit = 8 if place not in [Place.DEPOT,Place.SHELTER] else _records
-		archive.selected = archive.limit
-		archive.rhythm = _rhythm
-		add_child(archive)
+		_open_casebook()
 	elif event.is_action_pressed("ui_cancel"):
 		get_tree().paused = true
 		_ui.hide()
@@ -181,6 +177,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_menu.show_pause(8)
 	elif not ending.is_empty() and _clock > 3.4 and _speaking <= 0 and event.is_action_pressed("interact"):
 		_return()
+
+
+func _open_casebook(project := false) -> void:
+	var archive := Casebook.new()
+	archive.limit = 8 if place not in [Place.DEPOT,Place.SHELTER] else _records
+	archive.selected = archive.limit
+	archive.rhythm = _rhythm
+	add_child(archive)
+	if place == Place.RECORDS:
+		archive.tree_exited.connect(_read_count, CONNECT_ONE_SHOT)
+	if project:
+		archive.reconstruct()
 
 
 func _resume() -> void:
@@ -218,6 +226,8 @@ func _load_place(index: int) -> void:
 	busy = false
 	_caption.text = ""
 	_roster.text = ""
+	_roster.anchor_top = .815 if place == Place.RECORDS else .69
+	_roster.anchor_bottom = _roster.anchor_top
 	_voice.stop()
 	_noise.stop()
 	_speaking = 0.0
@@ -291,7 +301,7 @@ func _load_place(index: int) -> void:
 			_roster.text = tr("На полях Машиным почерком. «Пап, послушай плёнку. Потом выключи всё. Пойдём пешком».")
 			if _signed or _cut:
 				room.trace_report(_signed,_cut)
-			_speak("d_count", tr("Авария на восьмом пути. По списку вывели сорок семь человек. Счётчик у выхода показал сорок восемь."))
+			_read_count()
 		Place.CAR:
 			_goal.text = tr("Место 48. В конце вагона светится компостер.")
 			_sound(ShiftScore.effect("rolling"))
@@ -480,8 +490,21 @@ func _use(action: String) -> void:
 				Game.play_at(Sfx.scrape(), Vector3(0, 1, -1.02), -5)
 
 
+func _read_count() -> void:
+	if not is_inside_tree() or place != Place.RECORDS or 8 not in Game.opened_reels:
+		return
+	var area := room as EvidenceRoom
+	if area.total_known:
+		return
+	area.total_known = true
+	area.refresh_counter()
+	_speak("d_count", tr("Авария на восьмом пути. По списку вывели сорок семь человек. Счётчик у выхода показал сорок восемь."))
+
+
 func _evidence(action: String, area: EvidenceRoom) -> void:
 	match action:
+		"reel":
+			_open_casebook(true)
 		"tape":
 			if _speaking > 0:
 				return
@@ -673,9 +696,11 @@ func _process(delta: float) -> void:
 	if _caption_time <= 0:
 		_caption.text = ""
 	_dot.visible = not player.hands.inspecting and ending.is_empty()
+	_roster.visible = place != Place.RECORDS or _caption.text.is_empty()
 	if not ending.is_empty():
 		_prompt.text = KeyLayout.hint(tr("[E]  Вернуться в меню") if _clock > 3.4 and _speaking <= 0 else "")
 		return
+	_kit.visible = _speaking <= 0.0
 	var kit := Vector2i(roundi(player.battery), player.batteries)
 	if kit != _kit_state:
 		_kit_state = kit
@@ -750,7 +775,7 @@ func radio_pressed(_day: int) -> void:
 	elif place == Place.RECORDS:
 		_note(tr("Один ввод. Хватит либо на свет в фотолаборатории, либо на замок."))
 	elif place == Place.FLOOD and room.points.has("pump"):
-		_note(tr("Не беги. Оно идёт на плеск. Насос слева, на средней колонне."))
+		_note(tr("Насос слева, на средней колонне. Вода проводит звук. Не беги и не крути динамо."))
 	else:
 		_note(_goal.text)
 
@@ -767,11 +792,21 @@ func _water_noise(delta: float) -> void:
 		return
 	player.speed_mult = 0.61
 	var running := Input.is_action_pressed("run") and not player.crouching and player.velocity.length() > 1.8
+	# Треск динамо передаётся по воде. Медленный шаг со светом
+	# приближает силуэт, но до захвата его одного недостаточно.
 	var previous := _wake
-	_wake = move_toward(_wake, 1.0 if running else 0.0, delta * 0.66)
-	if previous < 0.26 and _wake >= 0.26:
+	var lit := player.has_light() and player.velocity.length() > .35
+	var target := 1.0 if running or player.cranking else (.42 if lit else 0.0)
+	_wake = move_toward(_wake, target, delta * (1.0 if player.cranking else .66))
+	var threshold := .52 if running or player.cranking else .26
+	if previous < threshold and _wake >= threshold:
 		_effect(Sfx.drip(), 2.0)
-		_note(tr("Всплески за спиной повторяют мой бег. Надо идти тише."), 3.2)
+		if player.cranking:
+			_note(tr("Под водой затрещало в такт динамо."), 3.2)
+		elif running:
+			_note(tr("Всплески за спиной повторяют мой бег. Надо идти тише."), 3.2)
+		else:
+			_note(tr("Тень движется за пятном света."), 2.5)
 	if _wake >= 1.0:
 		player.flicker(0.8)
 		_effect(Sfx.scrape(), -6.0)

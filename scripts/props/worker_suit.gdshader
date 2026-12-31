@@ -1,5 +1,6 @@
 shader_type spatial;
 // Роба обходчика для фигуры двойника: комбинезон, полосы, землистое лицо выше шеи.
+uniform bool passenger = false;
 uniform float mud = 0.0;
 uniform float blood = 0.0;
 uniform float base_y = 0.0;
@@ -17,6 +18,9 @@ void fragment() {
 	suit *= 0.85 + n * 0.3;
 	float stripe = max(step(abs(h - 1.18), 0.03), step(abs(h - 0.5), 0.025));
 	vec3 cloth = mix(suit, vec3(0.62, 0.62, 0.55), stripe);
+	if (passenger) {
+		cloth = mix(vec3(.13,.11,.095),vec3(.34,.21,.125),smoothstep(.82,.86,h)) * (.82+.28*n);
+	}
 	vec3 skin = texture(skin_tex, UV).rgb * vec3(0.36, 0.33, 0.32);
 	float patch = fract(sin(dot(floor(UV * 27.0), vec2(3.21, 12.3))) * 8956.3);
 	cloth = mix(cloth, vec3(0.19,0.11,0.046), mud * (1.0-smoothstep(0.24,0.92,h)) * smoothstep(0.21,0.85,patch));

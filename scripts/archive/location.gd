@@ -44,7 +44,7 @@ func box(at: Vector3, size: Vector3, surface: Material) -> MeshInstance3D:
 	return Geo.box(self, at, size, surface, false)
 
 
-func worker(at: Vector3, yaw := PI, badge := "08") -> Node3D:
+func worker(at: Vector3, yaw := PI, badge := "08") -> Double:
 	var man := Double.new()
 	man.headlamp_on = false
 	man.badge = badge
@@ -74,16 +74,21 @@ func pit() -> void:
 		box(Vector3(0,1.6,z), Vector3(3.8,3.2,.27),brick)
 	box(Vector3(0,2.7,0),Vector3(1.22,1,.26),brick)
 	# Четыре отдельные секции вылетают в пустую выработку от ударов.
-	var clay := [ProcTex.kit("concrete",Color("ac624d")),ProcTex.kit("concrete",Color("bf7055")),ProcTex.kit("concrete",Color("92574a"))]
 	for i in 4:
 		var course := Node3D.new()
 		add_child(course)
 		course.position.y = 1.925 - .55*i
 		wall.append(course)
 		for j in 3:
-			for k in 3:
-				Geo.box(course,Vector3((k-1)*.405,(j-1)*.183,0),Vector3(.398,.176,.25),clay[(i+j*2+k)%3],false)
-	var mark := Geo.label(wall[0],Vector3(0,-.18,.13),"×",0,72,Color("eedbac"),false,.006)
+			var offset := (i+j)%2
+			var left := -.61
+			for k in 3+offset:
+				var width := 1.22/3.0
+				if offset and k in [0,3]:
+					width *= .5
+				Geo.box(course,Vector3(left+width*.5,(j-1)*.55/3.0,0),Vector3(width-.001,.55/3.0-.001,.26),brick,false)
+				left += width
+	var mark := Geo.label(wall[0],Vector3(0,-.18,.136),"×",0,72,Color("eedbac"),false,.006)
 	mark.rotation.z = .13
 	box(Vector3(-1,1.8,.15),Vector3(.56,.27,.05),iron)
 	Geo.label(self,Vector3(-1,1.8,.19),"1913",0,45,Color("f9ce87")).font = HudWidgets.mono()
